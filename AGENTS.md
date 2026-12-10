@@ -14,10 +14,37 @@ Read actual local `.agents/skills/<name>/SKILL.md` and required references befor
 | Shared design tokens/components or approved system changes | `design-system` plus `ui-ux-pro-max` |
 | Ambiguous requirements | `grill-with-docs` or `grill-me` as appropriate; `to-spec` for substantial agreed requirements |
 | Feature boundaries / new public contracts | `codebase-design` when relevant |
-| New or changed testable behavior | `tdd`; use small behavior-focused slices and follow actual skill |
+| New or changed testable behavior | `tdd` is required; follow the Test-Driven Development Policy below |
 | Bugs | `diagnosing-bugs`; `tdd` for regression coverage |
 | Session transfer / unfinished work | `handoff` |
 | Technical research | `research` when needed |
+
+## Test-Driven Development Policy
+
+For testable business logic, validation, state management, controllers, repository contracts, routing behavior, UI interactions, and regression fixes, read and apply the local `tdd` skill. Work in small vertical slices and test through the relevant public behavior.
+
+### RED
+
+- Write the behavior test before its implementation and run it.
+- Confirm the failure has the expected cause, preferably an assertion showing the behavior is not yet met. Environment, Sandbox, SDK, and dependency failures are not valid RED results.
+- Do not write the full implementation before confirming RED.
+
+### GREEN
+
+- Add the smallest implementation that satisfies the test, then rerun the relevant test and confirm it passes.
+- Keep the test's expected behavior intact; do not weaken or rewrite the assertion merely to make the current implementation pass.
+
+### REFACTOR
+
+- After GREEN, improve structure only when there is a concrete benefit; avoid mechanical changes and unnecessary abstractions.
+- Rerun relevant tests after a refactor. If no improvement is needed, report `REFACTOR: Not Required`.
+
+### Testing scope and verification
+
+- Use unit tests for business rules, widget tests for UI behavior and interactions, and integration tests when a real flow across modules or systems needs verification.
+- For UI, prioritize important interactions, navigation, validation, responsive layout, and accessibility. Small decorative or individual token-value changes do not require a separate test by default.
+- Report RED, GREEN, and REFACTOR from commands actually run. If tests cannot run, report TDD as blocked or pending verification. Do not claim TDD completion without the relevant test results.
+- Run `flutter analyze` and relevant `flutter test` before acceptance. Keep TDD within the requested scope and avoid speculative code.
 
 ## Scoped execution
 1. Check git status, relevant instructions and task inputs. Identify target feature, acceptance criteria, and applicable skills. For image-driven UI, identify each image's screen/state, composition, component mapping, interactions explicitly requested vs inferred, and unknown assets/measurements. If a required image is absent, inaccessible or ambiguous, ask for the reference or clarification before affected visual implementation. If no new design is requested, reuse approved visual rules; non-UI work does not require images.

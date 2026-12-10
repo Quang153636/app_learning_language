@@ -1,7 +1,9 @@
 import 'package:app_learning_language/app/app.dart';
 import 'package:app_learning_language/app/router/app_router.dart';
+import 'package:app_learning_language/app/router/foundation_page.dart';
 import 'package:app_learning_language/core/design_system/theme/app_theme.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_colors.dart';
+import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -64,10 +66,11 @@ void main() {
     expect(AppTheme.light.colorScheme.primary, AppColors.primary);
     expect(AppTheme.light.scaffoldBackgroundColor, AppColors.canvas);
     expect(AppTheme.light.colorScheme.surface, AppColors.surface);
+    expect(AppSpacing.section, 24);
   });
 
   testWidgets(
-    'Vietnamese and learning scripts wrap at narrow width and large text',
+    'foundation page remains reachable on a compact viewport with large text',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(320, 640));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -83,21 +86,37 @@ void main() {
           theme: AppTheme.light,
           home: MediaQuery(
             data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-            child: const Scaffold(
-              body: SingleChildScrollView(
-                padding: EdgeInsets.all(16),
-                child: Text('Tiếng Việt · English · 简体中文 · 日本語 · 한국어'),
-              ),
-            ),
+            child: const FoundationPage(),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Tiếng Việt · English · 简体中文 · 日本語 · 한국어'),
-        findsOneWidget,
+      final title = find.text('Nền tảng LingoLens');
+      final description = find.text(
+        'Ứng dụng đang dùng giao diện tiếng Việt và sẵn sàng cho các nền tảng học tập tiếp theo.',
       );
+      final scrollView = find.byType(SingleChildScrollView);
+
+      expect(title, findsOneWidget);
+      expect(description, findsOneWidget);
+      expect(find.byIcon(Icons.center_focus_strong_outlined), findsOneWidget);
+      expect(scrollView, findsOneWidget);
+
+      await tester.ensureVisible(title);
+      await tester.pumpAndSettle();
+      var viewport = tester.getRect(scrollView);
+      var titleBounds = tester.getRect(title);
+      expect(titleBounds.top, greaterThanOrEqualTo(viewport.top));
+      expect(titleBounds.bottom, lessThanOrEqualTo(viewport.bottom));
+
+      await tester.ensureVisible(description);
+      await tester.pumpAndSettle();
+      viewport = tester.getRect(scrollView);
+      final descriptionBounds = tester.getRect(description);
+      expect(descriptionBounds.top, greaterThanOrEqualTo(viewport.top));
+      expect(descriptionBounds.bottom, lessThanOrEqualTo(viewport.bottom));
+
       expect(tester.takeException(), isNull);
     },
   );

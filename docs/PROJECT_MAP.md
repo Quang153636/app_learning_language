@@ -11,14 +11,14 @@ Verified on 2026-12-10 from the current workspace. This map separates the Stage 
 | Foundation destination | `lib/app/router/foundation_page.dart` | Minimal localized shell verification page; not a product feature or Figma screen implementation |
 | Design system | `lib/core/design_system/tokens/`, `lib/core/design_system/theme/` | Approved color, spacing, radius and typography tokens mapped to a light Material 3 theme; Flutter themes cover buttons, fields, cards and progress indicators. No custom shared widget wrappers |
 | Localization | `lib/l10n/app_vi.arb`, `l10n.yaml` | Flutter `gen-l10n` source catalog, Vietnamese only; generated API is `lib/l10n/app_localizations.dart` |
-| Tests | `test/app_test.dart` | App startup and Vietnamese copy, router provider override/navigation, theme tokens, narrow-width and 200% text scaling with Vietnamese/EN/ZH/JA/KO scripts |
-| Dependencies | `pubspec.yaml`, `pubspec.lock` | `flutter_riverpod 3.5.0`, `go_router 18.2.0`, `material_ui 1.13.0`, Flutter `flutter_localizations`, `intl 0.20.3`; `cupertino_icons` retained |
-| Platform shells | `android/`, `ios/` | Debug APK built and app launched on Pixel 7 emulator (Android 17/API 37); startup, Vietnamese copy and shell layout visually inspected. Stage 1 Android verified; iOS pending macOS/Xcode |
+| Tests | `test/app_test.dart` | App startup and Vietnamese copy, router provider override/navigation, theme tokens, and Foundation Page at 320×640 with 200% text scaling and scroll access |
+| Dependencies | `pubspec.yaml`, `pubspec.lock` | `flutter_riverpod 3.5.0`, `go_router 18.2.0`, `material_ui 1.13.0`, Flutter `flutter_localizations`, `intl 0.20.3`; unused `cupertino_icons 1.0.9` remains pending removal (non-blocking) |
+| Platform shells | `android/`, `ios/` | Stage 1 Android shell verified before remediation on Pixel 7 emulator (Android 17/API 37); no post-remediation Android build/run. iOS pending macOS/Xcode |
 | Product/design docs | `docs/ARCHITECTURE.md`, `design-system/lingolens/MASTER.md` | Required architecture; MASTER v0.4.0 approved as MVP baseline, with raster-derived values still approximate |
 | Design overrides | `design-system/lingolens/pages/` | Directory does not exist; no page override files found |
 | Skills | `.agents/skills/` | Local skill folders include `codebase-design`, `design-system`, `grill-me`, `grill-with-docs`, `to-spec`, `ui-ux-pro-max`, among others |
 
-The workspace did not expose a `.git` repository to `git status` / `git rev-parse`; working-tree status could not be verified.
+Git is available in this workspace. The Stage 1 foundation source is present in the `e641814` baseline commit; `main` was the active branch at the 2026-12-10 quality-gate remediation check. These are repository history/context, not claims about a future working-tree state.
 
 ## Proposed feature map (not implemented)
 
@@ -59,4 +59,4 @@ The following is a planning map derived from the nine supplied designs and `docs
 
 ## Verification and maintenance
 
-Stage 1 verification: `flutter analyze` passed with no issues; all four widget/theme tests passed; debug APK built, installed and launched on the Pixel 7 emulator (Android 17/API 37); screenshot inspection found no clipping or unsafe-area overlap on the temporary shell page. iOS remains pending macOS/Xcode. No business feature, product entity, repository, backend API or authentication state has been implemented.
+Stage 1 remediation is complete. After remediation, `flutter analyze` reported no issues and `flutter test` passed all four tests, including the Foundation Page responsive test at 320×640 and 200% text scaling. `AppSpacing.section` matches the approved 24 px section gap. Flutter 3.50.0, Dart 3.14.0, Python 3.15.2 and the UI UX Pro Max search script were verified in Codex. A temporary TDD smoke test produced the expected RED for an undefined helper and GREEN after its minimal implementation; the file was removed, and TDD readiness is READY. Android verification (debug build/run and screenshot inspection) was completed before remediation and was not repeated afterward; iOS remains pending macOS/Xcode. The router lifecycle hook is present, but a direct lifecycle regression test was not added; this is non-blocking. Removal of unused `cupertino_icons` remains deferred until dependency resolution; this is non-blocking. No business feature, product entity, repository, backend API or authentication state has been implemented.

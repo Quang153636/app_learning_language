@@ -7,7 +7,7 @@ abstract final class AppSpacing {
   static const double xl = 24;
   static const double xxl = 32;
   static const double xxxl = 40;
-  static const double section = 48;
+  static const double section = 24;
   static const double huge = 64;
 
   static const double pageCompact = 16;
