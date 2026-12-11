@@ -29,30 +29,19 @@ Read actual local `.agents/skills/<name>/SKILL.md` and required references befor
 
 ## Test-Driven Development Policy
 
-For testable business logic, validation, state management, controllers, repository contracts, routing behavior, UI interactions, and regression fixes, read and apply the local `tdd` skill. Work in small vertical slices and test through the relevant public behavior.
+For testable behavior (business rules, validation, state, routing, UI interactions, or regressions), read and apply the local `tdd` skill. Work one small vertical slice at a time; do not implement a whole feature before adding its tests.
 
-### RED
+1. Define one observable behavior and its public test seam. Write its test before the implementation for that behavior.
+2. Run the focused test and confirm it fails because the behavior is missing or incorrect. Record the command and the relevant assertion/failure. A shared test run is sufficient when each failure maps clearly to a behavior.
+3. Only after valid RED, add the smallest implementation. Rerun the same test and record GREEN without weakening its expected behavior.
+4. Refactor only for a concrete benefit. Rerun affected tests and relevant regressions afterward; otherwise record `REFACTOR: Not Required`.
+5. Continue with the next behavior as a new slice.
 
-- Write the behavior test before its implementation and run it.
-- Confirm the failure has the expected cause, preferably an assertion showing the behavior is not yet met. Environment, Sandbox, SDK, and dependency failures are not valid RED results.
-- Do not write the full implementation before confirming RED.
+Environment, SDK, dependency, or infrastructure failures are not RED. Never create RED by deliberately breaking working code or retrofit RED by rewriting a completed Stage. If a test passes before implementation, inspect whether the behavior already exists or the test misses the requirement; do not count that run as RED. Do not ask for approval between RED-GREEN-REFACTOR steps within the approved task.
 
-### GREEN
+Classify evidence honestly: `TDD Verified` requires observed valid RED before implementation and GREEN afterward; `RED Not Verified` means the test preceded implementation but no valid RED was observed; `Test-after` means the test followed implementation; `Not Applicable` is for behavior unsuited to TDD, with its reason and alternative verification stated. Passing tests alone do not establish TDD.
 
-- Add the smallest implementation that satisfies the test, then rerun the relevant test and confirm it passes.
-- Keep the test's expected behavior intact; do not weaken or rewrite the assertion merely to make the current implementation pass.
-
-### REFACTOR
-
-- After GREEN, improve structure only when there is a concrete benefit; avoid mechanical changes and unnecessary abstractions.
-- Rerun relevant tests after a refactor. If no improvement is needed, report `REFACTOR: Not Required`.
-
-### Testing scope and verification
-
-- Use unit tests for business rules, widget tests for UI behavior and interactions, and integration tests when a real flow across modules or systems needs verification.
-- For UI, prioritize important interactions, navigation, validation, responsive layout, and accessibility. Small decorative or individual token-value changes do not require a separate test by default.
-- Report RED, GREEN, and REFACTOR from commands actually run. If tests cannot run, report TDD as blocked or pending verification. Do not claim TDD completion without the relevant test results.
-- Run `flutter analyze` and relevant `flutter test` before acceptance. Keep TDD within the requested scope and avoid speculative code.
+Use unit, widget, or integration tests at the relevant public behavior seam. Prioritize meaningful behavior, navigation, validation, responsive layout, and accessibility. Do not require tests for every visual token or decorative detail; verify visual-only work through approved Design System rules and screenshot/visual review. For TDD implementation tasks, report evidence in a table with `Behavior | Test | RED Evidence | GREEN Evidence | Refactor | Status`, using actual commands and outcomes. State test limitations and mark blocked/pending when verification cannot run. Run `flutter analyze` and relevant `flutter test` before acceptance.
 
 ## Scoped execution
 1. Check git status, relevant instructions and task inputs. Identify target feature, acceptance criteria, and applicable skills. For image-driven UI, identify each image's screen/state, composition, component mapping, interactions explicitly requested vs inferred, and unknown assets/measurements. If a required image is absent, inaccessible or ambiguous, ask for the reference or clarification before affected visual implementation. If no new design is requested, reuse approved visual rules; non-UI work does not require images.
