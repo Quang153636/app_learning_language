@@ -50,8 +50,82 @@ class AppLocalizationsVi extends AppLocalizations {
   String get welcomeLogin => 'Đã có tài khoản? Đăng nhập';
 
   @override
-  String get welcomeLoginPending =>
-      'Màn hình đăng nhập sẽ có trong giai đoạn tiếp theo.';
+  String get loginBack => 'Quay lại';
+
+  @override
+  String get loginHeader => 'Đăng nhập';
+
+  @override
+  String get loginTitle => 'Chào mừng trở lại';
+
+  @override
+  String get loginDescription =>
+      'Đăng nhập để tiếp tục chuỗi ngày học và đồng bộ từ vựng trên mọi ngôn ngữ của bạn.';
+
+  @override
+  String get loginEmailLabel => 'Địa chỉ email';
+
+  @override
+  String get loginEmailHint => 'Nhập địa chỉ email';
+
+  @override
+  String get loginEmailRequired => 'Vui lòng nhập địa chỉ email.';
+
+  @override
+  String get loginEmailInvalid => 'Vui lòng nhập địa chỉ email hợp lệ.';
+
+  @override
+  String get loginPasswordLabel => 'Mật khẩu';
+
+  @override
+  String get loginPasswordHint => 'Nhập mật khẩu';
+
+  @override
+  String get loginPasswordRequired => 'Vui lòng nhập mật khẩu.';
+
+  @override
+  String get loginShowPassword => 'Hiện mật khẩu';
+
+  @override
+  String get loginHidePassword => 'Ẩn mật khẩu';
+
+  @override
+  String get loginRememberMe => 'Ghi nhớ đăng nhập';
+
+  @override
+  String get loginForgotPassword => 'Quên mật khẩu?';
+
+  @override
+  String get loginForgotPasswordPending =>
+      'Khôi phục mật khẩu chưa được tích hợp.';
+
+  @override
+  String get loginSubmit => 'Đăng nhập';
+
+  @override
+  String get loginSubmissionPending =>
+      'Đăng nhập chưa được tích hợp. Thông tin chưa được gửi hoặc lưu.';
+
+  @override
+  String get loginSocialDivider => 'hoặc đăng nhập nhanh với';
+
+  @override
+  String get loginGoogle => 'Tiếp tục với Google';
+
+  @override
+  String get loginGooglePending => 'Đăng nhập bằng Google chưa được tích hợp.';
+
+  @override
+  String get loginApple => 'Tiếp tục với Apple';
+
+  @override
+  String get loginApplePending => 'Đăng nhập bằng Apple chưa được tích hợp.';
+
+  @override
+  String get loginNoAccount => 'Chưa có tài khoản?';
+
+  @override
+  String get loginRegister => 'Đăng ký ngay';
 
   @override
   String get registerBack => 'Quay lại';
@@ -161,8 +235,4 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get registerLogin => 'Đăng nhập ngay';
-
-  @override
-  String get registerLoginPending =>
-      'Màn hình đăng nhập sẽ có trong giai đoạn tiếp theo.';
 }

@@ -167,11 +167,155 @@ abstract class AppLocalizations {
   /// **'Đã có tài khoản? Đăng nhập'**
   String get welcomeLogin;
 
-  /// No description provided for @welcomeLoginPending.
+  /// No description provided for @loginBack.
   ///
   /// In vi, this message translates to:
-  /// **'Màn hình đăng nhập sẽ có trong giai đoạn tiếp theo.'**
-  String get welcomeLoginPending;
+  /// **'Quay lại'**
+  String get loginBack;
+
+  /// No description provided for @loginHeader.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng nhập'**
+  String get loginHeader;
+
+  /// No description provided for @loginTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chào mừng trở lại'**
+  String get loginTitle;
+
+  /// No description provided for @loginDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng nhập để tiếp tục chuỗi ngày học và đồng bộ từ vựng trên mọi ngôn ngữ của bạn.'**
+  String get loginDescription;
+
+  /// No description provided for @loginEmailLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa chỉ email'**
+  String get loginEmailLabel;
+
+  /// No description provided for @loginEmailHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập địa chỉ email'**
+  String get loginEmailHint;
+
+  /// No description provided for @loginEmailRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vui lòng nhập địa chỉ email.'**
+  String get loginEmailRequired;
+
+  /// No description provided for @loginEmailInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vui lòng nhập địa chỉ email hợp lệ.'**
+  String get loginEmailInvalid;
+
+  /// No description provided for @loginPasswordLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mật khẩu'**
+  String get loginPasswordLabel;
+
+  /// No description provided for @loginPasswordHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập mật khẩu'**
+  String get loginPasswordHint;
+
+  /// No description provided for @loginPasswordRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vui lòng nhập mật khẩu.'**
+  String get loginPasswordRequired;
+
+  /// No description provided for @loginShowPassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện mật khẩu'**
+  String get loginShowPassword;
+
+  /// No description provided for @loginHidePassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ẩn mật khẩu'**
+  String get loginHidePassword;
+
+  /// No description provided for @loginRememberMe.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi nhớ đăng nhập'**
+  String get loginRememberMe;
+
+  /// No description provided for @loginForgotPassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quên mật khẩu?'**
+  String get loginForgotPassword;
+
+  /// No description provided for @loginForgotPasswordPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khôi phục mật khẩu chưa được tích hợp.'**
+  String get loginForgotPasswordPending;
+
+  /// No description provided for @loginSubmit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng nhập'**
+  String get loginSubmit;
+
+  /// No description provided for @loginSubmissionPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng nhập chưa được tích hợp. Thông tin chưa được gửi hoặc lưu.'**
+  String get loginSubmissionPending;
+
+  /// No description provided for @loginSocialDivider.
+  ///
+  /// In vi, this message translates to:
+  /// **'hoặc đăng nhập nhanh với'**
+  String get loginSocialDivider;
+
+  /// No description provided for @loginGoogle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục với Google'**
+  String get loginGoogle;
+
+  /// No description provided for @loginGooglePending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng nhập bằng Google chưa được tích hợp.'**
+  String get loginGooglePending;
+
+  /// No description provided for @loginApple.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục với Apple'**
+  String get loginApple;
+
+  /// No description provided for @loginApplePending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng nhập bằng Apple chưa được tích hợp.'**
+  String get loginApplePending;
+
+  /// No description provided for @loginNoAccount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có tài khoản?'**
+  String get loginNoAccount;
+
+  /// No description provided for @loginRegister.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng ký ngay'**
+  String get loginRegister;
 
   /// No description provided for @registerBack.
   ///
@@ -382,12 +526,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đăng nhập ngay'**
   String get registerLogin;
-
-  /// No description provided for @registerLoginPending.
-  ///
-  /// In vi, this message translates to:
-  /// **'Màn hình đăng nhập sẽ có trong giai đoạn tiếp theo.'**
-  String get registerLoginPending;
 }
 
 class _AppLocalizationsDelegate

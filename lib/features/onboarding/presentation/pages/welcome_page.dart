@@ -8,9 +8,14 @@ import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 class WelcomePage extends StatelessWidget {
-  const WelcomePage({required this.onStartLearning, super.key});
+  const WelcomePage({
+    required this.onStartLearning,
+    required this.onLogin,
+    super.key,
+  });
 
   final VoidCallback onStartLearning;
+  final VoidCallback onLogin;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +26,7 @@ class WelcomePage extends StatelessWidget {
         child: _WelcomeContent(
           strings: strings,
           onStartLearning: onStartLearning,
+          onLogin: onLogin,
         ),
       ),
     );
@@ -28,10 +34,15 @@ class WelcomePage extends StatelessWidget {
 }
 
 class _WelcomeContent extends StatelessWidget {
-  const _WelcomeContent({required this.strings, required this.onStartLearning});
+  const _WelcomeContent({
+    required this.strings,
+    required this.onStartLearning,
+    required this.onLogin,
+  });
 
   final AppLocalizations strings;
   final VoidCallback onStartLearning;
+  final VoidCallback onLogin;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +102,7 @@ class _WelcomeContent extends StatelessWidget {
                       _WelcomeActions(
                         strings: strings,
                         onStartLearning: onStartLearning,
+                        onLogin: onLogin,
                       ),
                     ],
                   ),
@@ -230,10 +242,15 @@ class _LearningLanguageChips extends StatelessWidget {
 }
 
 class _WelcomeActions extends StatelessWidget {
-  const _WelcomeActions({required this.strings, required this.onStartLearning});
+  const _WelcomeActions({
+    required this.strings,
+    required this.onStartLearning,
+    required this.onLogin,
+  });
 
   final AppLocalizations strings;
   final VoidCallback onStartLearning;
+  final VoidCallback onLogin;
 
   @override
   Widget build(BuildContext context) {
@@ -245,18 +262,8 @@ class _WelcomeActions extends StatelessWidget {
           child: Text(strings.welcomeStartLearning),
         ),
         const SizedBox(height: AppSpacing.xs),
-        OutlinedButton(
-          onPressed: () =>
-              _showPendingMessage(context, strings.welcomeLoginPending),
-          child: Text(strings.welcomeLogin),
-        ),
+        OutlinedButton(onPressed: onLogin, child: Text(strings.welcomeLogin)),
       ],
     );
-  }
-
-  void _showPendingMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
   }
 }

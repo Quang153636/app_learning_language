@@ -149,5 +149,16 @@ abstract final class AppSpacing {
 ```
 
 
+## UI-first previews and the integration seam
+
+UI-first changes delivery order; it does not change the confirmed product requirements or the Feature-First + Clean Architecture + Riverpod direction.
+
+- Keep fixture models and sample states in the owning feature's Presentation preview area or test fixtures. They describe display scenarios only; they are not Domain entities, persistence models or Backend contracts.
+- Use local Presentation state for screen-only interactions. Add Riverpod state when it is shared across screens or needs a real lifecycle; do not create empty Data/Domain layers, mock repositories or fake data sources to make a prototype appear integrated.
+- Preview fixtures may render loading, error, empty, populated and designed success states. Label or isolate fixture-only entry points so preview output cannot be mistaken for production data or a completed operation.
+- Proposed preview seam: a GoRouter development index and preview routes registered only under `kDebugMode`, with fixture selection scoped to the preview route. This entry point is **not implemented or approved for source changes yet**. A future task must authorize it; release builds must not contain it. Preview navigation does not create an authenticated state, bypass a production guard or establish Guest Mode.
+- At integration, keep the screen interface stable where practical and replace its fixture input with approved feature state. App/feature Riverpod composition injects the approved Domain use case or public interface; Data adapters implement the external contract. Widgets must not depend on raw HTTP, database or provider clients.
+- Production success, account/session state and AI results must come from confirmed behavior. Preview state transitions remain separate from those production outcomes.
+
 ## Change discipline
 Inspect existing conventions and installed Riverpod version before editing. Use public feature contracts, follow dependencies and tests, and expand discovery when changing shared contracts. Record approved architectural decisions in this file or linked ADRs. Do not perform a migration merely to match this proposed tree.

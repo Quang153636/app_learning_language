@@ -5,6 +5,14 @@
 - Read `docs/PROJECT_MAP.md` to locate code, then `docs/ARCHITECTURE.md` before implementation. For any UI task, read `design-system/lingolens/MASTER.md` and the relevant `design-system/lingolens/pages/<page>.md` if present **before editing code**. Inspect every relevant task-attached design image or accessible design reference before editing UI. The image is required input for a task that requests implementation from an image, not a replacement for the master.
 - Requirements govern behavior; task images govern screen-local visual intent; approved master governs shared visual tokens/components; approved page overrides govern explicit local exceptions. Architecture, security and accessibility still apply. Follow the conflict policy in MASTER §1.1. Do not silently choose conflicting requirements or invent contracts.
 
+## UI-first development policy
+- Follow the current phase and screen order in `docs/DEVELOPMENT_ROADMAP.md`. The approved sequence builds Figma-backed UI before backend requirements and production integration; deferring implementation does not cancel confirmed product requirements.
+- During UI-first work, implement screen composition, accessible interactions, localization, responsive behavior and confirmed basic validation. Keep presentation-only screens in Feature-First modules; add Clean Architecture layers and Riverpod state only for real responsibilities.
+- Keep mock data in clearly named preview fixtures or test fixtures. Do not treat fixtures as domain entities, API contracts or production data; do not scatter sample values through widgets or create fake repositories/data sources without a real test or adapter seam.
+- Preview states may show loading, error, empty, populated and designed success layouts. Keep them isolated from production flows; never create fake authentication success, sessions, tokens or persisted credentials.
+- A development-only navigation entry may be added only when the task authorizes it. Gate approved preview routes with `kDebugMode`, label their fixture-based purpose, and keep them absent from release builds. They are not Guest Mode or a production authentication bypass. See `docs/ARCHITECTURE.md` for the proposed preview seam.
+- Build production integrations only in the roadmap's integration phase after the relevant contracts are approved. Report UI implementation/verification separately from integration and full-feature completion.
+
 ## Route skills by task
 Read actual local `.agents/skills/<name>/SKILL.md` and required references before applying any skill. Inspect its prerequisites and follow its workflow. Names below reflect the supplied installed folder listing, not verified versions. Use only relevant skills; do not load everything. Do not edit third-party skills or overwrite the master with generated suggestions. If a required skill is unavailable, report it and use an available equivalent or resolve the blocker before affected work.
 

@@ -4,6 +4,7 @@ import 'package:app_learning_language/core/design_system/theme/app_theme.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_colors.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
 import 'package:app_learning_language/features/onboarding/presentation/pages/welcome_page.dart';
+import 'package:app_learning_language/features/auth/presentation/pages/login_page.dart';
 import 'package:app_learning_language/features/auth/presentation/pages/register_page.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,6 +33,235 @@ void main() {
 
     expect(find.text('Tạo tài khoản'), findsOneWidget);
     expect(find.text('Đăng ký LingoLens AI'), findsOneWidget);
+  });
+
+  testWidgets('welcome login action opens the login screen', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+
+    final loginAction = find.text('Đã có tài khoản? Đăng nhập');
+    await tester.ensureVisible(loginAction);
+    await tester.tap(loginAction);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chào mừng trở lại'), findsOneWidget);
+    expect(find.text('Đăng nhập'), findsWidgets);
+  });
+
+  testWidgets('login displays the designed form and social actions', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+    final loginAction = find.text('Đã có tài khoản? Đăng nhập');
+    await tester.ensureVisible(loginAction);
+    await tester.tap(loginAction);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chào mừng trở lại'), findsOneWidget);
+    expect(find.text('Địa chỉ email'), findsOneWidget);
+    expect(find.text('Mật khẩu'), findsOneWidget);
+    expect(find.text('Ghi nhớ đăng nhập'), findsOneWidget);
+    expect(find.text('Quên mật khẩu?'), findsOneWidget);
+    expect(find.text('Tiếp tục với Google'), findsOneWidget);
+    expect(find.text('Tiếp tục với Apple'), findsOneWidget);
+    expect(find.text('Đăng ký ngay'), findsOneWidget);
+    expect(find.byType(TextFormField), findsNWidgets(2));
+    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
+  });
+
+  testWidgets('empty login submission reports required email and password', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+    final loginAction = find.text('Đã có tài khoản? Đăng nhập');
+    await tester.ensureVisible(loginAction);
+    await tester.tap(loginAction);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Đăng nhập').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Vui lòng nhập địa chỉ email.'), findsOneWidget);
+    expect(find.text('Vui lòng nhập mật khẩu.'), findsOneWidget);
+  });
+
+  testWidgets(
+    'login rejects malformed email and accepts no extra password rules',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+      await tester.pumpAndSettle();
+      final loginAction = find.text('Đã có tài khoản? Đăng nhập');
+      await tester.ensureVisible(loginAction);
+      await tester.tap(loginAction);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const ValueKey('login-email')), 'bad@');
+      await tester.enterText(find.byKey(const ValueKey('login-password')), 'x');
+      await tester.ensureVisible(find.text('Đăng nhập').last);
+      await tester.tap(find.text('Đăng nhập').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Vui lòng nhập địa chỉ email hợp lệ.'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('login-email')),
+        'learner@example.com',
+      );
+      await tester.tap(find.text('Đăng nhập').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Đăng nhập chưa được tích hợp. Thông tin chưa được gửi hoặc lưu.',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('login password visibility preserves the entered value', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+    final loginAction = find.text('Đã có tài khoản? Đăng nhập');
+    await tester.ensureVisible(loginAction);
+    await tester.tap(loginAction);
+    await tester.pumpAndSettle();
+
+    final passwordField = find.byKey(const ValueKey('login-password'));
+    await tester.enterText(passwordField, 'sample-password');
+    final editable = find.descendant(
+      of: passwordField,
+      matching: find.byType(EditableText),
+    );
+    expect(tester.widget<EditableText>(editable).obscureText, isTrue);
+    await tester.tap(find.byTooltip('Hiện mật khẩu'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(editable).obscureText, isFalse);
+    expect(find.text('sample-password'), findsOneWidget);
+  });
+
+  testWidgets('login next keyboard action focuses password', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+    final loginAction = find.text('Đã có tài khoản? Đăng nhập');
+    await tester.ensureVisible(loginAction);
+    await tester.tap(loginAction);
+    await tester.pumpAndSettle();
+
+    final emailField = find.byKey(const ValueKey('login-email'));
+    final passwordField = find.byKey(const ValueKey('login-password'));
+    await tester.ensureVisible(emailField);
+    await tester.tap(emailField);
+    await tester.showKeyboard(emailField);
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    final passwordEditable = find.descendant(
+      of: passwordField,
+      matching: find.byType(EditableText),
+    );
+    expect(
+      tester.widget<EditableText>(passwordEditable).focusNode.hasFocus,
+      isTrue,
+    );
+  });
+
+  testWidgets('login provider and recovery actions stay pending', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+    final loginAction = find.text('Đã có tài khoản? Đăng nhập');
+    await tester.ensureVisible(loginAction);
+    await tester.tap(loginAction);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Quên mật khẩu?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Khôi phục mật khẩu chưa được tích hợp.'), findsOneWidget);
+    await tester.tap(find.text('Tiếp tục với Google'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Đăng nhập bằng Google chưa được tích hợp.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Tiếp tục với Apple'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Đăng nhập bằng Apple chưa được tích hợp.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('login register action opens register without stacking login', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold))).go('/login');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Đăng ký ngay'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đăng ký LingoLens AI'), findsOneWidget);
+    final loginAction = find.text('Đăng nhập ngay');
+    await tester.ensureVisible(loginAction);
+    await tester.tap(loginAction);
+    await tester.pumpAndSettle();
+    expect(find.text('Chào mừng trở lại'), findsOneWidget);
+  });
+
+  testWidgets('direct login back action falls back to welcome', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold))).go('/login');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Quay lại'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bắt đầu học'), findsOneWidget);
+  });
+
+  testWidgets('login scrolls at compact width with large text', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('vi'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        theme: AppTheme.light,
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: LoginPage(onBack: () {}, onRegister: () {}),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final submitButton = find.text('Đăng nhập').last;
+    await tester.ensureVisible(submitButton);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(submitButton).bottom, lessThanOrEqualTo(640));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('register presents the designed fields with hidden passwords', (
@@ -282,28 +512,34 @@ void main() {
     );
   });
 
-  testWidgets('register login action reports its missing destination', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
-    final startButton = find.text('Bắt đầu học');
-    await tester.ensureVisible(startButton);
-    await tester.tap(startButton);
-    await tester.pumpAndSettle();
+  testWidgets(
+    'register login action opens login and back returns to register',
+    (tester) async {
+      await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+      await tester.pumpAndSettle();
+      final startButton = find.text('Bắt đầu học');
+      await tester.ensureVisible(startButton);
+      await tester.tap(startButton);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('register-name')),
+        'Linh',
+      );
 
-    final loginButton = find.ancestor(
-      of: find.text('Đăng nhập ngay'),
-      matching: find.byType(TextButton),
-    );
-    await tester.ensureVisible(loginButton);
-    await tester.tap(loginButton);
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Màn hình đăng nhập sẽ có trong giai đoạn tiếp theo.'),
-      findsOneWidget,
-    );
-  });
+      final loginButton = find.ancestor(
+        of: find.text('Đăng nhập ngay'),
+        matching: find.byType(TextButton),
+      );
+      await tester.ensureVisible(loginButton);
+      await tester.tap(loginButton);
+      await tester.pumpAndSettle();
+      expect(find.text('Chào mừng trở lại'), findsOneWidget);
+      await tester.tap(find.byTooltip('Quay lại'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đăng ký LingoLens AI'), findsOneWidget);
+      expect(find.text('Linh'), findsOneWidget);
+    },
+  );
 
   testWidgets('register remains scrollable at compact width and large text', (
     tester,
@@ -322,7 +558,7 @@ void main() {
         theme: AppTheme.light,
         home: MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-          child: RegisterPage(onBack: () {}),
+          child: RegisterPage(onBack: () {}, onLogin: () {}),
         ),
       ),
     );
@@ -364,27 +600,22 @@ void main() {
     );
   });
 
-  testWidgets(
-    'login action explains that authentication is not in this stage',
-    (tester) async {
-      await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-      await tester.pumpAndSettle();
+  testWidgets('login from welcome returns to welcome with back action', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
 
-      final loginButton = find.text('Đã có tài khoản? Đăng nhập');
-      await tester.ensureVisible(loginButton);
-      await tester.tap(loginButton);
-      await tester.pumpAndSettle();
+    final loginButton = find.text('Đã có tài khoản? Đăng nhập');
+    await tester.ensureVisible(loginButton);
+    await tester.tap(loginButton);
+    await tester.pumpAndSettle();
 
-      expect(
-        find.text('Màn hình đăng nhập sẽ có trong giai đoạn tiếp theo.'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Học ngoại ngữ từ\nthế giới xung quanh'),
-        findsOneWidget,
-      );
-    },
-  );
+    expect(find.text('Chào mừng trở lại'), findsOneWidget);
+    await tester.tap(find.byTooltip('Quay lại'));
+    await tester.pumpAndSettle();
+    expect(find.text('Học ngoại ngữ từ\nthế giới xung quanh'), findsOneWidget);
+  });
 
   testWidgets('app uses the Vietnamese UI locale', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
@@ -453,7 +684,7 @@ void main() {
           theme: AppTheme.light,
           home: MediaQuery(
             data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-            child: WelcomePage(onStartLearning: () {}),
+            child: WelcomePage(onStartLearning: () {}, onLogin: () {}),
           ),
         ),
       );

@@ -1,13 +1,15 @@
 import 'package:app_learning_language/core/design_system/tokens/app_colors.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_typography.dart';
+import 'package:app_learning_language/features/auth/presentation/validators/auth_validators.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 class RegisterPage extends StatefulWidget {
-  const RegisterPage({required this.onBack, super.key});
+  const RegisterPage({required this.onBack, required this.onLogin, super.key});
 
   final VoidCallback onBack;
+  final VoidCallback onLogin;
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -118,10 +120,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                   ),
                                 ),
                                 TextButton(
-                                  onPressed: () => _showMessage(
-                                    context,
-                                    strings.registerLoginPending,
-                                  ),
+                                  onPressed: widget.onLogin,
                                   child: Text(strings.registerLogin),
                                 ),
                               ],
@@ -214,7 +213,9 @@ class _RegisterPageState extends State<RegisterPage> {
         validator: (value) {
           final email = value?.trim() ?? '';
           if (email.isEmpty) return strings.registerEmailRequired;
-          if (!_looksLikeEmail(email)) return strings.registerEmailInvalid;
+          if (!isValidEmailAddress(email)) {
+            return strings.registerEmailInvalid;
+          }
           return null;
         },
         onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
@@ -414,15 +415,6 @@ class _RegisterPageState extends State<RegisterPage> {
         const Expanded(child: Divider()),
       ],
     );
-  }
-
-  bool _looksLikeEmail(String email) {
-    final at = email.indexOf('@');
-    return at > 0 &&
-        at == email.lastIndexOf('@') &&
-        email.indexOf('.', at) > at + 1 &&
-        email.indexOf('.', at) < email.length - 1 &&
-        !email.contains(RegExp(r'\s'));
   }
 
   void _submit(BuildContext context, AppLocalizations strings) {
