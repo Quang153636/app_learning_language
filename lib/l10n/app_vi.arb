@@ -71,5 +71,239 @@
   "registerGoogle": "Đăng ký bằng Google",
   "registerGooglePending": "Đăng ký bằng Google chưa được tích hợp.",
   "registerHasAccount": "Đã có tài khoản?",
-  "registerLogin": "Đăng nhập ngay"
+  "registerLogin": "Đăng nhập ngay",
+  "chooseLanguageBack": "Quay lại",
+  "chooseLanguageStep": "Bước 1 / 1",
+  "chooseLanguageTitle": "Bạn muốn học ngôn ngữ nào?",
+  "chooseLanguageDescription": "Bạn có thể thay đổi ngôn ngữ bất cứ lúc nào. Tiến độ mỗi ngôn ngữ được lưu riêng biệt.",
+  "chooseLanguageEnglish": "Tiếng Anh",
+  "chooseLanguageEnglishDescription": "English · Phổ biến nhất",
+  "chooseLanguageChinese": "Tiếng Trung",
+  "chooseLanguageChineseDescription": "中文 (Giản thể) · Pinyin & Hán tự",
+  "chooseLanguageJapanese": "Tiếng Nhật",
+  "chooseLanguageJapaneseDescription": "日本語 · Hiragana, Katakana & Kanji",
+  "chooseLanguageKorean": "Tiếng Hàn",
+  "chooseLanguageKoreanDescription": "한국어 · Hangul & Romanization",
+  "chooseLanguageDailyGoal": "Mục tiêu mỗi ngày",
+  "chooseLanguageRecommended": "Khuyên dùng",
+  "chooseLanguageGoalLabel": "{count} từ/ngày",
+  "@chooseLanguageGoalLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chooseLanguageContinue": "Bắt đầu hành trình",
+  "chooseLanguagePreviewSelection": "Bản xem trước: {language}, mục tiêu {goal} từ/ngày.",
+  "@chooseLanguagePreviewSelection": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "chooseLanguageHomeUnavailable": "Bản xem trước Trang chủ cho {language} chưa được triển khai.",
+  "@chooseLanguageHomeUnavailable": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "homeGreeting": "Chào {name}!",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeEnvironment": "Môi trường {language}",
+  "@homeEnvironment": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "homeAvatarSemantics": "Ảnh đại diện của {name}",
+  "@homeAvatarSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeEnglish": "Tiếng Anh",
+  "homeChinese": "Tiếng Trung",
+  "homeStreakDays": "{days} ngày",
+  "@homeStreakDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeStreakLabel": "Chuỗi học",
+  "homeXpLabel": "XP {language}",
+  "@homeXpLabel": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRankName": "Hạng {rank}",
+  "@homeRankName": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      }
+    }
+  },
+  "homeLeagueLabel": "Giải đấu {language}",
+  "@homeLeagueLabel": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCameraBadge": "AI Camera · {language}",
+  "@homeCameraBadge": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "homeHeroEnglishTitle": "Học từ vựng qua hình ảnh",
+  "homeHeroEnglishDescription": "Chụp đồ vật xung quanh để nhận diện và tạo thẻ từ vựng Tiếng Anh tức thì.",
+  "homeHeroChineseTitle": "Học Hán tự qua hình ảnh",
+  "homeHeroChineseDescription": "Quét đồ vật để nhận chữ Hán giản thể, phiên âm Pinyin và ví dụ tiếng Trung.",
+  "homeCameraAction": "Quét đồ vật ngay",
+  "homeDailyGoalTitle": "Mục tiêu hôm nay",
+  "homeGoalProgress": "{current} / {goal} từ",
+  "@homeGoalProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "homeGoalProgressSemantics": "Hôm nay đã học {current} trên mục tiêu {goal} từ",
+  "@homeGoalProgressSemantics": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "homeLearnedLabel": "Đã học",
+  "homeReviewDueLabel": "Cần ôn tập",
+  "homeFlashcardReviewTitle": "Ôn tập Flashcard",
+  "homeFlashcardReviewDescription": "{count} từ Tiếng Anh đến hạn hôm nay",
+  "@homeFlashcardReviewDescription": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeReviewAction": "Ôn ngay",
+  "homeLeaderboardShort": "BXH",
+  "homeLeagueProgress": "Còn {xp} XP lên hạng {rank}",
+  "@homeLeagueProgress": {
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      },
+      "rank": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCommunityMembers": "{count} TV",
+  "@homeCommunityMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCommunityTitleEnglish": "IELTS Vocab Club",
+  "homeCommunityDescriptionEnglish": "Nhóm Tiếng Anh của bạn",
+  "homeCommunityTitleChinese": "Học tiếng Trung HSK 1",
+  "homeCommunityDescriptionChinese": "Nhóm Tiếng Trung của bạn",
+  "homeTabHome": "Trang chủ",
+  "homeTabLearning": "Học tập",
+  "homeTabCommunity": "Cộng đồng",
+  "homeTabProfile": "Cá nhân",
+  "homeBack": "Trang trước",
+  "homeNotifications": "Thông báo",
+  "homeNotificationsUnread": "Thông báo, có mục chưa đọc",
+  "homeSwitchLanguageHint": "Nhấn để chuyển môi trường học tập.",
+  "homeNotificationsPending": "Thông báo chưa có màn hình trong bản xem trước.",
+  "homeCameraPending": "Camera AI chưa có màn hình trong bản xem trước.",
+  "homeReviewPending": "Màn hình ôn tập chưa có trong bản xem trước.",
+  "homeLeaguePending": "Màn hình giải đấu chưa có trong bản xem trước.",
+  "homeCommunityPending": "Màn hình cộng đồng chưa có trong bản xem trước.",
+  "homeLearningPending": "Mục Học tập chưa có trong bản xem trước.",
+  "homeProfilePending": "Hồ sơ chưa có màn hình trong bản xem trước.",
+  "switchEnvironmentTitle": "Môi trường học tập",
+  "switchEnvironmentClose": "Đóng",
+  "switchEnvironmentDataNotice": "Dữ liệu từ vựng, chuỗi ngày học và XP của từng ngôn ngữ được lưu độc lập và không bị ghi đè khi bạn chuyển đổi.",
+  "switchEnvironmentActiveLabel": "ĐANG HOẠT ĐỘNG",
+  "switchEnvironmentOtherLabel": "NGÔN NGỮ KHÁC",
+  "switchEnvironmentEnglishName": "Tiếng Anh · English",
+  "switchEnvironmentChineseName": "Tiếng Trung · 中文",
+  "switchEnvironmentJapaneseName": "Tiếng Nhật · 日本語",
+  "switchEnvironmentKoreanName": "Tiếng Hàn · 한국어",
+  "switchEnvironmentSummary": "{words} từ · {xp} XP · Chuỗi {streak} ngày",
+  "@switchEnvironmentSummary": {
+    "placeholders": {
+      "words": { "type": "int" },
+      "xp": { "type": "String" },
+      "streak": { "type": "int" }
+    }
+  },
+  "switchEnvironmentActiveSemantics": "Môi trường đang hoạt động: {languageName}. {summary}",
+  "@switchEnvironmentActiveSemantics": {
+    "placeholders": {
+      "languageName": { "type": "String" },
+      "summary": { "type": "String" }
+    }
+  },
+  "switchEnvironmentOtherSemantics": "Chọn môi trường {languageName}. {summary}",
+  "@switchEnvironmentOtherSemantics": {
+    "placeholders": {
+      "languageName": { "type": "String" },
+      "summary": { "type": "String" }
+    }
+  },
+  "switchEnvironmentSelectAction": "Chuyển",
+  "switchEnvironmentCurrent": "Đang hoạt động",
+  "switchEnvironmentNotStarted": "Chưa bắt đầu · Thêm ngôn ngữ",
+  "switchEnvironmentAddSemantics": "Thêm môi trường {languageName}",
+  "@switchEnvironmentAddSemantics": {
+    "placeholders": { "languageName": { "type": "String" } }
+  },
+  "switchEnvironmentAddPending": "Chưa thể thêm môi trường {languageCode} trong bản xem trước.",
+  "@switchEnvironmentAddPending": {
+    "placeholders": { "languageCode": { "type": "String" } }
+  },
+  "switchEnvironmentConfirm": "Chuyển sang {languageName}",
+  "@switchEnvironmentConfirm": {
+    "placeholders": { "languageName": { "type": "String" } }
+  }
 }

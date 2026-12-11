@@ -1,11 +1,23 @@
+import 'package:app_learning_language/features/learning_environment/presentation/pages/choose_language_page.dart';
 import 'package:app_learning_language/features/onboarding/presentation/pages/welcome_page.dart';
 import 'package:app_learning_language/features/auth/presentation/pages/login_page.dart';
 import 'package:app_learning_language/features/auth/presentation/pages/register_page.dart';
+import 'package:app_learning_language/features/home/presentation/pages/home_page.dart';
+import 'package:app_learning_language/features/home/presentation/preview/home_preview_fixtures.dart';
+import 'package:app_learning_language/features/learning_environment/presentation/pages/switch_environment_page.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
+  const previewOptIn = bool.fromEnvironment(
+    'LINGOLENS_ENABLE_UI_PREVIEW',
+    defaultValue: false,
+  );
+  final previewEnabled = kDebugMode && previewOptIn;
   final router = GoRouter(
+    initialLocation: previewEnabled ? '/__preview/choose-language' : '/',
     routes: [
       GoRoute(
         path: '/',
@@ -40,8 +52,136 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           onRegister: () => context.go('/register'),
         ),
       ),
+      if (previewEnabled)
+        GoRoute(
+          path: '/__preview/choose-language',
+          builder: (context, state) => ChooseLanguagePage(
+            onBack: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/');
+              }
+            },
+            onContinue: (languageCode, dailyGoalWords) {
+              context.go(
+                '/__preview/home/${languageCode.toLowerCase()}'
+                '?goal=$dailyGoalWords',
+              );
+            },
+          ),
+        ),
+      if (previewEnabled)
+        GoRoute(
+          path: '/__preview/home/en',
+          builder: (context, state) => _buildHomePreview(context, state, 'EN'),
+        ),
+      if (previewEnabled)
+        GoRoute(
+          path: '/__preview/home/zh',
+          builder: (context, state) => _buildHomePreview(context, state, 'ZH'),
+        ),
+      if (previewEnabled)
+        GoRoute(
+          path: '/__preview/switch-language/en',
+          builder: (context, state) =>
+              _buildSwitchPreview(context, state, 'EN'),
+        ),
+      if (previewEnabled)
+        GoRoute(
+          path: '/__preview/switch-language/zh',
+          builder: (context, state) =>
+              _buildSwitchPreview(context, state, 'ZH'),
+        ),
     ],
   );
   ref.onDispose(router.dispose);
   return router;
 });
+
+Widget _buildHomePreview(
+  BuildContext context,
+  GoRouterState state,
+  String activeLanguageCode,
+) {
+  final goals = _PreviewGoals.fromQuery(
+    state.uri.queryParameters,
+    activeLanguageCode,
+  );
+  final isChinese = activeLanguageCode == 'ZH';
+  return HomePage(
+    data: isChinese
+        ? HomePreviewFixtures.chinese(dailyGoalWords: goals.chinese)
+        : HomePreviewFixtures.english(dailyGoalWords: goals.english),
+    onSwitchEnvironment: () => context.push(
+      '/__preview/switch-language/${activeLanguageCode.toLowerCase()}'
+      '?goalEn=${goals.english}&goalZh=${goals.chinese}',
+    ),
+  );
+}
+
+Widget _buildSwitchPreview(
+  BuildContext context,
+  GoRouterState state,
+  String activeLanguageCode,
+) {
+  final goals = _PreviewGoals.fromQuery(
+    state.uri.queryParameters,
+    activeLanguageCode,
+  );
+  final isChinese = activeLanguageCode == 'ZH';
+  final active = isChinese
+      ? HomePreviewFixtures.chinese(dailyGoalWords: goals.chinese)
+      : HomePreviewFixtures.english(dailyGoalWords: goals.english);
+  final other = isChinese
+      ? HomePreviewFixtures.english(dailyGoalWords: goals.english)
+      : HomePreviewFixtures.chinese(dailyGoalWords: goals.chinese);
+
+  return SwitchEnvironmentPage(
+    activeEnvironment: active,
+    otherEnvironment: other,
+    onClose: () {
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(_homePreviewLocation(activeLanguageCode, goals));
+      }
+    },
+    onConfirm: (languageCode) {
+      if (languageCode == activeLanguageCode) return;
+      context.go(_homePreviewLocation(languageCode, goals));
+    },
+  );
+}
+
+String _homePreviewLocation(String languageCode, _PreviewGoals goals) =>
+    '/__preview/home/${languageCode.toLowerCase()}'
+    '?goalEn=${goals.english}&goalZh=${goals.chinese}';
+
+class _PreviewGoals {
+  const _PreviewGoals({required this.english, required this.chinese});
+
+  final int english;
+  final int chinese;
+
+  factory _PreviewGoals.fromQuery(
+    Map<String, String> query,
+    String activeLanguageCode,
+  ) {
+    final legacyGoal = _validPreviewGoal(query['goal']);
+    final englishGoal =
+        _validPreviewGoal(query['goalEn']) ??
+        (activeLanguageCode == 'EN' ? legacyGoal : null) ??
+        10;
+    final chineseGoal =
+        _validPreviewGoal(query['goalZh']) ??
+        (activeLanguageCode == 'ZH' ? legacyGoal : null) ??
+        10;
+    return _PreviewGoals(english: englishGoal, chinese: chineseGoal);
+  }
+}
+
+int? _validPreviewGoal(String? value) {
+  final goal = int.tryParse(value ?? '');
+  return const {5, 10, 20}.contains(goal) ? goal : null;
+}

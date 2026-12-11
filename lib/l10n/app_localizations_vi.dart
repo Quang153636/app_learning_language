@@ -235,4 +235,306 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get registerLogin => 'Đăng nhập ngay';
+
+  @override
+  String get chooseLanguageBack => 'Quay lại';
+
+  @override
+  String get chooseLanguageStep => 'Bước 1 / 1';
+
+  @override
+  String get chooseLanguageTitle => 'Bạn muốn học ngôn ngữ nào?';
+
+  @override
+  String get chooseLanguageDescription =>
+      'Bạn có thể thay đổi ngôn ngữ bất cứ lúc nào. Tiến độ mỗi ngôn ngữ được lưu riêng biệt.';
+
+  @override
+  String get chooseLanguageEnglish => 'Tiếng Anh';
+
+  @override
+  String get chooseLanguageEnglishDescription => 'English · Phổ biến nhất';
+
+  @override
+  String get chooseLanguageChinese => 'Tiếng Trung';
+
+  @override
+  String get chooseLanguageChineseDescription =>
+      '中文 (Giản thể) · Pinyin & Hán tự';
+
+  @override
+  String get chooseLanguageJapanese => 'Tiếng Nhật';
+
+  @override
+  String get chooseLanguageJapaneseDescription =>
+      '日本語 · Hiragana, Katakana & Kanji';
+
+  @override
+  String get chooseLanguageKorean => 'Tiếng Hàn';
+
+  @override
+  String get chooseLanguageKoreanDescription => '한국어 · Hangul & Romanization';
+
+  @override
+  String get chooseLanguageDailyGoal => 'Mục tiêu mỗi ngày';
+
+  @override
+  String get chooseLanguageRecommended => 'Khuyên dùng';
+
+  @override
+  String chooseLanguageGoalLabel(int count) {
+    return '$count từ/ngày';
+  }
+
+  @override
+  String get chooseLanguageContinue => 'Bắt đầu hành trình';
+
+  @override
+  String chooseLanguagePreviewSelection(String language, int goal) {
+    return 'Bản xem trước: $language, mục tiêu $goal từ/ngày.';
+  }
+
+  @override
+  String chooseLanguageHomeUnavailable(String language) {
+    return 'Bản xem trước Trang chủ cho $language chưa được triển khai.';
+  }
+
+  @override
+  String homeGreeting(String name) {
+    return 'Chào $name!';
+  }
+
+  @override
+  String homeEnvironment(String language) {
+    return 'Môi trường $language';
+  }
+
+  @override
+  String homeAvatarSemantics(String name) {
+    return 'Ảnh đại diện của $name';
+  }
+
+  @override
+  String get homeEnglish => 'Tiếng Anh';
+
+  @override
+  String get homeChinese => 'Tiếng Trung';
+
+  @override
+  String homeStreakDays(int days) {
+    return '$days ngày';
+  }
+
+  @override
+  String get homeStreakLabel => 'Chuỗi học';
+
+  @override
+  String homeXpLabel(String language) {
+    return 'XP $language';
+  }
+
+  @override
+  String homeRankName(String rank) {
+    return 'Hạng $rank';
+  }
+
+  @override
+  String homeLeagueLabel(String language) {
+    return 'Giải đấu $language';
+  }
+
+  @override
+  String homeCameraBadge(String language) {
+    return 'AI Camera · $language';
+  }
+
+  @override
+  String get homeHeroEnglishTitle => 'Học từ vựng qua hình ảnh';
+
+  @override
+  String get homeHeroEnglishDescription =>
+      'Chụp đồ vật xung quanh để nhận diện và tạo thẻ từ vựng Tiếng Anh tức thì.';
+
+  @override
+  String get homeHeroChineseTitle => 'Học Hán tự qua hình ảnh';
+
+  @override
+  String get homeHeroChineseDescription =>
+      'Quét đồ vật để nhận chữ Hán giản thể, phiên âm Pinyin và ví dụ tiếng Trung.';
+
+  @override
+  String get homeCameraAction => 'Quét đồ vật ngay';
+
+  @override
+  String get homeDailyGoalTitle => 'Mục tiêu hôm nay';
+
+  @override
+  String homeGoalProgress(int current, int goal) {
+    return '$current / $goal từ';
+  }
+
+  @override
+  String homeGoalProgressSemantics(int current, int goal) {
+    return 'Hôm nay đã học $current trên mục tiêu $goal từ';
+  }
+
+  @override
+  String get homeLearnedLabel => 'Đã học';
+
+  @override
+  String get homeReviewDueLabel => 'Cần ôn tập';
+
+  @override
+  String get homeFlashcardReviewTitle => 'Ôn tập Flashcard';
+
+  @override
+  String homeFlashcardReviewDescription(int count) {
+    return '$count từ Tiếng Anh đến hạn hôm nay';
+  }
+
+  @override
+  String get homeReviewAction => 'Ôn ngay';
+
+  @override
+  String get homeLeaderboardShort => 'BXH';
+
+  @override
+  String homeLeagueProgress(int xp, String rank) {
+    return 'Còn $xp XP lên hạng $rank';
+  }
+
+  @override
+  String homeCommunityMembers(int count) {
+    return '$count TV';
+  }
+
+  @override
+  String get homeCommunityTitleEnglish => 'IELTS Vocab Club';
+
+  @override
+  String get homeCommunityDescriptionEnglish => 'Nhóm Tiếng Anh của bạn';
+
+  @override
+  String get homeCommunityTitleChinese => 'Học tiếng Trung HSK 1';
+
+  @override
+  String get homeCommunityDescriptionChinese => 'Nhóm Tiếng Trung của bạn';
+
+  @override
+  String get homeTabHome => 'Trang chủ';
+
+  @override
+  String get homeTabLearning => 'Học tập';
+
+  @override
+  String get homeTabCommunity => 'Cộng đồng';
+
+  @override
+  String get homeTabProfile => 'Cá nhân';
+
+  @override
+  String get homeBack => 'Trang trước';
+
+  @override
+  String get homeNotifications => 'Thông báo';
+
+  @override
+  String get homeNotificationsUnread => 'Thông báo, có mục chưa đọc';
+
+  @override
+  String get homeSwitchLanguageHint => 'Nhấn để chuyển môi trường học tập.';
+
+  @override
+  String get homeNotificationsPending =>
+      'Thông báo chưa có màn hình trong bản xem trước.';
+
+  @override
+  String get homeCameraPending =>
+      'Camera AI chưa có màn hình trong bản xem trước.';
+
+  @override
+  String get homeReviewPending =>
+      'Màn hình ôn tập chưa có trong bản xem trước.';
+
+  @override
+  String get homeLeaguePending =>
+      'Màn hình giải đấu chưa có trong bản xem trước.';
+
+  @override
+  String get homeCommunityPending =>
+      'Màn hình cộng đồng chưa có trong bản xem trước.';
+
+  @override
+  String get homeLearningPending => 'Mục Học tập chưa có trong bản xem trước.';
+
+  @override
+  String get homeProfilePending =>
+      'Hồ sơ chưa có màn hình trong bản xem trước.';
+
+  @override
+  String get switchEnvironmentTitle => 'Môi trường học tập';
+
+  @override
+  String get switchEnvironmentClose => 'Đóng';
+
+  @override
+  String get switchEnvironmentDataNotice =>
+      'Dữ liệu từ vựng, chuỗi ngày học và XP của từng ngôn ngữ được lưu độc lập và không bị ghi đè khi bạn chuyển đổi.';
+
+  @override
+  String get switchEnvironmentActiveLabel => 'ĐANG HOẠT ĐỘNG';
+
+  @override
+  String get switchEnvironmentOtherLabel => 'NGÔN NGỮ KHÁC';
+
+  @override
+  String get switchEnvironmentEnglishName => 'Tiếng Anh · English';
+
+  @override
+  String get switchEnvironmentChineseName => 'Tiếng Trung · 中文';
+
+  @override
+  String get switchEnvironmentJapaneseName => 'Tiếng Nhật · 日本語';
+
+  @override
+  String get switchEnvironmentKoreanName => 'Tiếng Hàn · 한국어';
+
+  @override
+  String switchEnvironmentSummary(int words, String xp, int streak) {
+    return '$words từ · $xp XP · Chuỗi $streak ngày';
+  }
+
+  @override
+  String switchEnvironmentActiveSemantics(String languageName, String summary) {
+    return 'Môi trường đang hoạt động: $languageName. $summary';
+  }
+
+  @override
+  String switchEnvironmentOtherSemantics(String languageName, String summary) {
+    return 'Chọn môi trường $languageName. $summary';
+  }
+
+  @override
+  String get switchEnvironmentSelectAction => 'Chuyển';
+
+  @override
+  String get switchEnvironmentCurrent => 'Đang hoạt động';
+
+  @override
+  String get switchEnvironmentNotStarted => 'Chưa bắt đầu · Thêm ngôn ngữ';
+
+  @override
+  String switchEnvironmentAddSemantics(String languageName) {
+    return 'Thêm môi trường $languageName';
+  }
+
+  @override
+  String switchEnvironmentAddPending(String languageCode) {
+    return 'Chưa thể thêm môi trường $languageCode trong bản xem trước.';
+  }
+
+  @override
+  String switchEnvironmentConfirm(String languageName) {
+    return 'Chuyển sang $languageName';
+  }
 }

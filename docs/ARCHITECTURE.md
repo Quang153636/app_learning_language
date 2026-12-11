@@ -125,7 +125,7 @@ Task-attached images define screen presentation, not architecture or business lo
 | 02 Register | auth | register_page.dart |
 | 05 Choose language | learning_environment | choose_language_page.dart |
 | 06 EN / 08 ZH Home | home | home_page.dart (shared layout) |
-| 07 Switch language | learning_environment | switch_language_page.dart |
+| 07 Switch language | learning_environment | switch_environment_page.dart |
 | 10 AI detection | camera | object_detection_page.dart |
 | 11 Vocabulary result | vocabulary | vocabulary_result_page.dart |
 | 16 Flashcard | flashcard | flashcard_page.dart |
@@ -156,7 +156,7 @@ UI-first changes delivery order; it does not change the confirmed product requir
 - Keep fixture models and sample states in the owning feature's Presentation preview area or test fixtures. They describe display scenarios only; they are not Domain entities, persistence models or Backend contracts.
 - Use local Presentation state for screen-only interactions. Add Riverpod state when it is shared across screens or needs a real lifecycle; do not create empty Data/Domain layers, mock repositories or fake data sources to make a prototype appear integrated.
 - Preview fixtures may render loading, error, empty, populated and designed success states. Label or isolate fixture-only entry points so preview output cannot be mistaken for production data or a completed operation.
-- Proposed preview seam: a GoRouter development index and preview routes registered only under `kDebugMode`, with fixture selection scoped to the preview route. This entry point is **not implemented or approved for source changes yet**. A future task must authorize it; release builds must not contain it. Preview navigation does not create an authenticated state, bypass a production guard or establish Guest Mode.
+- Development preview seam: `lib/app/router/app_router.dart` registers `/__preview/choose-language`, `/__preview/home/en`, `/__preview/home/zh`, `/__preview/switch-language/en` and `/__preview/switch-language/zh` only when both `kDebugMode` and the explicit `LINGOLENS_ENABLE_UI_PREVIEW=true` compile-time define are active. With that opt-in, the router starts at Choose Language; otherwise normal startup remains `/` (Welcome). Preview routes are absent in profile/release builds even if the define is set. Choose Language passes the selected EN/ZH and goal to a presentation-only Home fixture. Home opens the shared switch screen; query parameters carry independent EN/ZH preview goals across confirm and cancel transitions. No fixture state is persisted. These routes do not create an authenticated state, bypass a production guard or establish Guest Mode. Add future preview destinations only with their screen tasks.
 - At integration, keep the screen interface stable where practical and replace its fixture input with approved feature state. App/feature Riverpod composition injects the approved Domain use case or public interface; Data adapters implement the external contract. Widgets must not depend on raw HTTP, database or provider clients.
 - Production success, account/session state and AI results must come from confirmed behavior. Preview state transitions remain separate from those production outcomes.
 

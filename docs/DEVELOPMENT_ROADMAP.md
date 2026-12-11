@@ -102,15 +102,57 @@ The former Stage 0 open decisions are inputs to Phase B, not prerequisites for u
 
 **Integration scope when resumed:** Connect the existing Welcome/Register/Login screens to the approved auth contract, establish real session state, implement the confirmed router gate and route successful sign-in/registration according to whether a learning environment exists. Preserve form input on recoverable errors; never log credentials or create a fake production session.
 
+## Stage 3.1 — Choose Language and Daily Goal UI
+
+**Status:** UI Implemented; Android UI Verified. Production learning-environment setup remains Integration Pending. Stage 2.4 authentication is still deferred until Phase D.
+
+**Reference and behavior:** Implemented from the supplied Figma 05 screenshot. The screen presents EN, ZH, JA and KO as single-select language cards and daily goals of 5, 10 or 20 words. EN and 10 are initial preview selections because the reference shows them selected; they are not confirmed product defaults. Selection stays in local Presentation state. Continue displays a localized preview-only summary and does not save data, create an environment, authenticate the user or navigate to an unimplemented screen.
+
+**Debug preview:** `/__preview/choose-language` is registered only when `kDebugMode` is true and `LINGOLENS_ENABLE_UI_PREVIEW=true` is supplied at compile time. The opt-in starts at this screen; normal startup remains Welcome. Back exits to Welcome when opened directly. The route is excluded from profile/release builds, and no fake user, session, token, auth guard or Guest Mode is introduced. Open it on the connected Android emulator with:
+
+```powershell
+flutter run -d emulator-5554 --dart-define=LINGOLENS_ENABLE_UI_PREVIEW=true
+```
+
+**Verification:** Five preview-enabled widget tests cover route access, language and goal selection, preview feedback, back navigation and 320×640 at 200% text scale; the default build has a separate route opt-out test. On the Android 17 emulator (1080×2400 screenshot), the debug preview rendered the supplied content and selected EN/10 state. The profile APK built with the preview define and launched at Welcome, confirming the opt-in did not change the non-debug entry screen. `flutter analyze` and `git diff --check` pass. No production environment or backend integration is included.
+
+## Stage 4.1 — Home UI (EN and ZH)
+
+**Status:** Shared Home UI Implemented; Android UI Verified on Android 17/API 37 emulator. iOS Pending Verification. Home data, authentication, learning-environment switching and destination screens remain Integration Pending. This stage does not mark the Home product feature fully implemented.
+
+**Reference and shared structure:** Figma06 EN and Figma08 ZH share the greeting/language header, three learning statistics, camera hero, daily goal/progress, review card, league/community cards and five-item bottom bar with a centered camera action. EN uses a violet hero and teal flashcard CTA with due-word copy. ZH uses a teal hero and violet CTA and replaces the flashcard copy with 杯子 · bēizi and its HSK 1 note. Fixtures also keep XP, streak, rank, goals, progress, counts, community copy and member totals isolated by language. The Home display name and metrics are illustrative only. A profile-photo asset was not present in the approved references available to source, so the header currently uses an accessible person-icon placeholder.
+
+**Architecture and interactions:** `lib/features/home/presentation/pages/home_page.dart` is one data-driven Home composition; `lib/features/home/presentation/widgets/home_widgets.dart` contains its feature-local header, metrics, camera hero, daily goal, review, community cards and bottom navigation; `lib/features/home/presentation/preview/home_preview_fixtures.dart` owns EN/ZH preview content. No Home Data/Domain layers or backend contracts were added. Route entries `/__preview/home/en` and `/__preview/home/zh` exist only under the existing `kDebugMode && LINGOLENS_ENABLE_UI_PREVIEW` guard. Choose Language continues directly to the selected EN/ZH page and carries the selected 5/10/20 goal as a preview query value. JA/KO show localized feedback that their Home variant is pending. Normal startup remains Welcome. Buttons whose destinations are not implemented show localized pending feedback and do not navigate or report success. No session, API, persistence, XP/streak calculation or environment is created.
+
+**Run and access previews:** In PowerShell, run `flutter run -d emulator-5554 --dart-define=LINGOLENS_ENABLE_UI_PREVIEW=true`; the app opens Choose Language. Select English or Chinese and tap **Bắt đầu hành trình** to open the matching Home. Choose a daily goal first to see it reflected in the Home preview. The equivalent route paths are `/__preview/home/en` and `/__preview/home/zh`, behind the same debug/opt-in guard.
+
+**TDD and verification:** The EN continue-to-Home widget test was written before the route and Home UI; its initial RED was the missing Home screen after continuing, and it passed after the shared Home/route implementation. Responsive EN and ZH tests produced valid overflow RED results at 320×640 and 200% text; compact header and adaptive navigation changes resolved them. The ZH data-isolation, goal transfer, JA/KO feedback, camera and review pending behaviors pass. A semantic-summary test checks the localized daily-goal progress label. The ZH matcher was corrected to assert the rendered combined `杯子 · bēizi` text; no pre-implementation RED is claimed for the ZH slice. At handoff, the default suite, five Choose Language preview tests, ten Home preview tests, analysis, and diff whitespace checks pass. Android debug runtime screenshots were captured at the emulator's 1080×2400 physical viewport; the shared Home renders both references and their language variants. Visual differences: avatar is a generic person icon because the approved user-photo asset is unavailable; emulator viewport differs from the Figma frame and the reference is raster-based, so exact spacing/typography is approximate. Android accessibility semantics are present and a widget check covers the goal summary, but TalkBack/VoiceOver were not tested. Profile runtime opt-out is verified separately below after the profile build; no release build was run.
+
+**Evidence and pending work:** `build/screenshots/home_en.png` and `build/screenshots/home_zh.png` are local runtime captures (build output, not source assets). Android debug build and run succeeded. Preview restrictions have source verification (all route registration is inside the `kDebugMode && opt-in` branches), default-startup/route widget tests, and a profile runtime check: `flutter build apk --profile --dart-define=LINGOLENS_ENABLE_UI_PREVIEW=true` built a 68 MB profile APK and it launched at Welcome. No release APK was built or run. iOS remains Pending Verification. Authentication, Home API/data, persistence, camera, vocabulary, flashcards, league/community and other bottom-tab destinations remain deferred. Figma07 Switch Learning Environment is implemented as preview UI in Stage 4.2 below.
+
+## Stage 4.2 - Switch Learning Environment UI (Figma 07)
+
+**Status:** Shared switch page and EN/ZH preview navigation implemented; Android debug UI verified on the Android 17/API 37 emulator. iOS Pending Verification. Production environment creation/switching, persistence, and environment-scoped data remain Integration Pending.
+
+**Reference and behavior:** Figma 07 is a full page with close/title header, independent-data notice, active environment card, other existing environment card, unstarted JA/KO rows, and a bottom-pinned confirm CTA. The selected destination remains pending until confirm. Close/system back returns to the active Home. JA/KO add controls report localized pending feedback and do not create environments or route through setup. EN and ZH display their existing isolated Home fixtures, palettes and language-specific metrics.
+
+**Architecture and preview state:** `lib/features/learning_environment/presentation/pages/switch_environment_page.dart` composes shared controls from `presentation/widgets/switch_environment_widgets.dart`; it receives active/other `HomePreviewData` and callbacks. Existing Home fixtures are reused. The app router registers `/__preview/switch-language/en` and `/__preview/switch-language/zh` under the existing `kDebugMode && LINGOLENS_ENABLE_UI_PREVIEW` guard. Query values carry separate EN and ZH daily-goal previews across switches; no values are persisted and no session, API, fake service, or production environment is created. Normal startup remains Welcome.
+
+**TDD and verification:** The primary EN open/switch/cancel and separate-goal tests were written before implementation. The initial RED was the missing switch page after tapping the Home language chip; after implementation those tests passed. JA/KO pending feedback, system-back cancellation, and 320x640/200% text coverage pass. Those tests were added after the first implementation, so no pre-implementation RED is claimed for those cases. The full suite passes 37 tests; preview runs pass Choose Language 5, Home 10, and Switch Environment 8. `flutter analyze` reports no issues and `git diff --check` passes. Android debug build/run succeeded. The profile APK built with the preview define and launched to Welcome after startup, confirming routes are excluded outside debug. No release runtime was checked.
+
+**Visual review:** Runtime captures are `build/screenshots/stage42_switch_en.png`, `stage42_switch_zh.png`, `stage42_home_en.png`, and `stage42_home_zh.png`. At 1080x2400 the full-page composition, mint notice, language palette, status data and pinned CTA correspond to Figma 07. The emulator logical viewport is wider/taller than the Figma frame and the reference is raster-based, so spacing and typography remain approximate. No TalkBack/VoiceOver claim.
+
+**Pending integration:** Real environment list/status, persisted independent progress and daily goals, confirm-switch business operation, authentication/session integration, and loading/error/retry states require approved contracts. Figma 07 UI completion does not mark environment switching fully implemented.
+
 ## Phase A — UI & Interactive Prototype (current)
 
 **Goal:** Implement and verify the remaining approved Figma-backed screens before production service integration.
 
 **Screen sequence:**
 
-1. **Choose Language and Daily Goal — Figma 05:** initial learning-environment setup screen. Include the daily-goal selector only as specified by this reference. Values/defaults used for preview are fixtures, not confirmed product defaults.
-2. **Home — Figma 06 EN and 08 ZH:** one shared composition for the supplied language variants. Use preview fixtures for illustrative metrics and provide zero/loading/error states. Do not invent JA/KO-specific styling; reuse shared rules until approved references exist.
-3. **Switch Learning Environment — Figma 07:** select/cancel/confirm interactions and independent progress previews. Do not persist or imply a production environment switch.
+1. **Choose Language and Daily Goal — Figma 05:** UI is implemented; production setup remains pending. EN/10 values used for preview are not confirmed product defaults.
+2. **Home — Figma 06 EN and 08 ZH:** shared composition and EN/ZH preview UI are implemented in Stage 4.1; production states remain pending integration. Do not invent JA/KO-specific styling; reuse shared rules until approved references exist.
+3. **Switch Learning Environment — Figma 07:** preview UI is implemented in Stage 4.2; production environment operations remain deferred.
 4. **AI Camera and Detection Result — Figma 10:** implement only states supported by the approved reference, including capture/result presentation and selection interactions. Do not fabricate AI results as production output.
 5. **Vocabulary Result — Figma 11:** present the designed vocabulary content and local preview actions with clearly isolated fixture data.
 6. **Flashcard — Figma 16:** front/back, navigation and visual assessment states as specified by the reference; do not implement scheduling or persistence rules without approval.
@@ -118,7 +160,7 @@ The former Stage 0 open decisions are inputs to Phase B, not prerequisites for u
 
 Welcome (01), Register (02) and Login (03) are already UI Implemented and UI Verified on Android; their production Authentication Integration remains pending. Screen 04 and other missing references are not inferred as new screens.
 
-**Preview and data:** Use isolated Presentation preview fixtures for mock content and loading/error/empty/populated states. The proposed `kDebugMode` GoRouter preview index/routes are documented in `docs/ARCHITECTURE.md` but are not implemented or approved for source changes. A future task must authorize their implementation; production routes must not gain an auth bypass or Guest Mode.
+**Preview and data:** Use isolated Presentation preview fixtures for mock content and loading/error/empty/populated states. The GoRouter preview routes are debug-only and require explicit compile-time opt-in; Choose Language, Home EN/ZH and Switch Environment EN/ZH are registered for their approved screen tasks; see `docs/ARCHITECTURE.md`. Add future preview destinations only within their screen tasks. Production routes must not gain an auth bypass or Guest Mode.
 
 **Acceptance:** Each supplied screen matches the current reference at a documented viewport, has localized and accessible controls, supports compact/large-text/keyboard states, and exposes only approved interactions. Widget tests cover important behavior; Android runtime/screenshots are compared with Figma. Report UI Implemented, UI Verified, Integration Pending and platform status separately. Do not mark product features fully implemented from prototype completion.
 
@@ -171,4 +213,4 @@ The confirmed rollout remains EN → Simplified Chinese (ZH) → JA → KO, usin
 
 ## Next UI recommendation
 
-Begin Phase A with **Choose Language and Daily Goal (Figma 05)**. It is the next supplied onboarding screen in the design sequence and can be implemented with clearly identified preview defaults without deciding Authentication or Backend contracts. A task implementing it still needs the relevant Figma reference attached/accessible and its screen-specific scope confirmed.
+The next approved Phase A screen after Stage 4.2 is **AI Camera and Detection Result (Figma 10)**. Implement it only under its own approved task and supplied reference.

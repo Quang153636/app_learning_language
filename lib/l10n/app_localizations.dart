@@ -526,6 +526,498 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đăng nhập ngay'**
   String get registerLogin;
+
+  /// No description provided for @chooseLanguageBack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại'**
+  String get chooseLanguageBack;
+
+  /// No description provided for @chooseLanguageStep.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bước 1 / 1'**
+  String get chooseLanguageStep;
+
+  /// No description provided for @chooseLanguageTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn muốn học ngôn ngữ nào?'**
+  String get chooseLanguageTitle;
+
+  /// No description provided for @chooseLanguageDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn có thể thay đổi ngôn ngữ bất cứ lúc nào. Tiến độ mỗi ngôn ngữ được lưu riêng biệt.'**
+  String get chooseLanguageDescription;
+
+  /// No description provided for @chooseLanguageEnglish.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếng Anh'**
+  String get chooseLanguageEnglish;
+
+  /// No description provided for @chooseLanguageEnglishDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'English · Phổ biến nhất'**
+  String get chooseLanguageEnglishDescription;
+
+  /// No description provided for @chooseLanguageChinese.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếng Trung'**
+  String get chooseLanguageChinese;
+
+  /// No description provided for @chooseLanguageChineseDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'中文 (Giản thể) · Pinyin & Hán tự'**
+  String get chooseLanguageChineseDescription;
+
+  /// No description provided for @chooseLanguageJapanese.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếng Nhật'**
+  String get chooseLanguageJapanese;
+
+  /// No description provided for @chooseLanguageJapaneseDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'日本語 · Hiragana, Katakana & Kanji'**
+  String get chooseLanguageJapaneseDescription;
+
+  /// No description provided for @chooseLanguageKorean.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếng Hàn'**
+  String get chooseLanguageKorean;
+
+  /// No description provided for @chooseLanguageKoreanDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'한국어 · Hangul & Romanization'**
+  String get chooseLanguageKoreanDescription;
+
+  /// No description provided for @chooseLanguageDailyGoal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mục tiêu mỗi ngày'**
+  String get chooseLanguageDailyGoal;
+
+  /// No description provided for @chooseLanguageRecommended.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khuyên dùng'**
+  String get chooseLanguageRecommended;
+
+  /// No description provided for @chooseLanguageGoalLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} từ/ngày'**
+  String chooseLanguageGoalLabel(int count);
+
+  /// No description provided for @chooseLanguageContinue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt đầu hành trình'**
+  String get chooseLanguageContinue;
+
+  /// No description provided for @chooseLanguagePreviewSelection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản xem trước: {language}, mục tiêu {goal} từ/ngày.'**
+  String chooseLanguagePreviewSelection(String language, int goal);
+
+  /// No description provided for @chooseLanguageHomeUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản xem trước Trang chủ cho {language} chưa được triển khai.'**
+  String chooseLanguageHomeUnavailable(String language);
+
+  /// No description provided for @homeGreeting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chào {name}!'**
+  String homeGreeting(String name);
+
+  /// No description provided for @homeEnvironment.
+  ///
+  /// In vi, this message translates to:
+  /// **'Môi trường {language}'**
+  String homeEnvironment(String language);
+
+  /// No description provided for @homeAvatarSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh đại diện của {name}'**
+  String homeAvatarSemantics(String name);
+
+  /// No description provided for @homeEnglish.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếng Anh'**
+  String get homeEnglish;
+
+  /// No description provided for @homeChinese.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếng Trung'**
+  String get homeChinese;
+
+  /// No description provided for @homeStreakDays.
+  ///
+  /// In vi, this message translates to:
+  /// **'{days} ngày'**
+  String homeStreakDays(int days);
+
+  /// No description provided for @homeStreakLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuỗi học'**
+  String get homeStreakLabel;
+
+  /// No description provided for @homeXpLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'XP {language}'**
+  String homeXpLabel(String language);
+
+  /// No description provided for @homeRankName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạng {rank}'**
+  String homeRankName(String rank);
+
+  /// No description provided for @homeLeagueLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giải đấu {language}'**
+  String homeLeagueLabel(String language);
+
+  /// No description provided for @homeCameraBadge.
+  ///
+  /// In vi, this message translates to:
+  /// **'AI Camera · {language}'**
+  String homeCameraBadge(String language);
+
+  /// No description provided for @homeHeroEnglishTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Học từ vựng qua hình ảnh'**
+  String get homeHeroEnglishTitle;
+
+  /// No description provided for @homeHeroEnglishDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp đồ vật xung quanh để nhận diện và tạo thẻ từ vựng Tiếng Anh tức thì.'**
+  String get homeHeroEnglishDescription;
+
+  /// No description provided for @homeHeroChineseTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Học Hán tự qua hình ảnh'**
+  String get homeHeroChineseTitle;
+
+  /// No description provided for @homeHeroChineseDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quét đồ vật để nhận chữ Hán giản thể, phiên âm Pinyin và ví dụ tiếng Trung.'**
+  String get homeHeroChineseDescription;
+
+  /// No description provided for @homeCameraAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quét đồ vật ngay'**
+  String get homeCameraAction;
+
+  /// No description provided for @homeDailyGoalTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mục tiêu hôm nay'**
+  String get homeDailyGoalTitle;
+
+  /// No description provided for @homeGoalProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'{current} / {goal} từ'**
+  String homeGoalProgress(int current, int goal);
+
+  /// No description provided for @homeGoalProgressSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm nay đã học {current} trên mục tiêu {goal} từ'**
+  String homeGoalProgressSemantics(int current, int goal);
+
+  /// No description provided for @homeLearnedLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã học'**
+  String get homeLearnedLabel;
+
+  /// No description provided for @homeReviewDueLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần ôn tập'**
+  String get homeReviewDueLabel;
+
+  /// No description provided for @homeFlashcardReviewTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ôn tập Flashcard'**
+  String get homeFlashcardReviewTitle;
+
+  /// No description provided for @homeFlashcardReviewDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} từ Tiếng Anh đến hạn hôm nay'**
+  String homeFlashcardReviewDescription(int count);
+
+  /// No description provided for @homeReviewAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ôn ngay'**
+  String get homeReviewAction;
+
+  /// No description provided for @homeLeaderboardShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'BXH'**
+  String get homeLeaderboardShort;
+
+  /// No description provided for @homeLeagueProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn {xp} XP lên hạng {rank}'**
+  String homeLeagueProgress(int xp, String rank);
+
+  /// No description provided for @homeCommunityMembers.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} TV'**
+  String homeCommunityMembers(int count);
+
+  /// No description provided for @homeCommunityTitleEnglish.
+  ///
+  /// In vi, this message translates to:
+  /// **'IELTS Vocab Club'**
+  String get homeCommunityTitleEnglish;
+
+  /// No description provided for @homeCommunityDescriptionEnglish.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhóm Tiếng Anh của bạn'**
+  String get homeCommunityDescriptionEnglish;
+
+  /// No description provided for @homeCommunityTitleChinese.
+  ///
+  /// In vi, this message translates to:
+  /// **'Học tiếng Trung HSK 1'**
+  String get homeCommunityTitleChinese;
+
+  /// No description provided for @homeCommunityDescriptionChinese.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhóm Tiếng Trung của bạn'**
+  String get homeCommunityDescriptionChinese;
+
+  /// No description provided for @homeTabHome.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang chủ'**
+  String get homeTabHome;
+
+  /// No description provided for @homeTabLearning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Học tập'**
+  String get homeTabLearning;
+
+  /// No description provided for @homeTabCommunity.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cộng đồng'**
+  String get homeTabCommunity;
+
+  /// No description provided for @homeTabProfile.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cá nhân'**
+  String get homeTabProfile;
+
+  /// No description provided for @homeBack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang trước'**
+  String get homeBack;
+
+  /// No description provided for @homeNotifications.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông báo'**
+  String get homeNotifications;
+
+  /// No description provided for @homeNotificationsUnread.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông báo, có mục chưa đọc'**
+  String get homeNotificationsUnread;
+
+  /// No description provided for @homeSwitchLanguageHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhấn để chuyển môi trường học tập.'**
+  String get homeSwitchLanguageHint;
+
+  /// No description provided for @homeNotificationsPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông báo chưa có màn hình trong bản xem trước.'**
+  String get homeNotificationsPending;
+
+  /// No description provided for @homeCameraPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Camera AI chưa có màn hình trong bản xem trước.'**
+  String get homeCameraPending;
+
+  /// No description provided for @homeReviewPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Màn hình ôn tập chưa có trong bản xem trước.'**
+  String get homeReviewPending;
+
+  /// No description provided for @homeLeaguePending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Màn hình giải đấu chưa có trong bản xem trước.'**
+  String get homeLeaguePending;
+
+  /// No description provided for @homeCommunityPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Màn hình cộng đồng chưa có trong bản xem trước.'**
+  String get homeCommunityPending;
+
+  /// No description provided for @homeLearningPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mục Học tập chưa có trong bản xem trước.'**
+  String get homeLearningPending;
+
+  /// No description provided for @homeProfilePending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hồ sơ chưa có màn hình trong bản xem trước.'**
+  String get homeProfilePending;
+
+  /// No description provided for @switchEnvironmentTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Môi trường học tập'**
+  String get switchEnvironmentTitle;
+
+  /// No description provided for @switchEnvironmentClose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng'**
+  String get switchEnvironmentClose;
+
+  /// No description provided for @switchEnvironmentDataNotice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dữ liệu từ vựng, chuỗi ngày học và XP của từng ngôn ngữ được lưu độc lập và không bị ghi đè khi bạn chuyển đổi.'**
+  String get switchEnvironmentDataNotice;
+
+  /// No description provided for @switchEnvironmentActiveLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'ĐANG HOẠT ĐỘNG'**
+  String get switchEnvironmentActiveLabel;
+
+  /// No description provided for @switchEnvironmentOtherLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'NGÔN NGỮ KHÁC'**
+  String get switchEnvironmentOtherLabel;
+
+  /// No description provided for @switchEnvironmentEnglishName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếng Anh · English'**
+  String get switchEnvironmentEnglishName;
+
+  /// No description provided for @switchEnvironmentChineseName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếng Trung · 中文'**
+  String get switchEnvironmentChineseName;
+
+  /// No description provided for @switchEnvironmentJapaneseName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếng Nhật · 日本語'**
+  String get switchEnvironmentJapaneseName;
+
+  /// No description provided for @switchEnvironmentKoreanName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếng Hàn · 한국어'**
+  String get switchEnvironmentKoreanName;
+
+  /// No description provided for @switchEnvironmentSummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'{words} từ · {xp} XP · Chuỗi {streak} ngày'**
+  String switchEnvironmentSummary(int words, String xp, int streak);
+
+  /// No description provided for @switchEnvironmentActiveSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Môi trường đang hoạt động: {languageName}. {summary}'**
+  String switchEnvironmentActiveSemantics(String languageName, String summary);
+
+  /// No description provided for @switchEnvironmentOtherSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn môi trường {languageName}. {summary}'**
+  String switchEnvironmentOtherSemantics(String languageName, String summary);
+
+  /// No description provided for @switchEnvironmentSelectAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển'**
+  String get switchEnvironmentSelectAction;
+
+  /// No description provided for @switchEnvironmentCurrent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang hoạt động'**
+  String get switchEnvironmentCurrent;
+
+  /// No description provided for @switchEnvironmentNotStarted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa bắt đầu · Thêm ngôn ngữ'**
+  String get switchEnvironmentNotStarted;
+
+  /// No description provided for @switchEnvironmentAddSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm môi trường {languageName}'**
+  String switchEnvironmentAddSemantics(String languageName);
+
+  /// No description provided for @switchEnvironmentAddPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thể thêm môi trường {languageCode} trong bản xem trước.'**
+  String switchEnvironmentAddPending(String languageCode);
+
+  /// No description provided for @switchEnvironmentConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển sang {languageName}'**
+  String switchEnvironmentConfirm(String languageName);
 }
 
 class _AppLocalizationsDelegate
