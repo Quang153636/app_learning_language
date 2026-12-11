@@ -80,6 +80,9 @@ abstract final class AppTheme {
         foregroundColor: AppColors.onPrimary,
         disabledBackgroundColor: AppColors.disabledSurface,
         disabledForegroundColor: AppColors.disabledText,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         minimumSize: const Size(0, AppSpacing.controlMinHeight),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,

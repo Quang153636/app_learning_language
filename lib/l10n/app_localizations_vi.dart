@@ -15,9 +15,154 @@ class AppLocalizationsVi extends AppLocalizations {
   String get appTitle => 'LingoLens';
 
   @override
-  String get foundationTitle => 'Nền tảng LingoLens';
+  String get welcomeTitle => 'Học ngoại ngữ từ\nthế giới xung quanh';
 
   @override
-  String get foundationDescription =>
-      'Ứng dụng đang dùng giao diện tiếng Việt và sẵn sàng cho các nền tảng học tập tiếp theo.';
+  String get welcomeBrand => 'LingoLens AI';
+
+  @override
+  String get welcomeLanguageCount => '4 ngôn ngữ';
+
+  @override
+  String get welcomeDescription =>
+      'Chụp ảnh đồ vật quen thuộc mỗi ngày để AI tạo thẻ từ vựng, phát âm chuẩn và ôn tập thông minh theo ngôn ngữ bạn chọn.';
+
+  @override
+  String get welcomeIllustrationSemantics =>
+      'Minh họa quét đồ vật bằng điện thoại';
+
+  @override
+  String get welcomeLanguageEnglish => 'Tiếng Anh · EN';
+
+  @override
+  String get welcomeLanguageChinese => 'Tiếng Trung · ZH';
+
+  @override
+  String get welcomeLanguageJapanese => 'Tiếng Nhật · JA';
+
+  @override
+  String get welcomeLanguageKorean => 'Tiếng Hàn · KO';
+
+  @override
+  String get welcomeStartLearning => 'Bắt đầu học';
+
+  @override
+  String get welcomeLogin => 'Đã có tài khoản? Đăng nhập';
+
+  @override
+  String get welcomeLoginPending =>
+      'Màn hình đăng nhập sẽ có trong giai đoạn tiếp theo.';
+
+  @override
+  String get registerBack => 'Quay lại';
+
+  @override
+  String get registerHeader => 'Tạo tài khoản';
+
+  @override
+  String get registerTitle => 'Đăng ký LingoLens AI';
+
+  @override
+  String get registerDescription =>
+      'Một tài khoản duy nhất để lưu giữ tiến độ riêng cho từng ngôn ngữ bạn học.';
+
+  @override
+  String get registerNameLabel => 'Họ và tên';
+
+  @override
+  String get registerNameHint => 'Nhập họ và tên';
+
+  @override
+  String get registerNameRequired => 'Vui lòng nhập họ và tên.';
+
+  @override
+  String get registerEmailLabel => 'Địa chỉ email';
+
+  @override
+  String get registerEmailHint => 'Nhập địa chỉ email';
+
+  @override
+  String get registerEmailRequired => 'Vui lòng nhập địa chỉ email.';
+
+  @override
+  String get registerEmailInvalid => 'Vui lòng nhập địa chỉ email hợp lệ.';
+
+  @override
+  String get registerPasswordLabel => 'Mật khẩu';
+
+  @override
+  String get registerPasswordHint => 'Nhập mật khẩu';
+
+  @override
+  String get registerPasswordRequired => 'Vui lòng nhập mật khẩu.';
+
+  @override
+  String get registerConfirmationLabel => 'Xác nhận mật khẩu';
+
+  @override
+  String get registerConfirmationHint => 'Nhập lại mật khẩu';
+
+  @override
+  String get registerConfirmationRequired => 'Vui lòng xác nhận mật khẩu.';
+
+  @override
+  String get registerPasswordsDoNotMatch => 'Mật khẩu xác nhận chưa khớp.';
+
+  @override
+  String get registerShowPassword => 'Hiện mật khẩu';
+
+  @override
+  String get registerHidePassword => 'Ẩn mật khẩu';
+
+  @override
+  String get registerConsentPrefix => 'Tôi đồng ý với ';
+
+  @override
+  String get registerTermsLabel => 'Điều khoản sử dụng';
+
+  @override
+  String get registerConsentConnector => ' và ';
+
+  @override
+  String get registerPrivacyLabel => 'Chính sách bảo mật';
+
+  @override
+  String get registerConsentSuffix => ' của LingoLens AI.';
+
+  @override
+  String get registerPolicyLinksSemantics =>
+      'Xem trạng thái Điều khoản sử dụng và Chính sách bảo mật';
+
+  @override
+  String get registerPoliciesPending =>
+      'Điều khoản sử dụng và Chính sách bảo mật chưa được liên kết.';
+
+  @override
+  String get registerConsentRequired => 'Vui lòng xác nhận đồng ý để tiếp tục.';
+
+  @override
+  String get registerSubmit => 'Đăng ký tài khoản';
+
+  @override
+  String get registerSubmissionPending =>
+      'Đăng ký chưa được tích hợp. Thông tin chưa được gửi hoặc lưu.';
+
+  @override
+  String get registerOrContinue => 'hoặc tiếp tục với';
+
+  @override
+  String get registerGoogle => 'Đăng ký bằng Google';
+
+  @override
+  String get registerGooglePending => 'Đăng ký bằng Google chưa được tích hợp.';
+
+  @override
+  String get registerHasAccount => 'Đã có tài khoản?';
+
+  @override
+  String get registerLogin => 'Đăng nhập ngay';
+
+  @override
+  String get registerLoginPending =>
+      'Màn hình đăng nhập sẽ có trong giai đoạn tiếp theo.';
 }

@@ -91,10 +91,11 @@ Each feature uses the same layer convention where applicable. Presentation-only 
 - Use immutable state, explicit loading/error/data states, and keyed providers for language-specific resources where appropriate. Dispose screen-scoped state when no longer needed; keep session/active-language state at its intended lifetime.
 - Test with ProviderContainer/ProviderScope overrides and fake domain repositories. Do not put Riverpod in domain entities or shared visual widgets solely for convenience.
 
-### Stage 1 composition and routing
+### App composition and routing
 
 - `lib/main.dart` starts `ProviderScope(child: LingoLensApp())`; `lib/app/app.dart` composes `MaterialApp.router`, the approved light theme and the Vietnamese locale.
-- `lib/app/router/app_router.dart` exposes the app router as an overridable `Provider<GoRouter>`. The provider disposes its router; the initial route is `/` and resolves only to the temporary foundation verification page. Add authentication redirects only when real auth state and its public contract exist.
+- `lib/app/router/app_router.dart` exposes the app router as an overridable `Provider<GoRouter>`. The provider disposes its router; the initial route is `/` and resolves to the Welcome screen. Add authentication redirects only when real auth state and its public contract exist.
+- Stage 2.2 adds `/register`. App routing coordinates Welcome push and Register back navigation through callbacks; the auth Presentation page owns only its form-local state and validation. No auth provider, Data/Domain modules, API, storage or guard exists before an approved Authentication contract.
 - `go_router` is the Stage 1 router because it uses Flutter's Router API and supports declarative routes and future auth redirects. Current locked package version: 18.2.0.
 - Riverpod is used for the app router dependency and composition; no placeholder product providers or business state are created. Current locked `flutter_riverpod` version: 3.5.0.
 

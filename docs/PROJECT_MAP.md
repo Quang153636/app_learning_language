@@ -1,33 +1,35 @@
 # LINGOLENS — Project map
 
-Verified on 2026-12-10 from the current workspace. This map separates the Stage 1 app foundation from proposed product features.
+Verified on 2026-12-10 from the current workspace. This map documents the Stage 1 foundation and Stage 2.1–2.2 screens, alongside proposed later product features.
 
 ## Verified repository topology
 
 | Area | Existing path | Verified contents / status |
 |---|---|---|
 | Flutter entry point | `lib/main.dart`, `lib/app/app.dart` | `ProviderScope` composition root and `LingoLensApp`; Material UI theme, generated Vietnamese localization and Router configuration are connected |
-| Router / app DI | `lib/app/router/app_router.dart` | `appRouterProvider` owns and disposes a `GoRouter`; `/` resolves to a temporary foundation page only. No auth state or guards |
-| Foundation destination | `lib/app/router/foundation_page.dart` | Minimal localized shell verification page; not a product feature or Figma screen implementation |
+| Router / app DI | `lib/app/router/app_router.dart` | `appRouterProvider` owns and disposes a `GoRouter`; `/` resolves to Welcome and `/register` to Register. Welcome pushes Register and Register pops back; no auth state or guards |
+| Onboarding | `lib/features/onboarding/presentation/pages/welcome_page.dart` | Welcome composition and static four-language chips; app router handles the Register push. Login remains pending |
+| Auth presentation | `lib/features/auth/presentation/pages/register_page.dart` | Register form and screen-local state; no Data/Domain layer, provider, backend or persistence is implemented |
+| Welcome illustration | `assets/images/welcome_illustration_temporary.png` | Temporary generated replacement for the unavailable Figma illustration; replace when the approved original asset is available |
 | Design system | `lib/core/design_system/tokens/`, `lib/core/design_system/theme/` | Approved color, spacing, radius and typography tokens mapped to a light Material 3 theme; Flutter themes cover buttons, fields, cards and progress indicators. No custom shared widget wrappers |
 | Localization | `lib/l10n/app_vi.arb`, `l10n.yaml` | Flutter `gen-l10n` source catalog, Vietnamese only; generated API is `lib/l10n/app_localizations.dart` |
-| Tests | `test/app_test.dart` | App startup and Vietnamese copy, router provider override/navigation, theme tokens, and Foundation Page at 320×640 with 200% text scaling and scroll access |
+| Tests | `test/app_test.dart` | 20 widget tests cover Welcome/Register navigation, form fields/validation/consent, visibility, keyboard focus, pending integrations, responsive text scaling, locale and router/theme foundations |
 | Dependencies | `pubspec.yaml`, `pubspec.lock` | `flutter_riverpod 3.5.0`, `go_router 18.2.0`, `material_ui 1.13.0`, Flutter `flutter_localizations`, `intl 0.20.3`; unused `cupertino_icons 1.0.9` remains pending removal (non-blocking) |
-| Platform shells | `android/`, `ios/` | Stage 1 Android shell verified before remediation on Pixel 7 emulator (Android 17/API 37); no post-remediation Android build/run. iOS pending macOS/Xcode |
+| Platform shells | `android/`, `ios/` | Stage 2.2 Register debug build/run and default/error/keyboard screenshots inspected on Pixel 7 emulator (Android 17/API 37); iOS pending macOS/Xcode |
 | Product/design docs | `docs/ARCHITECTURE.md`, `design-system/lingolens/MASTER.md` | Required architecture; MASTER v0.4.0 approved as MVP baseline, with raster-derived values still approximate |
 | Design overrides | `design-system/lingolens/pages/` | Directory does not exist; no page override files found |
 | Skills | `.agents/skills/` | Local skill folders include `codebase-design`, `design-system`, `grill-me`, `grill-with-docs`, `to-spec`, `ui-ux-pro-max`, among others |
 
 Git is available in this workspace. The Stage 1 foundation source is present in the `e641814` baseline commit; `main` was the active branch at the 2026-12-10 quality-gate remediation check. These are repository history/context, not claims about a future working-tree state.
 
-## Proposed feature map (not implemented)
+## Feature map
 
-The following is a planning map derived from the nine supplied designs and `docs/ARCHITECTURE.md`. It does not assert existing Dart paths, APIs, route names or backend contracts.
+The following map records implemented onboarding and planned responsibilities derived from the supplied designs and `docs/ARCHITECTURE.md`. Planned rows do not assert existing Dart paths, APIs, route names or backend contracts.
 
 | Feature | Proposed responsibility | Design coverage | Dependencies / public interactions |
 |---|---|---|---|
-| `onboarding` | Welcome and product entry | 01 | Confirmed: unauthenticated users enter Welcome/Authentication; MVP has no Guest Mode |
-| `auth` | Register and login; recovery/provider flows remain open | 02 register; login not supplied | Confirmed: valid authentication is required before environment creation or learning features; provider/session contracts TBD |
+| `onboarding` | Welcome and product entry | 01 | Welcome is implemented at `/`; the next authentication destination and session contract remain open. MVP has no Guest Mode |
+| `auth` | Register screen is implemented; authentication integration and login remain open | 02 register; login not supplied | `/register` provides local form behavior only. Authentication provider/session contract remains TBD; no account is created by this screen |
 | `learning_environment` | Initial language/goal setup, add and switch language | 05, 07 | Confirmed post-auth routing: no environment → setup; existing environment → Home. Data/progress remains scoped to account and environment |
 | `home` | One language-aware dashboard composition and bottom navigation shell | 06 EN, 08 ZH supplied; four-language MVP confirmed | Reads account- and environment-scoped progress/review summaries through public contracts; JA/KO visual details open |
 | `camera` | In-app preview, still capture, post-capture multi-object Cloud detection, single-object selection and retake; shared across languages | 10 | Confirmed flow passes selected object and active environment to Vocabulary through app/public interfaces. App → LINGOLENS Backend → Cloud AI Provider. Gallery, on-device, hybrid and real-time detection deferred; provider/API contract open |
@@ -44,8 +46,8 @@ The following is a planning map derived from the nine supplied designs and `docs
 - Keep each capability in `lib/features/<feature>/` with `data/`, `domain/`, `presentation/` only when those layers have real responsibilities, and a small `di/` composition file when dependencies need wiring. Do not create empty layer folders.
 - Use `lib/app/` for route definitions, root `ProviderScope`, app-wide overrides and orchestration. Candidate routes should be named only after the flows are agreed.
 - Use `lib/core/design_system/` for shared tokens/theme and feature-agnostic primitives. Keep screen compositions in feature presentation.
-- Proposed localization resources: `lib/l10n/` for the Vietnamese ARB catalog and Flutter-generated localization API. This path is not implemented yet; generated localization should be consumed by app/presentation, while dynamic vocabulary and API data stay outside ARB.
-- Confirmed platform plan: one Flutter codebase for Android and iOS phones; Android-first development on Windows/VS Code; iOS configuration and verification on macOS/Xcode when available. Track `Implemented`, `Android Verified`, `iOS Pending Verification` and `iOS Verified` separately. No product feature is currently marked Android or iOS verified.
+- Localization resources are implemented under `lib/l10n/` for Vietnamese static UI copy; generated localization is consumed by app/presentation, while dynamic vocabulary and API data stay outside ARB.
+- Confirmed platform plan: one Flutter codebase for Android and iOS phones; Android-first development on Windows/VS Code; iOS configuration and verification on macOS/Xcode when available. Track `Implemented`, `Android Verified`, `iOS Pending Verification` and `iOS Verified` separately. Stage 2.1 Welcome and Stage 2.2 Register are Android Verified; iOS remains pending macOS/Xcode.
 - Model language/environment identity as an explicit input to environment-scoped reads and writes. Keep feature modules from reaching into another feature's data layer; expose only the smallest needed domain-facing interface or app-level flow.
 - Confirmed entry path: unauthenticated → Welcome/Authentication; authenticated with no environment → environment setup; authenticated with environment → Home. Suggested learning path after Home: camera capture/selection → vocabulary result/save → flashcard session → home/review. The latter remains design-derived, not a complete confirmed route graph.
 - Vocabulary, XP, streak, daily goal and flashcard progress are confirmed as account-and-environment scoped; switching environments preserves each environment's data. This is a product contract, not an implemented source topology.
@@ -59,4 +61,6 @@ The following is a planning map derived from the nine supplied designs and `docs
 
 ## Verification and maintenance
 
-Stage 1 remediation is complete. After remediation, `flutter analyze` reported no issues and `flutter test` passed all four tests, including the Foundation Page responsive test at 320×640 and 200% text scaling. `AppSpacing.section` matches the approved 24 px section gap. Flutter 3.50.0, Dart 3.14.0, Python 3.15.2 and the UI UX Pro Max search script were verified in Codex. A temporary TDD smoke test produced the expected RED for an undefined helper and GREEN after its minimal implementation; the file was removed, and TDD readiness is READY. Android verification (debug build/run and screenshot inspection) was completed before remediation and was not repeated afterward; iOS remains pending macOS/Xcode. The router lifecycle hook is present, but a direct lifecycle regression test was not added; this is non-blocking. Removal of unused `cupertino_icons` remains deferred until dependency resolution; this is non-blocking. No business feature, product entity, repository, backend API or authentication state has been implemented.
+Stage 1 foundation remains in place. Stage 2.1 Welcome and Stage 2.2 Register are implemented and Android verified on the Pixel 7 emulator (Android 17/API 37). Routes `/` and `/register` render the localized screens. Authentication state, login, and learning-flow navigation remain unimplemented. The temporary generated illustration is a replaceable stand-in because the approved original asset was unavailable.
+
+The current `test/app_test.dart` suite has 20 passing checks, including Welcome/Register push/pop, field and validation behavior, consent, password visibility, keyboard focus order, pending integration feedback, 320×480 at 200% text scale, Vietnamese locale, router override, and theme tokens. See `docs/DEVELOPMENT_ROADMAP.md` for Stage 2.1 status. iOS remains pending macOS/Xcode verification. The feature map below describes proposed responsibilities and contracts where no implementation exists; it does not establish route/API names.
