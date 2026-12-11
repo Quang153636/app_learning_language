@@ -537,4 +537,50 @@ class AppLocalizationsVi extends AppLocalizations {
   String switchEnvironmentConfirm(String languageName) {
     return 'Chuyển sang $languageName';
   }
+
+  @override
+  String cameraRouteSemantics(String language) {
+    return 'Camera AI, môi trường $language';
+  }
+
+  @override
+  String get cameraClose => 'Đóng camera';
+
+  @override
+  String get cameraFlashOff => 'Đèn flash đang tắt';
+
+  @override
+  String get cameraFlashOn => 'Đèn flash đang bật';
+
+  @override
+  String get cameraPreviewImage => 'Ảnh minh họa kết quả nhận diện vật thể';
+
+  @override
+  String cameraObjectSemantics(String label, int confidence) {
+    return '$label, độ tin cậy $confidence phần trăm';
+  }
+
+  @override
+  String cameraDetectedCount(int count) {
+    return 'Đã nhận diện $count đồ vật';
+  }
+
+  @override
+  String cameraSelectedCount(int count) {
+    return 'Đã chọn: $count';
+  }
+
+  @override
+  String get cameraDetectionInstructions =>
+      'Chạm vào khung trên ảnh hoặc tên bên dưới để chọn từ muốn học. Nếu AI nhận diện chưa đúng, bạn có thể sửa ở bước tiếp theo.';
+
+  @override
+  String get cameraRetake => 'Chụp lại';
+
+  @override
+  String get cameraCreateVocabulary => 'Tạo từ vựng';
+
+  @override
+  String get cameraVocabularyPending =>
+      'Màn hình kết quả từ vựng chưa được triển khai.';
 }

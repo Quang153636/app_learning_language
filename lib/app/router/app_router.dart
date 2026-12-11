@@ -2,6 +2,7 @@ import 'package:app_learning_language/features/learning_environment/presentation
 import 'package:app_learning_language/features/onboarding/presentation/pages/welcome_page.dart';
 import 'package:app_learning_language/features/auth/presentation/pages/login_page.dart';
 import 'package:app_learning_language/features/auth/presentation/pages/register_page.dart';
+import 'package:app_learning_language/features/camera/presentation/pages/ai_camera_page.dart';
 import 'package:app_learning_language/features/home/presentation/pages/home_page.dart';
 import 'package:app_learning_language/features/home/presentation/preview/home_preview_fixtures.dart';
 import 'package:app_learning_language/features/learning_environment/presentation/pages/switch_environment_page.dart';
@@ -83,6 +84,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       if (previewEnabled)
         GoRoute(
+          path: '/__preview/camera/en',
+          builder: (context, state) =>
+              _buildCameraPreview(context, state, 'EN'),
+        ),
+      if (previewEnabled)
+        GoRoute(
+          path: '/__preview/camera/zh',
+          builder: (context, state) =>
+              _buildCameraPreview(context, state, 'ZH'),
+        ),
+      if (previewEnabled)
+        GoRoute(
           path: '/__preview/switch-language/en',
           builder: (context, state) =>
               _buildSwitchPreview(context, state, 'EN'),
@@ -113,10 +126,35 @@ Widget _buildHomePreview(
     data: isChinese
         ? HomePreviewFixtures.chinese(dailyGoalWords: goals.chinese)
         : HomePreviewFixtures.english(dailyGoalWords: goals.english),
+    onCameraOpen: () => context.push(
+      '/__preview/camera/${activeLanguageCode.toLowerCase()}'
+      '?goalEn=${goals.english}&goalZh=${goals.chinese}',
+    ),
     onSwitchEnvironment: () => context.push(
       '/__preview/switch-language/${activeLanguageCode.toLowerCase()}'
       '?goalEn=${goals.english}&goalZh=${goals.chinese}',
     ),
+  );
+}
+
+Widget _buildCameraPreview(
+  BuildContext context,
+  GoRouterState state,
+  String activeLanguageCode,
+) {
+  final goals = _PreviewGoals.fromQuery(
+    state.uri.queryParameters,
+    activeLanguageCode,
+  );
+  return AiCameraPage(
+    languageCode: activeLanguageCode,
+    onClose: () {
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(_homePreviewLocation(activeLanguageCode, goals));
+      }
+    },
   );
 }
 

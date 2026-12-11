@@ -118,7 +118,7 @@ void main() {
     expect(find.text('Bạn muốn học ngôn ngữ nào?'), findsOneWidget);
   });
 
-  testWidgets('camera action reports pending state and keeps Home open', (
+  testWidgets('camera action opens the matching Camera preview', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
@@ -131,11 +131,9 @@ void main() {
     await tester.tap(find.text('Quét đồ vật ngay'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Camera AI chưa có màn hình trong bản xem trước.'),
-      findsOneWidget,
-    );
-    expect(find.text('Học từ vựng qua hình ảnh'), findsOneWidget);
+    expect(find.text('EN Tiếng Anh'), findsOneWidget);
+    expect(find.text('Đã nhận diện 3 đồ vật'), findsOneWidget);
+    expect(find.text('Học từ vựng qua hình ảnh'), findsNothing);
   });
 
   testWidgets('review action reports pending state and keeps Home open', (

@@ -144,6 +144,20 @@ flutter run -d emulator-5554 --dart-define=LINGOLENS_ENABLE_UI_PREVIEW=true
 
 **Pending integration:** Real environment list/status, persisted independent progress and daily goals, confirm-switch business operation, authentication/session integration, and loading/error/retry states require approved contracts. Figma 07 UI completion does not mark environment switching fully implemented.
 
+## Stage 5.1 - AI Camera UI (Figma 10)
+
+**Status:** Shared EN/ZH Camera detection-result preview implemented and run on the Android 17/API 37 emulator. iOS Pending Verification. Camera hardware, actual capture, object detection, AI and Vocabulary integration remain pending.
+
+**Reference and state:** Figma 10 depicts a post-capture detection-result page: close/language/flash header, still image with labeled boxes, detected-object summary and choices, and pinned Retake/Create Vocabulary actions. The supplied design shows four candidates but only three boxes; PRODUCT_SPEC requires the runtime count, candidate list and boxes to agree, so this preview uses three matching fixtures (Cup, Laptop and Notebook) and no unsupported Pen box. No original photo asset was supplied. `assets/images/camera_preview_temporary.png` is a generated temporary desk photo used only as the preview surface; it is not the Figma image or detection output.
+
+**Architecture and preview:** `lib/features/camera/presentation/pages/ai_camera_page.dart` is one feature-local page for EN/ZH; `presentation/preview/camera_preview_fixtures.dart` owns the display image path, object labels, confidence examples and normalized rectangles. Selection and flash state are local to the page. Home routes `/__preview/camera/en` and `/__preview/camera/zh` are registered inside the existing debug-plus-opt-in guard. Home passes the active language and both preview goals; Close returns to the same Home. Retake restores the initial selected fixture, and Create Vocabulary reports that Figma 11 is pending. No hardware, permission, API, AI, vocabulary record, persistence, authentication or fake session is introduced.
+
+**TDD evidence:** Valid focused REDs were observed before their corresponding behavior implementations for EN Camera navigation (route absent), EN/ZH result rendering (language header absent), object selection (selectable semantic object absent), Retake (Cup remained unselected after tapping Retake), pending vocabulary feedback (message absent), flash state (enabled-state tooltip absent), responsive layout (RenderFlex overflow by 123 px at 320×640/200% text), and Close navigation (close control absent). Each corresponding focused test passed after the minimal behavior was added. Refactor was not required after those GREENs. The EN/ZH daily-goal return flow, opt-out route check, and route semantic label were covered with tests after their implementation; those are not claimed as RED-verified. See the Stage 5.1 task report for commands and failure details.
+
+**Verification:** Default `flutter test` passes 34 tests; `flutter analyze` reports no issues. Preview tests pass Choose Language 5, Home 10, Switch Environment 8, Camera rendering/interactions 7 and Camera navigation 3. `dart format` and `git diff --check` pass. Android debug build/run succeeded. Runtime captures: `build/screenshots/stage51_camera_en.png` and `build/screenshots/stage51_camera_zh.png`; Home context captures are `build/screenshots/stage51_home_en.png` and `build/screenshots/stage51_home_zh.png`. The generated image allows the normalized boxes to align with visible cup, laptop and notebook. Composition, language badge, selected violet outline, summary card and pinned actions follow Figma 10. The source photo is a temporary substitute; exact Figma font/measurement data are unavailable, and the emulator screenshot includes OS bars and uses a different viewport. No pixel-perfect, TalkBack/VoiceOver, release or iOS verification is claimed. The route remains under the source guard and the default-startup widget test confirms the Camera page is unavailable without preview opt-in.
+
+**Pending integration:** Camera permissions/lifecycle, static image capture, approved Cloud AI contract and real detection output, no-result/error/loading states, vocabulary generation/result/save, and actual hardware behavior are deferred. Figma 10 UI completion does not mark Camera or AI detection fully implemented. Figma 11 remains the next design-backed UI candidate and requires its own approved task.
+
 ## Phase A — UI & Interactive Prototype (current)
 
 **Goal:** Implement and verify the remaining approved Figma-backed screens before production service integration.
@@ -153,14 +167,14 @@ flutter run -d emulator-5554 --dart-define=LINGOLENS_ENABLE_UI_PREVIEW=true
 1. **Choose Language and Daily Goal — Figma 05:** UI is implemented; production setup remains pending. EN/10 values used for preview are not confirmed product defaults.
 2. **Home — Figma 06 EN and 08 ZH:** shared composition and EN/ZH preview UI are implemented in Stage 4.1; production states remain pending integration. Do not invent JA/KO-specific styling; reuse shared rules until approved references exist.
 3. **Switch Learning Environment — Figma 07:** preview UI is implemented in Stage 4.2; production environment operations remain deferred.
-4. **AI Camera and Detection Result — Figma 10:** implement only states supported by the approved reference, including capture/result presentation and selection interactions. Do not fabricate AI results as production output.
-5. **Vocabulary Result — Figma 11:** present the designed vocabulary content and local preview actions with clearly isolated fixture data.
+4. **AI Camera and Detection Result — Figma 10:** shared EN/ZH preview UI is implemented in Stage 5.1; hardware, production detection and vocabulary creation remain deferred.
+5. **Vocabulary Result — Figma 11:** next design-backed UI candidate, requiring its own approved task; present only designed content with clearly isolated fixture data.
 6. **Flashcard — Figma 16:** front/back, navigation and visual assessment states as specified by the reference; do not implement scheduling or persistence rules without approval.
 7. **Other MVP UI:** add a destination only when an approved reference and scope exist. A bottom-navigation label or card does not by itself approve a new screen or business feature.
 
 Welcome (01), Register (02) and Login (03) are already UI Implemented and UI Verified on Android; their production Authentication Integration remains pending. Screen 04 and other missing references are not inferred as new screens.
 
-**Preview and data:** Use isolated Presentation preview fixtures for mock content and loading/error/empty/populated states. The GoRouter preview routes are debug-only and require explicit compile-time opt-in; Choose Language, Home EN/ZH and Switch Environment EN/ZH are registered for their approved screen tasks; see `docs/ARCHITECTURE.md`. Add future preview destinations only within their screen tasks. Production routes must not gain an auth bypass or Guest Mode.
+**Preview and data:** Use isolated Presentation preview fixtures for mock content and loading/error/empty/populated states. The GoRouter preview routes are debug-only and require explicit compile-time opt-in; Choose Language, Home EN/ZH, Switch Environment EN/ZH and Camera EN/ZH are registered for their approved screen tasks; see `docs/ARCHITECTURE.md`. Add future preview destinations only within their screen tasks. Production routes must not gain an auth bypass or Guest Mode.
 
 **Acceptance:** Each supplied screen matches the current reference at a documented viewport, has localized and accessible controls, supports compact/large-text/keyboard states, and exposes only approved interactions. Widget tests cover important behavior; Android runtime/screenshots are compared with Figma. Report UI Implemented, UI Verified, Integration Pending and platform status separately. Do not mark product features fully implemented from prototype completion.
 
@@ -213,4 +227,4 @@ The confirmed rollout remains EN → Simplified Chinese (ZH) → JA → KO, usin
 
 ## Next UI recommendation
 
-The next approved Phase A screen after Stage 4.2 is **AI Camera and Detection Result (Figma 10)**. Implement it only under its own approved task and supplied reference.
+The next design-backed Phase A candidate after Stage 5.1 is **Vocabulary Result (Figma 11)**. It is not started by completion of Stage 5.1 and requires its own approved task and supplied reference.

@@ -1018,6 +1018,78 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chuyển sang {languageName}'**
   String switchEnvironmentConfirm(String languageName);
+
+  /// No description provided for @cameraRouteSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Camera AI, môi trường {language}'**
+  String cameraRouteSemantics(String language);
+
+  /// No description provided for @cameraClose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng camera'**
+  String get cameraClose;
+
+  /// No description provided for @cameraFlashOff.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đèn flash đang tắt'**
+  String get cameraFlashOff;
+
+  /// No description provided for @cameraFlashOn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đèn flash đang bật'**
+  String get cameraFlashOn;
+
+  /// No description provided for @cameraPreviewImage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh minh họa kết quả nhận diện vật thể'**
+  String get cameraPreviewImage;
+
+  /// No description provided for @cameraObjectSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'{label}, độ tin cậy {confidence} phần trăm'**
+  String cameraObjectSemantics(String label, int confidence);
+
+  /// No description provided for @cameraDetectedCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nhận diện {count} đồ vật'**
+  String cameraDetectedCount(int count);
+
+  /// No description provided for @cameraSelectedCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chọn: {count}'**
+  String cameraSelectedCount(int count);
+
+  /// No description provided for @cameraDetectionInstructions.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạm vào khung trên ảnh hoặc tên bên dưới để chọn từ muốn học. Nếu AI nhận diện chưa đúng, bạn có thể sửa ở bước tiếp theo.'**
+  String get cameraDetectionInstructions;
+
+  /// No description provided for @cameraRetake.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp lại'**
+  String get cameraRetake;
+
+  /// No description provided for @cameraCreateVocabulary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo từ vựng'**
+  String get cameraCreateVocabulary;
+
+  /// No description provided for @cameraVocabularyPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Màn hình kết quả từ vựng chưa được triển khai.'**
+  String get cameraVocabularyPending;
 }
 
 class _AppLocalizationsDelegate

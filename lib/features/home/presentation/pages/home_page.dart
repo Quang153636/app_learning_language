@@ -9,10 +9,12 @@ class HomePage extends StatelessWidget {
     super.key,
     required this.data,
     required this.onSwitchEnvironment,
+    required this.onCameraOpen,
   });
 
   final HomePreviewData data;
   final VoidCallback onSwitchEnvironment;
+  final VoidCallback onCameraOpen;
 
   bool get _isChinese => data.variant == HomeLanguageVariant.chinese;
 
@@ -53,8 +55,7 @@ class HomePage extends StatelessWidget {
                       data: data,
                       strings: strings,
                       isChinese: _isChinese,
-                      onTap: () =>
-                          _showPending(context, strings.homeCameraPending),
+                      onTap: onCameraOpen,
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     DailyGoalCard(data: data, strings: strings),
@@ -81,8 +82,7 @@ class HomePage extends StatelessWidget {
             ),
             HomeBottomNavigation(
               strings: strings,
-              onCameraTap: () =>
-                  _showPending(context, strings.homeCameraPending),
+              onCameraTap: onCameraOpen,
               onLearningTap: () =>
                   _showPending(context, strings.homeLearningPending),
               onCommunityTap: () =>
