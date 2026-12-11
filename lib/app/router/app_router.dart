@@ -3,6 +3,8 @@ import 'package:app_learning_language/features/onboarding/presentation/pages/wel
 import 'package:app_learning_language/features/auth/presentation/pages/login_page.dart';
 import 'package:app_learning_language/features/auth/presentation/pages/register_page.dart';
 import 'package:app_learning_language/features/camera/presentation/pages/ai_camera_page.dart';
+import 'package:app_learning_language/features/vocabulary/presentation/pages/vocabulary_result_page.dart';
+import 'package:app_learning_language/features/vocabulary/presentation/preview/vocabulary_preview_fixtures.dart';
 import 'package:app_learning_language/features/home/presentation/pages/home_page.dart';
 import 'package:app_learning_language/features/home/presentation/preview/home_preview_fixtures.dart';
 import 'package:app_learning_language/features/learning_environment/presentation/pages/switch_environment_page.dart';
@@ -96,6 +98,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       if (previewEnabled)
         GoRoute(
+          path: '/__preview/vocabulary/:language/:objectId',
+          builder: (context, state) {
+            final languageCode =
+                state.pathParameters['language']?.toUpperCase() ?? '';
+            final objectId = state.pathParameters['objectId'] ?? '';
+            return VocabularyResultPage(
+              preview: VocabularyPreviewFixtures.find(languageCode, objectId),
+              onBack: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/');
+                }
+              },
+            );
+          },
+        ),
+      if (previewEnabled)
+        GoRoute(
           path: '/__preview/switch-language/en',
           builder: (context, state) =>
               _buildSwitchPreview(context, state, 'EN'),
@@ -148,6 +169,9 @@ Widget _buildCameraPreview(
   );
   return AiCameraPage(
     languageCode: activeLanguageCode,
+    onCreateVocabulary: (objectId) => context.push(
+      '/__preview/vocabulary/${activeLanguageCode.toLowerCase()}/$objectId',
+    ),
     onClose: () {
       if (context.canPop()) {
         context.pop();

@@ -156,7 +156,21 @@ flutter run -d emulator-5554 --dart-define=LINGOLENS_ENABLE_UI_PREVIEW=true
 
 **Verification:** Default `flutter test` passes 34 tests; `flutter analyze` reports no issues. Preview tests pass Choose Language 5, Home 10, Switch Environment 8, Camera rendering/interactions 7 and Camera navigation 3. `dart format` and `git diff --check` pass. Android debug build/run succeeded. Runtime captures: `build/screenshots/stage51_camera_en.png` and `build/screenshots/stage51_camera_zh.png`; Home context captures are `build/screenshots/stage51_home_en.png` and `build/screenshots/stage51_home_zh.png`. The generated image allows the normalized boxes to align with visible cup, laptop and notebook. Composition, language badge, selected violet outline, summary card and pinned actions follow Figma 10. The source photo is a temporary substitute; exact Figma font/measurement data are unavailable, and the emulator screenshot includes OS bars and uses a different viewport. No pixel-perfect, TalkBack/VoiceOver, release or iOS verification is claimed. The route remains under the source guard and the default-startup widget test confirms the Camera page is unavailable without preview opt-in.
 
-**Pending integration:** Camera permissions/lifecycle, static image capture, approved Cloud AI contract and real detection output, no-result/error/loading states, vocabulary generation/result/save, and actual hardware behavior are deferred. Figma 10 UI completion does not mark Camera or AI detection fully implemented. Figma 11 remains the next design-backed UI candidate and requires its own approved task.
+**Pending integration:** Camera permissions/lifecycle, static image capture, approved Cloud AI contract and real detection output, no-result/error/loading states, vocabulary generation/save, and actual hardware behavior are deferred. Figma 10 UI completion does not mark Camera or AI detection fully implemented. Figma 11 result UI is delivered in Stage 6.1 below.
+
+## Stage 6.1 - Vocabulary Result UI (Figma 11)
+
+**Status:** Shared EN/ZH Vocabulary Result preview UI implemented and Android runtime verified. iOS Pending Verification. Vocabulary generation, pronunciation audio, saving, collection membership and flashcard behavior remain Integration Pending; this stage does not create vocabulary records.
+
+**Reference and display:** Figma 11 shows the EN Cup result: selected-object image, language badge, confidence and noun badges, word and IPA with pronunciation action, Vietnamese meaning, example and translation with audio action, save/add-to-collection actions, and bottom Flashcard/scan-another actions. The supplied reference is raster-based; spacing and typography are approximated from its 360×800 composition. The ZH result adapts the shared layout using Simplified Chinese and Pinyin fixtures because no separate ZH result design was supplied.
+
+**Architecture and preview flow:** `lib/features/vocabulary/presentation/pages/vocabulary_result_page.dart` is a shared page backed by `presentation/preview/vocabulary_preview_fixtures.dart`. Fixtures map the selected Cup, Laptop or Notebook and active EN/ZH language to display-only data; unsupported input renders a localized invalid-preview state instead of falling back. The existing debug-plus-opt-in GoRouter registers `/__preview/vocabulary/:language/:objectId`; Camera pushes the selected object ID and language, and Back returns to the retained Camera selection and then Home. No new package, repository, domain model, AI, TTS, persistence or destination screen was introduced.
+
+**Interactions:** Pronunciation, edit, save, add-to-collection, Flashcard and scan-another actions provide localized pending-integration feedback. They do not report playback, edit, save, collection or flashcard success. The selected object image is a crop of the existing temporary camera desk preview asset, not an original Figma asset.
+
+**TDD and verification:** Camera-to-result navigation, selected-object fixture mapping, ZH language rendering, core EN result rendering and save-pending feedback have recorded valid RED and GREEN evidence in the Stage 6.1 implementation report. Later-added ZH detail, remaining action, back/route-restriction and responsive tests are classified Test-after. Default and preview suite counts, analysis, Android build/run and runtime screenshots are recorded in the task completion report; see `build/screenshots/stage61_vocabulary_en.png` and `build/screenshots/stage61_vocabulary_zh.png`. Visual review follows Figma 11's hierarchy; the reference provides no original object image, inspect values or separate ZH screen, and Android system bars differ from the Figma frame. No pixel-perfect, release/profile, TalkBack/VoiceOver or iOS claim is made.
+
+**Pending integration:** Actual AI vocabulary generation and confidence, audio/TTS, editing, saving, collection persistence, flashcard route/scheduling, and vocabulary API/schema contracts are deferred. Stage 6.1 delivers the preview UI only; it does not mark the Vocabulary feature fully implemented.
 
 ## Phase A — UI & Interactive Prototype (current)
 
@@ -168,13 +182,13 @@ flutter run -d emulator-5554 --dart-define=LINGOLENS_ENABLE_UI_PREVIEW=true
 2. **Home — Figma 06 EN and 08 ZH:** shared composition and EN/ZH preview UI are implemented in Stage 4.1; production states remain pending integration. Do not invent JA/KO-specific styling; reuse shared rules until approved references exist.
 3. **Switch Learning Environment — Figma 07:** preview UI is implemented in Stage 4.2; production environment operations remain deferred.
 4. **AI Camera and Detection Result — Figma 10:** shared EN/ZH preview UI is implemented in Stage 5.1; hardware, production detection and vocabulary creation remain deferred.
-5. **Vocabulary Result — Figma 11:** next design-backed UI candidate, requiring its own approved task; present only designed content with clearly isolated fixture data.
+5. **Vocabulary Result — Figma 11:** shared EN/ZH preview UI is implemented in Stage 6.1; generation, audio and persistence remain deferred.
 6. **Flashcard — Figma 16:** front/back, navigation and visual assessment states as specified by the reference; do not implement scheduling or persistence rules without approval.
 7. **Other MVP UI:** add a destination only when an approved reference and scope exist. A bottom-navigation label or card does not by itself approve a new screen or business feature.
 
 Welcome (01), Register (02) and Login (03) are already UI Implemented and UI Verified on Android; their production Authentication Integration remains pending. Screen 04 and other missing references are not inferred as new screens.
 
-**Preview and data:** Use isolated Presentation preview fixtures for mock content and loading/error/empty/populated states. The GoRouter preview routes are debug-only and require explicit compile-time opt-in; Choose Language, Home EN/ZH, Switch Environment EN/ZH and Camera EN/ZH are registered for their approved screen tasks; see `docs/ARCHITECTURE.md`. Add future preview destinations only within their screen tasks. Production routes must not gain an auth bypass or Guest Mode.
+**Preview and data:** Use isolated Presentation preview fixtures for mock content and loading/error/empty/populated states. The GoRouter preview routes are debug-only and require explicit compile-time opt-in; Choose Language, Home EN/ZH, Switch Environment EN/ZH, Camera EN/ZH and Vocabulary Result EN/ZH are registered for their approved screen tasks; see `docs/ARCHITECTURE.md`. Add future preview destinations only within their screen tasks. Production routes must not gain an auth bypass or Guest Mode.
 
 **Acceptance:** Each supplied screen matches the current reference at a documented viewport, has localized and accessible controls, supports compact/large-text/keyboard states, and exposes only approved interactions. Widget tests cover important behavior; Android runtime/screenshots are compared with Figma. Report UI Implemented, UI Verified, Integration Pending and platform status separately. Do not mark product features fully implemented from prototype completion.
 
@@ -227,4 +241,4 @@ The confirmed rollout remains EN → Simplified Chinese (ZH) → JA → KO, usin
 
 ## Next UI recommendation
 
-The next design-backed Phase A candidate after Stage 5.1 is **Vocabulary Result (Figma 11)**. It is not started by completion of Stage 5.1 and requires its own approved task and supplied reference.
+The next design-backed Phase A candidate after Stage 6.1 is **Flashcard (Figma 16)**. It requires its own approved task and supplied reference; no flashcard UI or scheduling has been started.

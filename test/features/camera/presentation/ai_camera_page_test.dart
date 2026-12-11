@@ -148,7 +148,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('create vocabulary shows that the result screen is pending', (
+  testWidgets('create vocabulary opens the selected Cup result', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
@@ -163,10 +163,8 @@ void main() {
     await tester.tap(find.text('Tạo từ vựng'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Màn hình kết quả từ vựng chưa được triển khai.'),
-      findsOneWidget,
-    );
+    expect(find.text('Cái cốc'), findsOneWidget);
+    expect(find.text('NGHĨA TIẾNG VIỆT'), findsOneWidget);
   });
 
   testWidgets('flash control toggles its preview-only state', (tester) async {

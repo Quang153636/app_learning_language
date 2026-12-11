@@ -1085,11 +1085,101 @@ abstract class AppLocalizations {
   /// **'Tạo từ vựng'**
   String get cameraCreateVocabulary;
 
-  /// No description provided for @cameraVocabularyPending.
+  /// No description provided for @vocabularyInvalidPreview.
   ///
   /// In vi, this message translates to:
-  /// **'Màn hình kết quả từ vựng chưa được triển khai.'**
-  String get cameraVocabularyPending;
+  /// **'Dữ liệu xem trước không hợp lệ.'**
+  String get vocabularyInvalidPreview;
+
+  /// No description provided for @vocabularyLanguageTag.
+  ///
+  /// In vi, this message translates to:
+  /// **'{language} · {code}'**
+  String vocabularyLanguageTag(String language, String code);
+
+  /// No description provided for @vocabularyConfidence.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ tin cậy {confidence}%'**
+  String vocabularyConfidence(int confidence);
+
+  /// No description provided for @vocabularyMeaningHeading.
+  ///
+  /// In vi, this message translates to:
+  /// **'NGHĨA TIẾNG VIỆT'**
+  String get vocabularyMeaningHeading;
+
+  /// No description provided for @vocabularyExampleHeading.
+  ///
+  /// In vi, this message translates to:
+  /// **'VÍ DỤ MẪU'**
+  String get vocabularyExampleHeading;
+
+  /// No description provided for @vocabularyBack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại'**
+  String get vocabularyBack;
+
+  /// No description provided for @vocabularyEdit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉnh sửa từ vựng'**
+  String get vocabularyEdit;
+
+  /// No description provided for @vocabularyPronunciation.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe phát âm'**
+  String get vocabularyPronunciation;
+
+  /// No description provided for @vocabularyExampleAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe'**
+  String get vocabularyExampleAudio;
+
+  /// No description provided for @vocabularySave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu từ vựng'**
+  String get vocabularySave;
+
+  /// No description provided for @vocabularyAddToCollection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vào bộ'**
+  String get vocabularyAddToCollection;
+
+  /// No description provided for @vocabularyFlashcard.
+  ///
+  /// In vi, this message translates to:
+  /// **'Học ngay với Flashcard'**
+  String get vocabularyFlashcard;
+
+  /// No description provided for @vocabularyScanAnother.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quét đồ vật khác'**
+  String get vocabularyScanAnother;
+
+  /// No description provided for @vocabularyIntegrationPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tính năng này chưa được tích hợp trong bản xem trước.'**
+  String get vocabularyIntegrationPending;
+
+  /// No description provided for @vocabularyImageSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh minh họa cho từ {word}'**
+  String vocabularyImageSemantics(String word);
+
+  /// No description provided for @vocabularyRouteSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết quả từ vựng trong môi trường {language}'**
+  String vocabularyRouteSemantics(String language);
 }
 
 class _AppLocalizationsDelegate

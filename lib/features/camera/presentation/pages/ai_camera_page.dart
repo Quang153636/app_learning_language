@@ -11,10 +11,12 @@ class AiCameraPage extends StatefulWidget {
     super.key,
     required this.languageCode,
     required this.onClose,
+    required this.onCreateVocabulary,
   });
 
   final String languageCode;
   final VoidCallback onClose;
+  final ValueChanged<String> onCreateVocabulary;
 
   @override
   State<AiCameraPage> createState() => _AiCameraPageState();
@@ -81,7 +83,7 @@ class _AiCameraPageState extends State<AiCameraPage> {
                 strings: strings,
                 onRetake: () => _selectObject('cup'),
                 onCreateVocabulary: () =>
-                    _showPending(context, strings.cameraVocabularyPending),
+                    widget.onCreateVocabulary(_selectedObjectId),
               ),
             ],
           ),
@@ -92,12 +94,6 @@ class _AiCameraPageState extends State<AiCameraPage> {
 
   void _selectObject(String objectId) {
     setState(() => _selectedObjectId = objectId);
-  }
-
-  void _showPending(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
   }
 }
 

@@ -581,6 +581,59 @@ class AppLocalizationsVi extends AppLocalizations {
   String get cameraCreateVocabulary => 'Tạo từ vựng';
 
   @override
-  String get cameraVocabularyPending =>
-      'Màn hình kết quả từ vựng chưa được triển khai.';
+  String get vocabularyInvalidPreview => 'Dữ liệu xem trước không hợp lệ.';
+
+  @override
+  String vocabularyLanguageTag(String language, String code) {
+    return '$language · $code';
+  }
+
+  @override
+  String vocabularyConfidence(int confidence) {
+    return 'Độ tin cậy $confidence%';
+  }
+
+  @override
+  String get vocabularyMeaningHeading => 'NGHĨA TIẾNG VIỆT';
+
+  @override
+  String get vocabularyExampleHeading => 'VÍ DỤ MẪU';
+
+  @override
+  String get vocabularyBack => 'Quay lại';
+
+  @override
+  String get vocabularyEdit => 'Chỉnh sửa từ vựng';
+
+  @override
+  String get vocabularyPronunciation => 'Nghe phát âm';
+
+  @override
+  String get vocabularyExampleAudio => 'Nghe';
+
+  @override
+  String get vocabularySave => 'Lưu từ vựng';
+
+  @override
+  String get vocabularyAddToCollection => 'Thêm vào bộ';
+
+  @override
+  String get vocabularyFlashcard => 'Học ngay với Flashcard';
+
+  @override
+  String get vocabularyScanAnother => 'Quét đồ vật khác';
+
+  @override
+  String get vocabularyIntegrationPending =>
+      'Tính năng này chưa được tích hợp trong bản xem trước.';
+
+  @override
+  String vocabularyImageSemantics(String word) {
+    return 'Ảnh minh họa cho từ $word';
+  }
+
+  @override
+  String vocabularyRouteSemantics(String language) {
+    return 'Kết quả từ vựng trong môi trường $language';
+  }
 }
