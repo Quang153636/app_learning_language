@@ -16,12 +16,14 @@ class CommunityPage extends ConsumerStatefulWidget {
     required this.onHome,
     required this.onCamera,
     required this.onCreatePost,
+    required this.onCreateStudyGroup,
     required this.onPostDetail,
   });
   final String languageCode;
   final ValueChanged<String> onHome;
   final ValueChanged<String> onCamera;
   final ValueChanged<String> onCreatePost;
+  final ValueChanged<String> onCreateStudyGroup;
   final void Function(String languageCode, String postId) onPostDetail;
   @override
   ConsumerState<CommunityPage> createState() => _CommunityPageState();
@@ -173,6 +175,8 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                         StudyGroupsSection(
                           key: ValueKey('groups-$languageCode'),
                           languageCode: languageCode,
+                          onCreateGroup: () =>
+                              widget.onCreateStudyGroup(languageCode),
                           onPending: pending,
                         ),
                       if (tabIndex == 0) ...[

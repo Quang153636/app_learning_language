@@ -1565,6 +1565,90 @@ abstract class AppLocalizations {
   /// **'Lập nhóm mới'**
   String get studyGroupsCreate;
 
+  /// No description provided for @createStudyGroupTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lập nhóm học mới'**
+  String get createStudyGroupTitle;
+
+  /// No description provided for @createStudyGroupBack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại cộng đồng'**
+  String get createStudyGroupBack;
+
+  /// No description provided for @createStudyGroupLanguage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngôn ngữ nhóm: {language}'**
+  String createStudyGroupLanguage(String language);
+
+  /// No description provided for @createStudyGroupName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên nhóm học'**
+  String get createStudyGroupName;
+
+  /// No description provided for @createStudyGroupGoal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mô tả mục tiêu'**
+  String get createStudyGroupGoal;
+
+  /// No description provided for @createStudyGroupTopic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chủ đề nhóm'**
+  String get createStudyGroupTopic;
+
+  /// No description provided for @createStudyGroupTopicDaily.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ vựng hằng ngày'**
+  String get createStudyGroupTopicDaily;
+
+  /// No description provided for @createStudyGroupTopicIelts.
+  ///
+  /// In vi, this message translates to:
+  /// **'IELTS'**
+  String get createStudyGroupTopicIelts;
+
+  /// No description provided for @createStudyGroupTopicHsk.
+  ///
+  /// In vi, this message translates to:
+  /// **'HSK'**
+  String get createStudyGroupTopicHsk;
+
+  /// No description provided for @createStudyGroupTopicPronunciation.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phát âm'**
+  String get createStudyGroupTopicPronunciation;
+
+  /// No description provided for @createStudyGroupQrTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã QR mời vào nhóm'**
+  String get createStudyGroupQrTitle;
+
+  /// No description provided for @createStudyGroupQrPreview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hình minh họa mã QR xem trước, không thể quét'**
+  String get createStudyGroupQrPreview;
+
+  /// No description provided for @createStudyGroupQrHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã minh họa xem trước; lời mời sẽ khả dụng sau khi tính năng tạo nhóm được tích hợp.'**
+  String get createStudyGroupQrHint;
+
+  /// No description provided for @createStudyGroupSubmit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo nhóm & Chia sẻ mã QR'**
+  String get createStudyGroupSubmit;
+
   /// No description provided for @studyGroupsQr.
   ///
   /// In vi, this message translates to:

@@ -846,6 +846,52 @@ class AppLocalizationsVi extends AppLocalizations {
   String get studyGroupsCreate => 'Lập nhóm mới';
 
   @override
+  String get createStudyGroupTitle => 'Lập nhóm học mới';
+
+  @override
+  String get createStudyGroupBack => 'Quay lại cộng đồng';
+
+  @override
+  String createStudyGroupLanguage(String language) {
+    return 'Ngôn ngữ nhóm: $language';
+  }
+
+  @override
+  String get createStudyGroupName => 'Tên nhóm học';
+
+  @override
+  String get createStudyGroupGoal => 'Mô tả mục tiêu';
+
+  @override
+  String get createStudyGroupTopic => 'Chủ đề nhóm';
+
+  @override
+  String get createStudyGroupTopicDaily => 'Từ vựng hằng ngày';
+
+  @override
+  String get createStudyGroupTopicIelts => 'IELTS';
+
+  @override
+  String get createStudyGroupTopicHsk => 'HSK';
+
+  @override
+  String get createStudyGroupTopicPronunciation => 'Phát âm';
+
+  @override
+  String get createStudyGroupQrTitle => 'Mã QR mời vào nhóm';
+
+  @override
+  String get createStudyGroupQrPreview =>
+      'Hình minh họa mã QR xem trước, không thể quét';
+
+  @override
+  String get createStudyGroupQrHint =>
+      'Mã minh họa xem trước; lời mời sẽ khả dụng sau khi tính năng tạo nhóm được tích hợp.';
+
+  @override
+  String get createStudyGroupSubmit => 'Tạo nhóm & Chia sẻ mã QR';
+
+  @override
   String get studyGroupsQr => 'Quét mã QR';
 
   @override

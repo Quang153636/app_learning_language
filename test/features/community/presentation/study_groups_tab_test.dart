@@ -92,7 +92,7 @@ void main() {
     expect(find.text('IELTS Vocab Club'), findsNothing);
   });
 
-  testWidgets('group and friend actions only report pending integration', (
+  testWidgets('remaining group and friend actions report pending integration', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -106,7 +106,6 @@ void main() {
     await tester.tap(find.text('Nhóm học'));
     await tester.pumpAndSettle();
     for (final label in [
-      'Lập nhóm mới',
       'Quét mã QR',
       'Nhắn tin',
       'Kết bạn',

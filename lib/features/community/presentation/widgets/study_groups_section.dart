@@ -9,9 +9,11 @@ class StudyGroupsSection extends StatefulWidget {
   const StudyGroupsSection({
     super.key,
     required this.languageCode,
+    required this.onCreateGroup,
     required this.onPending,
   });
   final String languageCode;
+  final VoidCallback onCreateGroup;
   final VoidCallback onPending;
 
   @override
@@ -61,7 +63,7 @@ class _StudyGroupsSectionState extends State<StudyGroupsSection> {
           runSpacing: AppSpacing.xs,
           children: [
             FilledButton.icon(
-              onPressed: widget.onPending,
+              onPressed: widget.onCreateGroup,
               icon: const Icon(Icons.group_add_outlined),
               label: Text(s.studyGroupsCreate),
             ),
