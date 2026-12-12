@@ -5,30 +5,32 @@ import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart
 import 'package:app_learning_language/core/design_system/tokens/app_radius.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_typography.dart';
 import 'package:app_learning_language/features/community/presentation/preview/community_preview_fixtures.dart';
+import 'package:app_learning_language/features/community/presentation/preview/community_preview_reactions.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class CommunityPage extends StatefulWidget {
+class CommunityPage extends ConsumerStatefulWidget {
   const CommunityPage({
     super.key,
     required this.languageCode,
     required this.onHome,
     required this.onCamera,
     required this.onCreatePost,
+    required this.onPostDetail,
   });
   final String languageCode;
   final ValueChanged<String> onHome;
   final ValueChanged<String> onCamera;
   final ValueChanged<String> onCreatePost;
+  final void Function(String languageCode, String postId) onPostDetail;
   @override
-  State<CommunityPage> createState() => _CommunityPageState();
+  ConsumerState<CommunityPage> createState() => _CommunityPageState();
 }
 
-class _CommunityPageState extends State<CommunityPage> {
+class _CommunityPageState extends ConsumerState<CommunityPage> {
   late String languageCode = widget.languageCode;
   final Map<String, int> filters = {};
   int get filter => filters[languageCode] ?? 0;
   set filter(int value) => filters[languageCode] = value;
-  final Map<String, bool> likes = {};
-  final Map<String, bool> bookmarks = {};
   void pending() {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -39,6 +41,8 @@ class _CommunityPageState extends State<CommunityPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(communityPreviewReactionsProvider);
+    final reactions = ref.read(communityPreviewReactionsProvider.notifier);
     final s = AppLocalizations.of(context);
     final zh = languageCode == 'ZH';
     final posts =
@@ -244,7 +248,10 @@ class _CommunityPageState extends State<CommunityPage> {
                                       alignment: Alignment.centerLeft,
                                       foregroundColor: AppColors.textPrimary,
                                     ),
-                                    onPressed: pending,
+                                    onPressed: () => widget.onPostDetail(
+                                      languageCode,
+                                      post.id,
+                                    ),
                                     child: Text(
                                       post.title,
                                       style: AppTypography.bodyStrong,
@@ -284,40 +291,44 @@ class _CommunityPageState extends State<CommunityPage> {
                                       TextButton.icon(
                                         style: TextButton.styleFrom(
                                           foregroundColor:
-                                              (likes[post.id] ?? post.liked)
+                                              reactions.liked(
+                                                languageCode,
+                                                post,
+                                              )
                                               ? AppColors.errorForeground
                                               : AppColors.textSecondary,
                                         ),
-                                        onPressed: () => setState(
-                                          () => likes[post.id] =
-                                              !(likes[post.id] ?? post.liked),
+                                        onPressed: () => reactions.toggleLike(
+                                          languageCode,
+                                          post,
                                         ),
                                         icon: Icon(
-                                          (likes[post.id] ?? post.liked)
+                                          reactions.liked(languageCode, post)
                                               ? Icons.favorite
                                               : Icons.favorite_border,
                                           semanticLabel: s.communityLike,
                                         ),
                                         label: Text(
-                                          '${post.likes + ((likes[post.id] ?? post.liked) ? 1 : 0) - (post.liked ? 1 : 0)}',
+                                          '${reactions.likeCount(languageCode, post)}',
                                         ),
                                       ),
                                       TextButton.icon(
-                                        onPressed: pending,
+                                        onPressed: () => widget.onPostDetail(
+                                          languageCode,
+                                          post.id,
+                                        ),
                                         icon: const Icon(
                                           Icons.chat_bubble_outline,
                                         ),
                                         label: Text('${post.comments}'),
                                       ),
                                       IconButton(
-                                        onPressed: () => setState(
-                                          () => bookmarks[post.id] =
-                                              !(bookmarks[post.id] ??
-                                                  post.bookmarked),
+                                        onPressed: () => reactions
+                                            .toggleBookmark(languageCode, post),
+                                        isSelected: reactions.bookmarked(
+                                          languageCode,
+                                          post,
                                         ),
-                                        isSelected:
-                                            bookmarks[post.id] ??
-                                            post.bookmarked,
                                         tooltip: s.communityBookmark,
                                         selectedIcon: const Icon(
                                           Icons.bookmark,

@@ -1,5 +1,7 @@
 import 'package:app_learning_language/features/community/presentation/pages/community_page.dart';
 import 'package:app_learning_language/features/community/presentation/pages/create_post_page.dart';
+import 'package:app_learning_language/features/community/presentation/pages/post_detail_page.dart';
+import 'package:app_learning_language/features/community/presentation/preview/community_preview_fixtures.dart';
 import 'package:app_learning_language/features/learning_environment/presentation/pages/choose_language_page.dart';
 import 'package:app_learning_language/features/onboarding/presentation/pages/welcome_page.dart';
 import 'package:app_learning_language/features/auth/presentation/pages/login_page.dart';
@@ -130,6 +132,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               onCreatePost: (selectedLanguage) => context.push(
                 '/__preview/community/create/${selectedLanguage.toLowerCase()}',
               ),
+              onPostDetail: (selectedLanguage, postId) => context.push(
+                '/__preview/community/post/${selectedLanguage.toLowerCase()}/$postId',
+              ),
               onCamera: (selectedLanguage) {
                 final goals = _PreviewGoals.fromQuery(
                   state.uri.queryParameters,
@@ -153,6 +158,29 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               },
             ),
           ),
+      if (previewEnabled)
+        GoRoute(
+          path: '/__preview/community/post/:language/:postId',
+          builder: (context, state) {
+            final language =
+                state.pathParameters['language']?.toUpperCase() ?? '';
+            final id = state.pathParameters['postId'] ?? '';
+            final posts = language == 'EN'
+                ? CommunityPreviewFixtures.english
+                : language == 'ZH'
+                ? CommunityPreviewFixtures.chinese
+                : <CommunityPostPreview>[];
+            CommunityPostPreview? post;
+            for (final candidate in posts) {
+              if (candidate.id == id) post = candidate;
+            }
+            return PostDetailPage(
+              languageCode: language,
+              post: post,
+              onBack: () => context.canPop() ? context.pop() : context.go('/'),
+            );
+          },
+        ),
       if (previewEnabled)
         GoRoute(
           path: '/__preview/community/create/:language',

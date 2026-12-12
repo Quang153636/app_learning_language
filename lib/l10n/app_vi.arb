@@ -474,5 +474,21 @@
   "createPostRemoveImage": "Xóa ảnh",
   "createPostAddImage": "Thêm ảnh",
   "createPostTakePhoto": "Chụp ảnh",
-  "createPostImageSemantics": "Ảnh minh họa bài viết"
+  "createPostImageSemantics": "Ảnh minh họa bài viết",
+  "postDetailBack": "Quay lại",
+  "postDetailTitle": "Bài viết",
+  "postDetailComments": "Bình luận",
+  "postDetailMissing": "Bài viết không tồn tại trong preview",
+  "postDetailLikes": "{count} thích",
+  "@postDetailLikes": {"placeholders": {"count": {"type": "int"}}},
+  "postDetailCommentCount": "{count} bình luận",
+  "@postDetailCommentCount": {"placeholders": {"count": {"type": "int"}}},
+  "postDetailCommentLikes": "Thích ({count})",
+  "@postDetailCommentLikes": {"placeholders": {"count": {"type": "int"}}},
+  "postDetailReply": "Trả lời",
+  "postDetailReplyingTo": "Đang trả lời {author}",
+  "@postDetailReplyingTo": {"placeholders": {"author": {"type": "String"}}},
+  "postDetailCommentHint": "Viết bình luận của bạn...",
+  "postDetailSend": "Gửi bình luận",
+  "postDetailReport": "Báo cáo bài viết"
 }

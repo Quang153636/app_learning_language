@@ -1456,6 +1456,78 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Ảnh minh họa bài viết'**
   String get createPostImageSemantics;
+
+  /// No description provided for @postDetailBack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại'**
+  String get postDetailBack;
+
+  /// No description provided for @postDetailTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài viết'**
+  String get postDetailTitle;
+
+  /// No description provided for @postDetailComments.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bình luận'**
+  String get postDetailComments;
+
+  /// No description provided for @postDetailMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài viết không tồn tại trong preview'**
+  String get postDetailMissing;
+
+  /// No description provided for @postDetailLikes.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} thích'**
+  String postDetailLikes(int count);
+
+  /// No description provided for @postDetailCommentCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} bình luận'**
+  String postDetailCommentCount(int count);
+
+  /// No description provided for @postDetailCommentLikes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thích ({count})'**
+  String postDetailCommentLikes(int count);
+
+  /// No description provided for @postDetailReply.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trả lời'**
+  String get postDetailReply;
+
+  /// No description provided for @postDetailReplyingTo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang trả lời {author}'**
+  String postDetailReplyingTo(String author);
+
+  /// No description provided for @postDetailCommentHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Viết bình luận của bạn...'**
+  String get postDetailCommentHint;
+
+  /// No description provided for @postDetailSend.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi bình luận'**
+  String get postDetailSend;
+
+  /// No description provided for @postDetailReport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Báo cáo bài viết'**
+  String get postDetailReport;
 }
 
 class _AppLocalizationsDelegate

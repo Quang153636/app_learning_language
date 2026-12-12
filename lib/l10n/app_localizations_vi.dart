@@ -780,4 +780,48 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get createPostImageSemantics => 'Ảnh minh họa bài viết';
+
+  @override
+  String get postDetailBack => 'Quay lại';
+
+  @override
+  String get postDetailTitle => 'Bài viết';
+
+  @override
+  String get postDetailComments => 'Bình luận';
+
+  @override
+  String get postDetailMissing => 'Bài viết không tồn tại trong preview';
+
+  @override
+  String postDetailLikes(int count) {
+    return '$count thích';
+  }
+
+  @override
+  String postDetailCommentCount(int count) {
+    return '$count bình luận';
+  }
+
+  @override
+  String postDetailCommentLikes(int count) {
+    return 'Thích ($count)';
+  }
+
+  @override
+  String get postDetailReply => 'Trả lời';
+
+  @override
+  String postDetailReplyingTo(String author) {
+    return 'Đang trả lời $author';
+  }
+
+  @override
+  String get postDetailCommentHint => 'Viết bình luận của bạn...';
+
+  @override
+  String get postDetailSend => 'Gửi bình luận';
+
+  @override
+  String get postDetailReport => 'Báo cáo bài viết';
 }

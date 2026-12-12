@@ -10,12 +10,26 @@ class CommunityPostPreview {
     this.image,
     this.liked = false,
     this.bookmarked = false,
+    this.detailBody,
   });
   final String id, author, title, body;
   final String metadata;
   final int likes, comments;
   final String? image;
   final bool liked, bookmarked;
+  final String? detailBody;
+}
+
+class CommunityCommentPreview {
+  const CommunityCommentPreview(
+    this.id,
+    this.author,
+    this.body,
+    this.time,
+    this.likes,
+  );
+  final String id, author, body, time;
+  final int likes;
 }
 
 abstract final class CommunityPreviewFixtures {
@@ -30,6 +44,7 @@ abstract final class CommunityPreviewFixtures {
       metadata: '2 giờ trước · Mẹo ghi nhớ từ vựng',
       image: 'assets/images/camera_preview_temporary.png',
       liked: true,
+      detailBody: 'Mỗi sáng ngồi vào bàn mình hay dùng AI Camera của LingoLens quét 3–6 đồ vật xung quanh (cup, notebook, lamp, keyboard) rồi lưu vào bộ sưu tập. Ôn lại bằng flashcard vào buổi tối giúp mình nhớ cực kỳ tự nhiên!',
     ),
     CommunityPostPreview(
       'en-desk',
@@ -64,4 +79,57 @@ abstract final class CommunityPreviewFixtures {
       bookmarked: true,
     ),
   ];
+
+  static const comments = <String, List<CommunityCommentPreview>>{
+    'en-tip': [
+      CommunityCommentPreview(
+        'en-1',
+        'Minh',
+        'Mình cũng áp dụng cách này với bộ từ vựng nhà bếp, rất hiệu quả luôn!',
+        '1 giờ trước',
+        5,
+      ),
+      CommunityCommentPreview(
+        'en-2',
+        'Tuấn Anh',
+        'Cảm ơn Lan Anh đã chia sẻ, mình vừa lưu bài để tối ôn theo!',
+        '40 phút trước',
+        2,
+      ),
+    ],
+    'zh-tip': [
+      CommunityCommentPreview(
+        'zh-1',
+        'An',
+        'Mình cũng ôn 杯子 bằng hình ảnh mỗi sáng.',
+        '1 giờ trước',
+        3,
+      ),
+      CommunityCommentPreview(
+        'zh-2',
+        'Linh',
+        'Cách ghi Pinyin cạnh đồ vật rất dễ nhớ!',
+        '30 phút trước',
+        1,
+      ),
+    ],
+    'en-desk': [
+      CommunityCommentPreview(
+        'en-3',
+        'Minh',
+        'Góc học tập này rất dễ áp dụng!',
+        '1 giờ trước',
+        1,
+      ),
+    ],
+    'zh-desk': [
+      CommunityCommentPreview(
+        'zh-3',
+        'An',
+        'Cảm ơn bạn đã chia sẻ từ vựng!',
+        '1 giờ trước',
+        1,
+      ),
+    ],
+  };
 }
