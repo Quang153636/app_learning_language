@@ -1528,6 +1528,90 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Báo cáo bài viết'**
   String get postDetailReport;
+
+  /// No description provided for @studyGroupsMyGroups.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhóm học của tôi'**
+  String get studyGroupsMyGroups;
+
+  /// No description provided for @studyGroupsFriends.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn bè của tôi'**
+  String get studyGroupsFriends;
+
+  /// No description provided for @studyGroupsPeople.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất kết bạn'**
+  String get studyGroupsPeople;
+
+  /// No description provided for @studyGroupsSuggested.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhóm gợi ý cho bạn'**
+  String get studyGroupsSuggested;
+
+  /// No description provided for @studyGroupsSearch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm bạn học hoặc nhóm {language}...'**
+  String studyGroupsSearch(String language);
+
+  /// No description provided for @studyGroupsCreate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lập nhóm mới'**
+  String get studyGroupsCreate;
+
+  /// No description provided for @studyGroupsQr.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quét mã QR'**
+  String get studyGroupsQr;
+
+  /// No description provided for @studyGroupsJoined.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã vào'**
+  String get studyGroupsJoined;
+
+  /// No description provided for @studyGroupsMessage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắn tin'**
+  String get studyGroupsMessage;
+
+  /// No description provided for @studyGroupsAddFriend.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết bạn'**
+  String get studyGroupsAddFriend;
+
+  /// No description provided for @studyGroupsJoin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tham gia'**
+  String get studyGroupsJoin;
+
+  /// No description provided for @studyGroupsEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy bạn học hoặc nhóm phù hợp'**
+  String get studyGroupsEmpty;
+
+  /// No description provided for @studyGroupsHeaderSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết nối bạn và nhóm cùng ngôn ngữ'**
+  String get studyGroupsHeaderSubtitle;
+
+  /// No description provided for @studyGroupsCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} nhóm'**
+  String studyGroupsCount(int count);
 }
 
 class _AppLocalizationsDelegate

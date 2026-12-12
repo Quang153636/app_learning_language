@@ -490,5 +490,21 @@
   "@postDetailReplyingTo": {"placeholders": {"author": {"type": "String"}}},
   "postDetailCommentHint": "Viết bình luận của bạn...",
   "postDetailSend": "Gửi bình luận",
-  "postDetailReport": "Báo cáo bài viết"
+  "postDetailReport": "Báo cáo bài viết",
+  "studyGroupsMyGroups": "Nhóm học của tôi",
+  "studyGroupsFriends": "Bạn bè của tôi",
+  "studyGroupsPeople": "Đề xuất kết bạn",
+  "studyGroupsSuggested": "Nhóm gợi ý cho bạn",
+  "studyGroupsSearch": "Tìm bạn học hoặc nhóm {language}...",
+  "@studyGroupsSearch": {"placeholders": {"language": {"type": "String"}}},
+  "studyGroupsCreate": "Lập nhóm mới",
+  "studyGroupsQr": "Quét mã QR",
+  "studyGroupsJoined": "Đã vào",
+  "studyGroupsMessage": "Nhắn tin",
+  "studyGroupsAddFriend": "Kết bạn",
+  "studyGroupsJoin": "Tham gia",
+  "studyGroupsEmpty": "Không tìm thấy bạn học hoặc nhóm phù hợp",
+  "studyGroupsHeaderSubtitle": "Kết nối bạn và nhóm cùng ngôn ngữ",
+  "studyGroupsCount": "{count} nhóm",
+  "@studyGroupsCount": {"placeholders": {"count": {"type": "int"}}}
 }

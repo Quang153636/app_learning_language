@@ -824,4 +824,50 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get postDetailReport => 'Báo cáo bài viết';
+
+  @override
+  String get studyGroupsMyGroups => 'Nhóm học của tôi';
+
+  @override
+  String get studyGroupsFriends => 'Bạn bè của tôi';
+
+  @override
+  String get studyGroupsPeople => 'Đề xuất kết bạn';
+
+  @override
+  String get studyGroupsSuggested => 'Nhóm gợi ý cho bạn';
+
+  @override
+  String studyGroupsSearch(String language) {
+    return 'Tìm bạn học hoặc nhóm $language...';
+  }
+
+  @override
+  String get studyGroupsCreate => 'Lập nhóm mới';
+
+  @override
+  String get studyGroupsQr => 'Quét mã QR';
+
+  @override
+  String get studyGroupsJoined => 'Đã vào';
+
+  @override
+  String get studyGroupsMessage => 'Nhắn tin';
+
+  @override
+  String get studyGroupsAddFriend => 'Kết bạn';
+
+  @override
+  String get studyGroupsJoin => 'Tham gia';
+
+  @override
+  String get studyGroupsEmpty => 'Không tìm thấy bạn học hoặc nhóm phù hợp';
+
+  @override
+  String get studyGroupsHeaderSubtitle => 'Kết nối bạn và nhóm cùng ngôn ngữ';
+
+  @override
+  String studyGroupsCount(int count) {
+    return '$count nhóm';
+  }
 }

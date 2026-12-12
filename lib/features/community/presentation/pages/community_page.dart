@@ -6,6 +6,7 @@ import 'package:app_learning_language/core/design_system/tokens/app_radius.dart'
 import 'package:app_learning_language/core/design_system/tokens/app_typography.dart';
 import 'package:app_learning_language/features/community/presentation/preview/community_preview_fixtures.dart';
 import 'package:app_learning_language/features/community/presentation/preview/community_preview_reactions.dart';
+import 'package:app_learning_language/features/community/presentation/widgets/study_groups_section.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class CommunityPage extends ConsumerStatefulWidget {
@@ -28,6 +29,7 @@ class CommunityPage extends ConsumerStatefulWidget {
 
 class _CommunityPageState extends ConsumerState<CommunityPage> {
   late String languageCode = widget.languageCode;
+  int tabIndex = 0;
   final Map<String, int> filters = {};
   int get filter => filters[languageCode] ?? 0;
   set filter(int value) => filters[languageCode] = value;
@@ -75,11 +77,17 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  zh ? s.communityChinese : s.communityEnglish,
+                                  tabIndex == 1
+                                      ? '${s.communityGroups} ${zh ? s.homeChinese : s.homeEnglish}'
+                                      : zh
+                                      ? s.communityChinese
+                                      : s.communityEnglish,
                                   style: AppTypography.cardTitle,
                                 ),
                                 Text(
-                                  zh
+                                  tabIndex == 1
+                                      ? s.studyGroupsHeaderSubtitle
+                                      : zh
                                       ? s.communityChineseOnly
                                       : s.communityEnglishOnly,
                                   style: AppTypography.caption.copyWith(
@@ -127,16 +135,29 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                         child: Wrap(
                           alignment: WrapAlignment.spaceAround,
                           children: [
-                            TextButton(
-                              onPressed: () {},
-                              child: Text(s.communityPosts),
-                            ),
-                            TextButton(
-                              onPressed: pending,
-                              style: TextButton.styleFrom(
-                                foregroundColor: AppColors.textSecondary,
+                            Semantics(
+                              selected: tabIndex == 0,
+                              child: TextButton(
+                                onPressed: () => setState(() => tabIndex = 0),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: tabIndex == 0
+                                      ? AppColors.primary
+                                      : AppColors.textSecondary,
+                                ),
+                                child: Text(s.communityPosts),
                               ),
-                              child: Text(s.communityGroups),
+                            ),
+                            Semantics(
+                              selected: tabIndex == 1,
+                              child: TextButton(
+                                onPressed: () => setState(() => tabIndex = 1),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: tabIndex == 1
+                                      ? AppColors.primary
+                                      : AppColors.textSecondary,
+                                ),
+                                child: Text(s.communityGroups),
+                              ),
                             ),
                             TextButton(
                               onPressed: pending,
@@ -148,205 +169,221 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                           ],
                         ),
                       ),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.sm),
-                          child: Wrap(
-                            spacing: AppSpacing.xs,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              const CircleAvatar(
-                                child: Icon(Icons.person_outline),
-                              ),
-                              Text(
-                                s.communityCompose,
-                                style: AppTypography.caption,
-                              ),
-                              TextButton.icon(
-                                onPressed: () =>
-                                    widget.onCreatePost(languageCode),
-                                icon: const Icon(Icons.post_add),
-                                label: Text(s.communityCreate),
-                              ),
-                            ],
+                      if (tabIndex == 1)
+                        StudyGroupsSection(
+                          key: ValueKey('groups-$languageCode'),
+                          languageCode: languageCode,
+                          onPending: pending,
+                        ),
+                      if (tabIndex == 0) ...[
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.sm),
+                            child: Wrap(
+                              spacing: AppSpacing.xs,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                const CircleAvatar(
+                                  child: Icon(Icons.person_outline),
+                                ),
+                                Text(
+                                  s.communityCompose,
+                                  style: AppTypography.caption,
+                                ),
+                                TextButton.icon(
+                                  onPressed: () =>
+                                      widget.onCreatePost(languageCode),
+                                  icon: const Icon(Icons.post_add),
+                                  label: Text(s.communityCreate),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      Wrap(
-                        spacing: AppSpacing.xs,
-                        children: [
-                          for (final entry in [
-                            s.communityNewest,
-                            s.communityPopular,
-                            s.communityImages,
-                          ].indexed)
-                            ChoiceChip(
-                              selectedColor: AppColors.primary,
-                              showCheckmark: false,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.pill,
+                        Wrap(
+                          spacing: AppSpacing.xs,
+                          children: [
+                            for (final entry in [
+                              s.communityNewest,
+                              s.communityPopular,
+                              s.communityImages,
+                            ].indexed)
+                              ChoiceChip(
+                                selectedColor: AppColors.primary,
+                                showCheckmark: false,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.pill,
+                                  ),
                                 ),
+                                labelStyle: AppTypography.label.copyWith(
+                                  color: filter == entry.$1
+                                      ? AppColors.onPrimary
+                                      : AppColors.textPrimary,
+                                ),
+                                label: Text(entry.$2),
+                                selected: filter == entry.$1,
+                                onSelected: (_) =>
+                                    setState(() => filter = entry.$1),
                               ),
-                              labelStyle: AppTypography.label.copyWith(
-                                color: filter == entry.$1
-                                    ? AppColors.onPrimary
-                                    : AppColors.textPrimary,
-                              ),
-                              label: Text(entry.$2),
-                              selected: filter == entry.$1,
-                              onSelected: (_) =>
-                                  setState(() => filter = entry.$1),
-                            ),
-                        ],
-                      ),
-                      for (final post in posts)
-                        Padding(
-                          padding: const EdgeInsets.only(top: AppSpacing.sm),
-                          child: Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(
-                                AppSpacing.cardCompact,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Row(
-                                    children: [
-                                      CircleAvatar(
-                                        child: Text(
-                                          post.author.substring(0, 1),
+                          ],
+                        ),
+                        for (final post in posts)
+                          Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.sm),
+                            child: Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(
+                                  AppSpacing.cardCompact,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        CircleAvatar(
+                                          child: Text(
+                                            post.author.substring(0, 1),
+                                          ),
                                         ),
+                                        const SizedBox(width: AppSpacing.xs),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                post.author,
+                                                style: AppTypography.bodyStrong,
+                                              ),
+                                              Text(
+                                                '$languageCode · ${post.metadata}',
+                                                style: AppTypography.caption,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        IconButton(
+                                          onPressed: pending,
+                                          tooltip: s.communityMore,
+                                          icon: const Icon(Icons.more_horiz),
+                                        ),
+                                      ],
+                                    ),
+                                    TextButton(
+                                      style: TextButton.styleFrom(
+                                        padding: EdgeInsets.zero,
+                                        alignment: Alignment.centerLeft,
+                                        foregroundColor: AppColors.textPrimary,
                                       ),
-                                      const SizedBox(width: AppSpacing.xs),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              post.author,
-                                              style: AppTypography.bodyStrong,
+                                      onPressed: () => widget.onPostDetail(
+                                        languageCode,
+                                        post.id,
+                                      ),
+                                      child: Text(
+                                        post.title,
+                                        style: AppTypography.bodyStrong,
+                                      ),
+                                    ),
+                                    Text(
+                                      post.body,
+                                      style: AppTypography.caption.copyWith(
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                    if (post.image != null)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          top: AppSpacing.xs,
+                                        ),
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            AppRadius.control,
+                                          ),
+                                          child: AspectRatio(
+                                            aspectRatio: 16 / 9,
+                                            child: Image.asset(
+                                              post.image!,
+                                              fit: BoxFit.cover,
+                                              semanticLabel: s.communityImage,
                                             ),
-                                            Text(
-                                              '$languageCode · ${post.metadata}',
-                                              style: AppTypography.caption,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      IconButton(
-                                        onPressed: pending,
-                                        tooltip: s.communityMore,
-                                        icon: const Icon(Icons.more_horiz),
-                                      ),
-                                    ],
-                                  ),
-                                  TextButton(
-                                    style: TextButton.styleFrom(
-                                      padding: EdgeInsets.zero,
-                                      alignment: Alignment.centerLeft,
-                                      foregroundColor: AppColors.textPrimary,
-                                    ),
-                                    onPressed: () => widget.onPostDetail(
-                                      languageCode,
-                                      post.id,
-                                    ),
-                                    child: Text(
-                                      post.title,
-                                      style: AppTypography.bodyStrong,
-                                    ),
-                                  ),
-                                  Text(
-                                    post.body,
-                                    style: AppTypography.caption.copyWith(
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                  if (post.image != null)
-                                    Padding(
-                                      padding: const EdgeInsets.only(
-                                        top: AppSpacing.xs,
-                                      ),
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(
-                                          AppRadius.control,
-                                        ),
-                                        child: AspectRatio(
-                                          aspectRatio: 16 / 9,
-                                          child: Image.asset(
-                                            post.image!,
-                                            fit: BoxFit.cover,
-                                            semanticLabel: s.communityImage,
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  const Divider(),
-                                  Wrap(
-                                    alignment: WrapAlignment.spaceBetween,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    children: [
-                                      TextButton.icon(
-                                        style: TextButton.styleFrom(
-                                          foregroundColor:
-                                              reactions.liked(
+                                    const Divider(),
+                                    Wrap(
+                                      alignment: WrapAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        TextButton.icon(
+                                          style: TextButton.styleFrom(
+                                            foregroundColor:
+                                                reactions.liked(
+                                                  languageCode,
+                                                  post,
+                                                )
+                                                ? AppColors.errorForeground
+                                                : AppColors.textSecondary,
+                                          ),
+                                          onPressed: () => reactions.toggleLike(
+                                            languageCode,
+                                            post,
+                                          ),
+                                          icon: Icon(
+                                            reactions.liked(languageCode, post)
+                                                ? Icons.favorite
+                                                : Icons.favorite_border,
+                                            semanticLabel: s.communityLike,
+                                          ),
+                                          label: Text(
+                                            '${reactions.likeCount(languageCode, post)}',
+                                          ),
+                                        ),
+                                        TextButton.icon(
+                                          onPressed: () => widget.onPostDetail(
+                                            languageCode,
+                                            post.id,
+                                          ),
+                                          icon: const Icon(
+                                            Icons.chat_bubble_outline,
+                                          ),
+                                          label: Text('${post.comments}'),
+                                        ),
+                                        IconButton(
+                                          onPressed: () =>
+                                              reactions.toggleBookmark(
                                                 languageCode,
                                                 post,
-                                              )
-                                              ? AppColors.errorForeground
-                                              : AppColors.textSecondary,
+                                              ),
+                                          isSelected: reactions.bookmarked(
+                                            languageCode,
+                                            post,
+                                          ),
+                                          tooltip: s.communityBookmark,
+                                          selectedIcon: const Icon(
+                                            Icons.bookmark,
+                                          ),
+                                          icon: const Icon(
+                                            Icons.bookmark_border,
+                                          ),
                                         ),
-                                        onPressed: () => reactions.toggleLike(
-                                          languageCode,
-                                          post,
+                                        IconButton(
+                                          onPressed: pending,
+                                          tooltip: s.communityShare,
+                                          icon: const Icon(
+                                            Icons.share_outlined,
+                                          ),
                                         ),
-                                        icon: Icon(
-                                          reactions.liked(languageCode, post)
-                                              ? Icons.favorite
-                                              : Icons.favorite_border,
-                                          semanticLabel: s.communityLike,
-                                        ),
-                                        label: Text(
-                                          '${reactions.likeCount(languageCode, post)}',
-                                        ),
-                                      ),
-                                      TextButton.icon(
-                                        onPressed: () => widget.onPostDetail(
-                                          languageCode,
-                                          post.id,
-                                        ),
-                                        icon: const Icon(
-                                          Icons.chat_bubble_outline,
-                                        ),
-                                        label: Text('${post.comments}'),
-                                      ),
-                                      IconButton(
-                                        onPressed: () => reactions
-                                            .toggleBookmark(languageCode, post),
-                                        isSelected: reactions.bookmarked(
-                                          languageCode,
-                                          post,
-                                        ),
-                                        tooltip: s.communityBookmark,
-                                        selectedIcon: const Icon(
-                                          Icons.bookmark,
-                                        ),
-                                        icon: const Icon(Icons.bookmark_border),
-                                      ),
-                                      IconButton(
-                                        onPressed: pending,
-                                        tooltip: s.communityShare,
-                                        icon: const Icon(Icons.share_outlined),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                      ],
                     ],
                   ),
                 ),
