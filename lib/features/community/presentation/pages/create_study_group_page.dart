@@ -106,17 +106,34 @@ class _CreateStudyGroupPageState extends State<CreateStudyGroupPage> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.language, size: 18),
+                          Icon(
+                            Icons.language,
+                            size: 18,
+                            color: zh
+                                ? AppColors.infoForeground
+                                : AppColors.onPrimarySoft,
+                          ),
                           const SizedBox(width: AppSpacing.xs),
                           Expanded(
                             child: Text(
                               s.createStudyGroupLanguage(
                                 zh ? s.homeChinese : s.homeEnglish,
                               ),
-                              style: AppTypography.label,
+                              style: AppTypography.label.copyWith(
+                                color: zh
+                                    ? AppColors.infoForeground
+                                    : AppColors.onPrimarySoft,
+                              ),
                             ),
                           ),
-                          Text(widget.languageCode, style: AppTypography.label),
+                          Text(
+                            widget.languageCode,
+                            style: AppTypography.label.copyWith(
+                              color: zh
+                                  ? AppColors.infoForeground
+                                  : AppColors.onPrimarySoft,
+                            ),
+                          ),
                         ],
                       ),
                     ),

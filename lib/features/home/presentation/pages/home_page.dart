@@ -1,4 +1,5 @@
 import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
+import 'package:app_learning_language/core/design_system/components/app_bottom_navigation.dart';
 import 'package:app_learning_language/features/home/presentation/preview/home_preview_fixtures.dart';
 import 'package:app_learning_language/features/home/presentation/widgets/home_widgets.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
@@ -85,12 +86,13 @@ class HomePage extends StatelessWidget {
                 ),
               ),
             ),
-            HomeBottomNavigation(
-              strings: strings,
-              onCameraTap: onCameraOpen,
-              onLearningTap: onLearningOpen,
-              onCommunityTap: onCommunityOpen,
-              onProfileTap: onProfileOpen,
+            AppBottomNavigation(
+              selectedTab: AppBottomTab.home,
+              onHome: () {},
+              onLearning: onLearningOpen,
+              onCamera: onCameraOpen,
+              onCommunity: onCommunityOpen,
+              onProfile: onProfileOpen,
             ),
           ],
         ),

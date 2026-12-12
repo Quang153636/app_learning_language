@@ -1,14 +1,14 @@
 # LINGOLENS — Product discovery specification
 
-**Status:** Phase 0 discovery draft; not a final behavioral contract.  
-**Evidence:** user-provided product brief, nine supplied Figma screenshots (2026-12-09), verified starter repository, `docs/ARCHITECTURE.md`, and proposed `design-system/lingolens/MASTER.md` v0.4.0.  
-**Scope:** product understanding and unresolved decisions only. No backend/API behavior is asserted.
+**Status:** Phase 0 product decisions and open questions, with a Phase A implementation snapshot below; not a final Backend/API contract. Phase A remains open until QG4.
+**Evidence:** original product brief and nine Figma screenshots (2026-12-09), later references under `design-system/lingolens/references/`, current source, `docs/ARCHITECTURE.md`, and approved `design-system/lingolens/MASTER.md` v0.4.0.
+**Scope:** product decisions and unresolved behavior, with current Phase A UI status for context. No Backend/API behavior is asserted.
 
 ## 1. Product summary
 
 LINGOLENS is intended to help people learn English, Simplified Chinese, Japanese or Korean by scanning familiar objects with an AI camera, turning selected objects into vocabulary, and reviewing vocabulary with flashcards. Learning progress is presented separately for each language environment. The designs combine onboarding/authentication, language setup and switching, a progress dashboard, image recognition, vocabulary review and flashcard study.
 
-The source repository is still a Flutter starter app. None of these product flows has been implemented in Dart. The required architectural direction is Feature-First + Clean Architecture (Data, Domain, Presentation) with Riverpod state management and dependency injection. Exact source layout and route contracts remain proposed until implemented.
+The repository now contains Stage 1–11.1 Phase A UI and interactive previews. Welcome, Register and Login are production-entry presentation screens; EN/ZH learning screens, Community, Library, Profile, Theme Settings and Notifications are debug-and-opt-in previews. `lib/app/router/app_router.dart` owns the current routes; `docs/PROJECT_MAP.md` records verified topology. Production authentication, learning data, camera/AI, social operations and persistence remain Integration Pending. No feature is fully implemented. Feature-First + Clean Architecture (Data, Domain, Presentation) with Riverpod state/DI remains the required direction; presentation-only features do not need empty Data/Domain layers.
 
 ## 2. Evidence and confidence labels
 
@@ -21,12 +21,14 @@ The source repository is still a Flutter starter app. None of these product flow
 
 ## 3. Screen inventory and inferred journey
 
+This table is the original Phase 0 nine-screen inventory. Later supplied references and implemented Phase A pages, including Login, Community, Library, Profile, Theme Settings and Notifications, are indexed in `docs/PROJECT_MAP.md` and `docs/DEVELOPMENT_ROADMAP.md`.
+
 | Ref | Screen and purpose | Visible content / actions | Evidence and unresolved behavior |
 |---|---|---|---|
-| 01 | Welcome — explain camera-based language learning and offer entry | Brand, four language chips, illustration, “Bắt đầu học”, login | Design-derived. Whether language chips are descriptive or selectable, and exact next route are open. |
+| 01 | Welcome — explain camera-based language learning and offer entry | Brand, four language chips, illustration, “Bắt đầu học”, login | Current UI uses informational chips and opens Register/Login. Production post-auth entry still awaits authentication integration. |
 | 02 | Register — create account | Name, email, password/confirmation, password hints, terms consent, Google registration, login link | Authentication is required (confirmed). Field validation, verification, provider integration, policy documents and supported methods are open. |
 | 05 | Choose language — establish initial study environment | EN/ZH/JA/KO single choice, daily goal 5/10/20 words, continue | Authentication is required before environment creation (confirmed). Default language/goal and what a daily “word” counts as remain open. |
-| 06 / 08 | Home — summarize the current environment and suggest a next action | Greeting, active-language switcher, streak/XP/rank, camera hero, daily goal, review card, league/community previews, bottom navigation | Same dashboard concept for EN and ZH with different language copy/accent and fixture values. Data source, navigation destinations and metric definitions are open. |
+| 06 / 08 | Home — summarize the current environment and suggest a next action | Greeting, active-language switcher, streak/XP/rank, camera hero, daily goal, review card, league/community previews, bottom navigation | EN/ZH debug preview destinations now exist; production entry/navigation policy, data source and metric definitions remain open. |
 | 07 | Switch learning environment — choose another language without mixing its progress | Active environment, other environments and progress, add/switch action, isolation notice | Per-environment progress preservation is confirmed. Whether switching requires confirmation, how another environment is initialized, and failure behavior need confirmation. |
 | 10 | AI object detection — choose one recognized object from a captured image | In-app camera preview precedes capture; after capture show the still image, bounding boxes/labels/confidence, detected-object list, one selected item, retake and generate actions | Confirmed capture-first flow; no real-time detection or gallery input in MVP. Recognition provider, confidence policy, detection contract and retry policy remain open. |
 | 11 | Vocabulary result — inspect and act on a generated entry | Language, confidence, part of speech, word, pronunciation/audio, Vietnamese meaning, example/translation, edit, save, add to set, study, scan another | One EN example only. Multiple results, translations, audio source, editing limits, duplicate save handling, set behavior and persistence are open. |
@@ -49,13 +51,13 @@ Welcome → register/login → choose first language and goal → language-speci
 ## 4. Candidate feature set and interactions
 
 1. **Onboarding:** welcome presentation and entry choices.
-2. **Authentication:** registration is shown; login, verification and recovery are not designed. Google sign-up is a visible affordance only.
+2. **Authentication:** Register and Login presentation screens exist from later supplied references. Verification, recovery, provider integration and production session behavior remain open; social sign-up is a visible affordance only.
 3. **Learning environment:** language and daily-goal setup, environment listing, add and switch. This is the owner of active-language context and per-language separation policy.
 4. **Home:** compose summaries from environment-scoped progress, goal, review and community/league information; provide bottom navigation destinations.
 5. **Camera/recognition:** in-app preview, still capture, post-capture recognition, multi-object result, single-object selection and retake. Gallery and real-time detection are excluded from MVP. Camera coordinates and overlays must correspond to the displayed captured image.
 6. **Vocabulary:** generation result, editing, saving and collection action. Do not treat AI confidence as correctness.
 7. **Flashcard:** session display, flip, navigation and self-assessment.
-8. **Collections, community, profile, notifications:** only hinted at by buttons or labels. They are not sufficiently specified to commit to full feature scope; initially they may be out of scope or navigation placeholders only after owner approval.
+8. **Collections, community, profile, notifications:** the original nine-screen set only hinted at these. Later Figma references and Stage 8.1–11.1 tasks supplied EN/ZH UI previews for Community, Vocabulary Library collections display, Profile, Theme Settings and Notifications. Collection/social/account/notification services and persistence remain Integration Pending; the preview layouts do not approve their production contracts.
 
 ### Reusable UI patterns suggested by the mockups
 
@@ -64,7 +66,7 @@ Welcome → register/login → choose first language and goal → language-speci
 - Camera preview with selectable detection overlays plus an equivalent accessible candidate list.
 - Vocabulary result card with audio control; flashcard with front/back and assessment actions.
 
-These are design-analysis notes. The current project has no verified shared widgets or implemented design tokens in Dart. MASTER v0.4.0 is approved as the MVP baseline; this approval did not create or verify Dart components.
+These are design-analysis notes from Phase 0. Dart now includes approved design tokens/theme and the feature-independent `AppBottomNavigation` under `lib/core/design_system/`; the Notifications bell is reused from its feature. MASTER v0.4.0 remains the approved baseline. QG3.3 verified the shared navigation on Android debug EN Light/Dark; this is not production integration or release verification.
 
 ## 5. Requirements and state model
 
@@ -101,7 +103,7 @@ These are design-analysis notes. The current project has no verified shared widg
 - Product concept: AI camera/object recognition → vocabulary → flashcards; learner-specific environments and progress per language.
 - Authentication gate, no-guest MVP, post-auth routing, and account-plus-environment-scoped learning data are confirmed in §3.
 - Switching environments preserves the prior environment's data and progress.
-- Phase 0 must not implement Dart, add packages, refactor, change installed skills or alter the design system.
+- Phase 0 discovery did not implement Dart or choose production integrations; subsequent Phase A UI work is tracked in `docs/DEVELOPMENT_ROADMAP.md`.
 - Do not infer API contracts or turn sample screenshot content into production data.
 
 ### Design-derived, pending behavioral approval
@@ -161,7 +163,7 @@ State list comes from design and sensible UI completeness; exact labels, retry s
 
 The screenshots show a light, mobile-first, rounded-card interface: neutral canvas, violet brand actions, teal ZH treatment, compact language badges, persistent primary actions, and a five-destination bottom bar on home. MASTER v0.4.0 is approved as the MVP baseline; token values sampled from raster images remain approximate and are not exact Figma Inspect values. This approval made no token, typography, asset or brand changes. EN and ZH screen references are available; JA/KO must reuse the shared baseline where suitable, while any language-specific styling remains open. No page overrides exist.
 
-The attached exports are portrait mobile mockups; their exact device logical size, Figma variables, fonts and asset provenance are unknown. Responsive requirements beyond the supplied narrow phone layouts are not confirmed. For implementation, design should adapt to safe areas, keyboard insets, larger text, narrow widths and tablet/landscape without hardcoding screenshot pixels.
+The original exports are portrait mobile mockups; their exact device logical size, Figma variables, fonts and asset provenance are unknown. `AGENTS.md` now requires new or changed screens to support compact/standard/large phone widths, landscape and 200% text scaling with safe areas and keyboard insets. Tablet release scope remains open. These implementation rules do not establish exact Figma measurements.
 
 ### Reference consistency check
 
@@ -189,16 +191,16 @@ Accessibility planning: semantic labels and states for icon controls, visible fo
 ### Design/interaction
 
 10. Which exact Figma values, fonts, illustration, avatar and original assets can be provided for higher-fidelity verification? MASTER v0.4.0 is approved as the MVP baseline; those precise references remain open.
-11. Are language chips on welcome informational or selectable? Is the login path mandatory for the welcome CTA?
-12. What should the unprovided login, JA/KO home, scan permission, no-result, vocabulary-edit, collection, flashcard-back and completion screens look like?
-13. What are navigation destinations for the five home tabs, and should camera be a central action/modal or a tab route?
-14. Are tablet, landscape and dark mode required for initial release?
+11. Welcome chips are informational in the current UI, and its CTA opens Register while Login is a separate action. Do these UI choices need any change before production authentication integration?
+12. What should the unprovided JA/KO home, scan permission, no-result, vocabulary-edit, production collection, flashcard-back and completion states look like? Login UI now has a supplied reference and implementation.
+13. The four navigation destinations and central Camera action have debug preview routes and a shared widget. What are their production entry rules after authentication integration?
+14. Are tablet and landscape layouts and Dark Mode required in the initial release? Phase A already has responsive and Light/Dark/System preview UI requirements.
 
 ### Technical / delivery
 
 15. Which backend/auth/AI/storage/audio services are selected, and are there existing contracts or API documentation?
-16. Stage 1 technical selection: choose a Riverpod major/API and routing approach after verifying the actual Flutter SDK and Android/iOS package compatibility. This is an implementation decision to resolve at Stage 1 entry, not an open product behavior requirement.
-17. What are the minimum Android/iOS versions, analytics/telemetry policy and release acceptance owner? Tablet and landscape requirements are also open.
+16. Stage 1 selected Riverpod and `go_router`; their current locked versions and app composition are recorded in `docs/PROJECT_MAP.md`. Production auth guard and session contracts remain open.
+17. What are the minimum Android/iOS versions, analytics/telemetry policy and release acceptance owner? Tablet release requirements remain open.
 
 ## 8. Explicit non-decisions
 

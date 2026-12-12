@@ -358,7 +358,9 @@ class _DailyGoalSelector extends StatelessWidget {
                 Text(
                   strings.chooseLanguageRecommended,
                   style: AppTypography.caption.copyWith(
-                    color: AppColors.infoForeground,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Theme.of(context).colorScheme.secondary
+                        : AppColors.infoForeground,
                   ),
                 ),
               ],

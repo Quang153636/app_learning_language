@@ -89,7 +89,14 @@ class _StudyFriendChatPageState extends State<StudyFriendChatPage> {
                       backgroundColor: widget.languageCode == 'ZH'
                           ? AppColors.infoBackground
                           : AppColors.primarySoft,
-                      child: Text(friend.avatar),
+                      child: Text(
+                        friend.avatar,
+                        style: AppTypography.label.copyWith(
+                          color: widget.languageCode == 'ZH'
+                              ? AppColors.infoForeground
+                              : AppColors.onPrimarySoft,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: AppSpacing.xs),
                     Expanded(
@@ -100,14 +107,25 @@ class _StudyFriendChatPageState extends State<StudyFriendChatPage> {
                           Text(
                             s.studyChatStatus(widget.languageCode),
                             style: AppTypography.caption.copyWith(
-                              color: AppColors.infoForeground,
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Theme.of(context).colorScheme.secondary
+                                  : AppColors.infoForeground,
                             ),
                           ),
                         ],
                       ),
                     ),
                     Chip(
-                      label: Text(widget.languageCode),
+                      label: Text(
+                        widget.languageCode,
+                        style: AppTypography.label.copyWith(
+                          color: widget.languageCode == 'ZH'
+                              ? AppColors.infoForeground
+                              : AppColors.onPrimarySoft,
+                        ),
+                      ),
                       backgroundColor: widget.languageCode == 'ZH'
                           ? AppColors.infoBackground
                           : AppColors.primarySoft,

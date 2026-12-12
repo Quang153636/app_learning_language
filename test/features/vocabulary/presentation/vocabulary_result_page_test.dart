@@ -75,37 +75,57 @@ void main() {
     expect(find.text('Tiếng Trung · ZH'), findsOneWidget);
   });
 
-  testWidgets('all non-integrated result actions give pending feedback', (
+  testWidgets('edit reports fresh pending feedback', (tester) async {
+    await pumpResult(tester);
+    await expectFreshPendingFeedback(
+      tester,
+      find.byTooltip('Chỉnh sửa từ vựng'),
+    );
+  });
+
+  testWidgets('word pronunciation reports fresh pending feedback', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(360, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
-
-    GoRouter.of(tester.element(find.byType(Scaffold)))
-        .go('/__preview/vocabulary/en/cup');
-    await tester.pumpAndSettle();
-
-    final actions = [
-      find.byTooltip('Chỉnh sửa từ vựng'),
-      find.byTooltip('Nghe phát âm'),
-      find.text('Nghe'),
-      find.text('Thêm vào bộ'),
-      find.text('Học ngay với Flashcard'),
-      find.text('Quét đồ vật khác'),
-    ];
-    for (final action in actions) {
-      await tester.ensureVisible(action);
-      await tester.tap(action);
-      await tester.pump();
-      expect(
-        find.text('Tính năng này chưa được tích hợp trong bản xem trước.'),
-        findsOneWidget,
-      );
-    }
-    expect(find.text('Đã lưu từ vựng'), findsNothing);
+    await pumpResult(tester);
+    await expectFreshPendingFeedback(tester, find.byTooltip('Nghe phát âm'));
     expect(find.text('Đang phát âm'), findsNothing);
+  });
+
+  testWidgets('example audio reports fresh pending feedback', (tester) async {
+    await pumpResult(tester);
+    await expectFreshPendingFeedback(tester, find.text('Nghe'));
+    expect(find.text('Đang phát âm'), findsNothing);
+  });
+
+  testWidgets('add to collection reports fresh pending feedback', (
+    tester,
+  ) async {
+    await pumpResult(tester);
+    await expectFreshPendingFeedback(tester, find.text('Thêm vào bộ'));
+  });
+
+  testWidgets('scan another reports fresh pending feedback', (tester) async {
+    await pumpResult(tester);
+    await expectFreshPendingFeedback(tester, find.text('Quét đồ vật khác'));
+    expect(find.text('Đã lưu từ vựng'), findsNothing);
+  });
+
+  testWidgets('Flashcard opens the selected Cup card', (tester) async {
+    await pumpResult(tester);
+    final flashcard = find.text('Học ngay với Flashcard');
+    await tester.ensureVisible(flashcard);
+    await tester.pumpAndSettle();
+    await tester.tap(flashcard);
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Đóng Flashcard'), findsOneWidget);
+    expect(find.text('Cup'), findsOneWidget);
+    expect(find.text('Tiếng Anh · EN'), findsOneWidget);
+    expect(find.text('1 / 3'), findsOneWidget);
+    expect(
+      find.text('Tính năng này chưa được tích hợp trong bản xem trước.'),
+      findsNothing,
+    );
   });
 
   testWidgets('result actions remain visible at 320x640 and 200% text', (
@@ -133,4 +153,27 @@ void main() {
     await tester.ensureVisible(find.text('Quyển vở của tôi ở trên bàn.'));
     expect(tester.takeException(), isNull);
   });
+}
+
+Future<void> pumpResult(WidgetTester tester) async {
+  await tester.binding.setSurfaceSize(const Size(360, 800));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+  await tester.pumpAndSettle();
+  GoRouter.of(tester.element(find.byType(Scaffold)))
+      .go('/__preview/vocabulary/en/cup');
+  await tester.pumpAndSettle();
+}
+
+Future<void> expectFreshPendingFeedback(
+  WidgetTester tester,
+  Finder action,
+) async {
+  const pending = 'Tính năng này chưa được tích hợp trong bản xem trước.';
+  expect(find.text(pending), findsNothing);
+  await tester.ensureVisible(action);
+  await tester.pumpAndSettle();
+  await tester.tap(action);
+  await tester.pumpAndSettle();
+  expect(find.text(pending), findsOneWidget);
 }

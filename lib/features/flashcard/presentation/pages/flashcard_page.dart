@@ -465,11 +465,18 @@ class _FlashcardFront extends StatelessWidget {
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
-          Text('·', style: AppTypography.body.copyWith(color: AppColors.xp)),
+          Text(
+            '·',
+            style: AppTypography.body.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          ),
           Text(
             data.partOfSpeech,
             textAlign: TextAlign.center,
-            style: AppTypography.body.copyWith(color: AppColors.xp),
+            style: AppTypography.body.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ),
         ],
       ),
@@ -492,7 +499,9 @@ class _FlashcardBack extends StatelessWidget {
         textAlign: TextAlign.center,
         style: AppTypography.display.copyWith(
           color: data.languageCode == 'ZH'
-              ? AppColors.infoForeground
+              ? Theme.of(context).brightness == Brightness.dark
+                    ? Theme.of(context).colorScheme.secondary
+                    : AppColors.infoForeground
               : Theme.of(context).colorScheme.onSurface,
         ),
       ),

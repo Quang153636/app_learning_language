@@ -112,7 +112,11 @@ class _CreatePostPageState extends State<CreatePostPage> {
                       ),
                       child: Text(
                         '${s.createPostDestination} ${zh ? s.communityChinese : s.communityEnglish} · ${widget.languageCode}',
-                        style: AppTypography.label,
+                        style: AppTypography.label.copyWith(
+                          color: zh
+                              ? AppColors.infoForeground
+                              : AppColors.onPrimarySoft,
+                        ),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),

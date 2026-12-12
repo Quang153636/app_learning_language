@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:app_learning_language/core/design_system/components/app_bottom_navigation.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_colors.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
@@ -432,122 +433,17 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                 ),
               ),
             ),
-            _CommunityNavigation(
-              strings: s,
+            AppBottomNavigation(
+              selectedTab: AppBottomTab.community,
               onHome: () => widget.onHome(languageCode),
               onCamera: () => widget.onCamera(languageCode),
               onLearning: () => widget.onLearning(languageCode),
               onProfile: () => widget.onProfile(languageCode),
-              onPending: pending,
+              onCommunity: () {},
             ),
           ],
         ),
       ),
     );
   }
-}
-
-class _CommunityNavigation extends StatelessWidget {
-  const _CommunityNavigation({
-    required this.strings,
-    required this.onHome,
-    required this.onCamera,
-    required this.onLearning,
-    required this.onProfile,
-    required this.onPending,
-  });
-  final AppLocalizations strings;
-  final VoidCallback onHome, onCamera, onLearning, onProfile, onPending;
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final large = MediaQuery.textScalerOf(context).scale(12) >= 18;
-      final labels = [
-        strings.homeTabHome,
-        strings.homeTabLearning,
-        strings.homeCameraAction,
-        strings.homeTabCommunity,
-        strings.homeTabProfile,
-      ];
-      const icons = [
-        Icons.home_outlined,
-        Icons.menu_book_outlined,
-        Icons.camera_alt_outlined,
-        Icons.forum,
-        Icons.person_outline,
-      ];
-      return ColoredBox(
-        color: Theme.of(context).colorScheme.surface,
-        child: Wrap(
-          alignment: WrapAlignment.center,
-          children: [
-            for (var i = 0; i < labels.length; i++)
-              SizedBox(
-                width: constraints.maxWidth / (large ? 3 : 5),
-                child: Semantics(
-                  selected: i == 3,
-                  child: InkWell(
-                    onTap: i == 0
-                        ? onHome
-                        : i == 2
-                        ? onCamera
-                        : i == 1
-                        ? onLearning
-                        : i == 3
-                        ? null
-                        : i == 4
-                        ? onProfile
-                        : onPending,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.sm,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (i == 2)
-                            Container(
-                              padding: const EdgeInsets.all(AppSpacing.sm),
-                              decoration: const BoxDecoration(
-                                color: AppColors.primary,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                icons[i],
-                                color: AppColors.onPrimary,
-                                semanticLabel: labels[i],
-                              ),
-                            )
-                          else
-                            Icon(
-                              icons[i],
-                              color: i == 3
-                                  ? Theme.of(context).colorScheme.primary
-                                  : Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                            ),
-                          if (i != 2)
-                            Text(
-                              labels[i],
-                              style: AppTypography.caption.copyWith(
-                                color: i == 3
-                                    ? Theme.of(context).colorScheme.primary
-                                    : Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      );
-    },
-  );
 }

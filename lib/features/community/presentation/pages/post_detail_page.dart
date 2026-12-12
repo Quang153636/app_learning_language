@@ -72,7 +72,14 @@ class _PostDetailPageState extends ConsumerState<PostDetailPage> {
                     backgroundColor: widget.languageCode == 'ZH'
                         ? AppColors.infoBackground
                         : AppColors.primarySoft,
-                    label: Text(widget.languageCode),
+                    label: Text(
+                      widget.languageCode,
+                      style: AppTypography.label.copyWith(
+                        color: widget.languageCode == 'ZH'
+                            ? AppColors.infoForeground
+                            : AppColors.onPrimarySoft,
+                      ),
+                    ),
                   ),
                   IconButton(
                     tooltip: s.postDetailReport,

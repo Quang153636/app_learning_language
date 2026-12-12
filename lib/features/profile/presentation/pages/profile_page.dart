@@ -1,3 +1,4 @@
+import 'package:app_learning_language/core/design_system/components/app_bottom_navigation.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_colors.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_radius.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
@@ -312,56 +313,13 @@ class ProfilePage extends StatelessWidget {
                 ),
               ),
             ),
-            SafeArea(
-              top: false,
-              child: ColoredBox(
-                color: Theme.of(context).colorScheme.surface,
-                child: SizedBox(
-                  height: MediaQuery.textScalerOf(context).scale(12) >= 18
-                      ? MediaQuery.textScalerOf(context).scale(12) * 8 + 32
-                      : 68,
-                  child: Row(
-                    children: [
-                      _Nav(
-                        icon: Icons.home_outlined,
-                        label: s.homeTabHome,
-                        onTap: onHome,
-                      ),
-                      _Nav(
-                        icon: Icons.menu_book_outlined,
-                        label: s.homeTabLearning,
-                        onTap: onLearning,
-                      ),
-                      SizedBox(
-                        width: 56,
-                        child: IconButton.filled(
-                          style: IconButton.styleFrom(
-                            backgroundColor: Theme.of(context)
-                                .colorScheme
-                                .primary,
-                            foregroundColor: Theme.of(context)
-                                .colorScheme
-                                .onPrimary,
-                          ),
-                          onPressed: onCamera,
-                          tooltip: s.homeCameraAction,
-                          icon: const Icon(Icons.camera_alt_outlined),
-                        ),
-                      ),
-                      _Nav(
-                        icon: Icons.forum_outlined,
-                        label: s.homeTabCommunity,
-                        onTap: onCommunity,
-                      ),
-                      _Nav(
-                        icon: Icons.person_outline,
-                        label: s.homeTabProfile,
-                        selected: true,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            AppBottomNavigation(
+              selectedTab: AppBottomTab.profile,
+              onHome: onHome,
+              onLearning: onLearning,
+              onCamera: onCamera,
+              onCommunity: onCommunity,
+              onProfile: () {},
             ),
           ],
         ),
@@ -428,45 +386,6 @@ class _MenuItem extends StatelessWidget {
             color: danger
                 ? Theme.of(context).colorScheme.error
                 : Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _Nav extends StatelessWidget {
-  const _Nav({
-    required this.icon,
-    required this.label,
-    this.onTap,
-    this.selected = false,
-  });
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-  final bool selected;
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: InkWell(
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            color: selected
-                ? Theme.of(context).colorScheme.primary
-                : Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: AppTypography.caption.copyWith(
-              color: selected
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
           ),
         ],
       ),

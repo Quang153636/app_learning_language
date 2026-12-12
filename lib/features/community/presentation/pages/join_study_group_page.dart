@@ -100,7 +100,11 @@ class _JoinStudyGroupPageState extends State<JoinStudyGroupPage> {
                           ),
                           child: Text(
                             '${widget.languageCode} ${zh ? s.homeChinese : s.homeEnglish}',
-                            style: AppTypography.label,
+                            style: AppTypography.label.copyWith(
+                              color: zh
+                                  ? AppColors.infoForeground
+                                  : AppColors.onPrimarySoft,
+                            ),
                           ),
                         ),
                       ),
@@ -203,6 +207,7 @@ class _JoinStudyGroupPageState extends State<JoinStudyGroupPage> {
                                   onPressed: search,
                                   style: FilledButton.styleFrom(
                                     backgroundColor: AppColors.progressFill,
+                                    foregroundColor: AppColors.onPrimary,
                                   ),
                                   child: Text(s.joinStudyGroupFind),
                                 ),
@@ -249,13 +254,7 @@ class _JoinStudyGroupPageState extends State<JoinStudyGroupPage> {
                                       child: Text(
                                         s.joinStudyGroupFound,
                                         style: AppTypography.label.copyWith(
-                                          color:
-                                              Theme.of(context).brightness ==
-                                                  Brightness.dark
-                                              ? Theme.of(context)
-                                                    .colorScheme
-                                                    .secondary
-                                              : AppColors.successForeground,
+                                          color: AppColors.successForeground,
                                         ),
                                       ),
                                     ),
@@ -276,7 +275,11 @@ class _JoinStudyGroupPageState extends State<JoinStudyGroupPage> {
                                       ),
                                       child: Text(
                                         widget.languageCode,
-                                        style: AppTypography.label,
+                                        style: AppTypography.label.copyWith(
+                                          color: zh
+                                              ? AppColors.infoForeground
+                                              : AppColors.onPrimarySoft,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -296,9 +299,7 @@ class _JoinStudyGroupPageState extends State<JoinStudyGroupPage> {
                                     ),
                                     child: Icon(
                                       Icons.menu_book_outlined,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface,
+                                      color: AppColors.infoForeground,
                                     ),
                                   ),
                                   const SizedBox(width: AppSpacing.xs),

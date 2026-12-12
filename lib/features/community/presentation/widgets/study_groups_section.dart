@@ -135,7 +135,14 @@ class _StudyGroupsSectionState extends State<StudyGroupsSection> {
                         backgroundColor: widget.languageCode == 'ZH'
                             ? AppColors.infoBackground
                             : AppColors.primarySoft,
-                        child: Text(item.avatar),
+                        child: Text(
+                          item.avatar,
+                          style: AppTypography.label.copyWith(
+                            color: widget.languageCode == 'ZH'
+                                ? AppColors.infoForeground
+                                : AppColors.onPrimarySoft,
+                          ),
+                        ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       Expanded(
@@ -151,7 +158,12 @@ class _StudyGroupsSectionState extends State<StudyGroupsSection> {
                   );
                   final button = action == s.studyGroupsJoined
                       ? Chip(
-                          label: Text(action),
+                          label: Text(
+                            action,
+                            style: AppTypography.label.copyWith(
+                              color: AppColors.successForeground,
+                            ),
+                          ),
                           backgroundColor: AppColors.successBackground,
                         )
                       : FilledButton(

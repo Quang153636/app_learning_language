@@ -21,6 +21,10 @@
 - Add responsive widget coverage for relevant viewports, text scales, UI states and keyboard conditions. Apply the Strict TDD Policy to reproducible responsive defects and testable layout behavior.
 - Report the screens, states, logical viewports and text scales checked, plus visual/runtime/platform evidence and any limits.
 
+## Android runtime verification
+- When a task requires Android runtime, prefer `127.0.0.1:7555`: run `adb connect 127.0.0.1:7555`, then `flutter run -d 127.0.0.1:7555 --dart-define=LINGOLENS_ENABLE_UI_PREVIEW=true` for an authorized UI preview. Specify `adb -s 127.0.0.1:7555` for every ADB device command so another attached device is never selected implicitly.
+- If that device is unavailable, report the blocker. Use another Android device only when the user authorizes it. Record the actual device, build mode, route/state and viewport with runtime evidence; a source route guard or widget test does not prove release artifact exclusion.
+
 ## Route skills by task
 Read actual local `.agents/skills/<name>/SKILL.md` and required references before applying any skill. Inspect its prerequisites and follow its workflow. Names below reflect the supplied installed folder listing, not verified versions. Use only relevant skills; do not load everything. Do not edit third-party skills or overwrite the master with generated suggestions. If a required skill is unavailable, report it and use an available equivalent or resolve the blocker before affected work.
 

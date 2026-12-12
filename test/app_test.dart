@@ -13,9 +13,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
-  testWidgets('app starts on the welcome screen', (tester) async {
+  testWidgets('app starts at the route selected by its test configuration', (
+    tester,
+  ) async {
+    const previewEnabled = bool.fromEnvironment(
+      'LINGOLENS_ENABLE_UI_PREVIEW',
+      defaultValue: false,
+    );
     await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
     await tester.pumpAndSettle();
+
+    if (previewEnabled) {
+      expect(find.text('Bạn muốn học ngôn ngữ nào?'), findsOneWidget);
+    } else {
+      expect(
+        find.text('Học ngoại ngữ từ\nthế giới xung quanh'),
+        findsOneWidget,
+      );
+    }
+  });
+
+  testWidgets('welcome route shows the welcome screen', (tester) async {
+    await pumpWelcomeRoute(tester);
 
     expect(find.text('Học ngoại ngữ từ\nthế giới xung quanh'), findsOneWidget);
   });
@@ -23,8 +42,7 @@ void main() {
   testWidgets('starting from welcome opens the register screen', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
 
     final startButton = find.text('Bắt đầu học');
     await tester.ensureVisible(startButton);
@@ -36,8 +54,7 @@ void main() {
   });
 
   testWidgets('welcome login action opens the login screen', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
 
     final loginAction = find.text('Đã có tài khoản? Đăng nhập');
     await tester.ensureVisible(loginAction);
@@ -53,8 +70,7 @@ void main() {
   ) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     final loginAction = find.text('Đã có tài khoản? Đăng nhập');
     await tester.ensureVisible(loginAction);
     await tester.tap(loginAction);
@@ -80,8 +96,7 @@ void main() {
   ) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     final loginAction = find.text('Đã có tài khoản? Đăng nhập');
     await tester.ensureVisible(loginAction);
     await tester.tap(loginAction);
@@ -98,8 +113,7 @@ void main() {
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(360, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-      await tester.pumpAndSettle();
+      await pumpWelcomeRoute(tester);
       final loginAction = find.text('Đã có tài khoản? Đăng nhập');
       await tester.ensureVisible(loginAction);
       await tester.tap(loginAction);
@@ -132,8 +146,7 @@ void main() {
   ) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     final loginAction = find.text('Đã có tài khoản? Đăng nhập');
     await tester.ensureVisible(loginAction);
     await tester.tap(loginAction);
@@ -155,8 +168,7 @@ void main() {
   testWidgets('login next keyboard action focuses password', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     final loginAction = find.text('Đã có tài khoản? Đăng nhập');
     await tester.ensureVisible(loginAction);
     await tester.tap(loginAction);
@@ -184,8 +196,7 @@ void main() {
   ) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     final loginAction = find.text('Đã có tài khoản? Đăng nhập');
     await tester.ensureVisible(loginAction);
     await tester.tap(loginAction);
@@ -213,8 +224,7 @@ void main() {
   ) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     GoRouter.of(tester.element(find.byType(Scaffold))).go('/login');
     await tester.pumpAndSettle();
 
@@ -229,8 +239,7 @@ void main() {
   });
 
   testWidgets('direct login back action falls back to welcome', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     GoRouter.of(tester.element(find.byType(Scaffold))).go('/login');
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Quay lại'));
@@ -267,8 +276,7 @@ void main() {
   testWidgets('register presents the designed fields with hidden passwords', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     final startButton = find.text('Bắt đầu học');
     await tester.ensureVisible(startButton);
     await tester.tap(startButton);
@@ -294,8 +302,7 @@ void main() {
   });
 
   testWidgets('register back action returns to welcome', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     final startButton = find.text('Bắt đầu học');
     await tester.ensureVisible(startButton);
     await tester.tap(startButton);
@@ -312,8 +319,7 @@ void main() {
   testWidgets('register back action returns to welcome when opened directly', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     GoRouter.of(tester.element(find.byType(Scaffold))).go('/register');
     await tester.pumpAndSettle();
 
@@ -326,8 +332,7 @@ void main() {
   testWidgets('empty register submission reports required fields and consent', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     final startButton = find.text('Bắt đầu học');
     await tester.ensureVisible(startButton);
     await tester.tap(startButton);
@@ -348,8 +353,7 @@ void main() {
   testWidgets('invalid email and confirmation mismatch are field errors', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     final startButton = find.text('Bắt đầu học');
     await tester.ensureVisible(startButton);
     await tester.tap(startButton);
@@ -380,8 +384,7 @@ void main() {
   testWidgets('password visibility can change without losing entered text', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     final startButton = find.text('Bắt đầu học');
     await tester.ensureVisible(startButton);
     await tester.tap(startButton);
@@ -404,8 +407,7 @@ void main() {
   testWidgets('next keyboard action moves focus to the email field', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     final startButton = find.text('Bắt đầu học');
     await tester.ensureVisible(startButton);
     await tester.tap(startButton);
@@ -432,8 +434,7 @@ void main() {
   testWidgets('valid submission only reports pending authentication', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     final startButton = find.text('Bắt đầu học');
     await tester.ensureVisible(startButton);
     await tester.tap(startButton);
@@ -470,8 +471,7 @@ void main() {
   testWidgets('Google registration reports its missing integration', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     final startButton = find.text('Bắt đầu học');
     await tester.ensureVisible(startButton);
     await tester.tap(startButton);
@@ -490,8 +490,7 @@ void main() {
   testWidgets('policy text explains that destinations are not linked', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
     final startButton = find.text('Bắt đầu học');
     await tester.ensureVisible(startButton);
     await tester.tap(startButton);
@@ -515,8 +514,7 @@ void main() {
   testWidgets(
     'register login action opens login and back returns to register',
     (tester) async {
-      await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-      await tester.pumpAndSettle();
+      await pumpWelcomeRoute(tester);
       final startButton = find.text('Bắt đầu học');
       await tester.ensureVisible(startButton);
       await tester.tap(startButton);
@@ -583,8 +581,7 @@ void main() {
   testWidgets('welcome shows its brand, language choices and entry actions', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
 
     expect(find.text('LingoLens AI'), findsOneWidget);
     expect(find.text('4 ngôn ngữ'), findsOneWidget);
@@ -603,8 +600,7 @@ void main() {
   testWidgets('login from welcome returns to welcome with back action', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
 
     final loginButton = find.text('Đã có tài khoản? Đăng nhập');
     await tester.ensureVisible(loginButton);
@@ -618,8 +614,7 @@ void main() {
   });
 
   testWidgets('app uses the Vietnamese UI locale', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
-    await tester.pumpAndSettle();
+    await pumpWelcomeRoute(tester);
 
     expect(find.text('Học ngoại ngữ từ\nthế giới xung quanh'), findsOneWidget);
     expect(
@@ -717,4 +712,11 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+}
+
+Future<void> pumpWelcomeRoute(WidgetTester tester) async {
+  await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+  await tester.pumpAndSettle();
+  GoRouter.of(tester.element(find.byType(Scaffold))).go('/');
+  await tester.pumpAndSettle();
 }

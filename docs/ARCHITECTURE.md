@@ -1,6 +1,6 @@
 # LINGOLENS — Architecture
 
-**Required architecture:** Feature-First + Clean Architecture (Data – Domain – Presentation) + Riverpod for state management and dependency injection. The architecture is confirmed by the project owner; exact filenames below are proposed and must be reconciled with the actual repository. Create folders only when needed.
+**Required architecture:** Feature-First + Clean Architecture (Data – Domain – Presentation) + Riverpod for state management and dependency injection. The architecture is confirmed by the project owner. The tree below remains a target layout, not a claim that every folder exists; current verified paths and routes are in `docs/PROJECT_MAP.md`. Create folders only when needed.
 
 ```text
 lib/
@@ -8,6 +8,7 @@ lib/
   app/
     app.dart
     router/
+    theme/                    # applied in-memory ThemeMode exists
     di/                       # app-wide composition and overrides
     flows/                    # cross-feature orchestration
   core/
@@ -43,8 +44,9 @@ lib/
     camera/                   # capture, object detection and selection
     vocabulary/               # generated vocabulary, saved words and sets
     flashcard/                # study session and assessment
-    community/                # future scope; designs not supplied
-    profile/                  # future scope; designs not supplied
+    community/                # EN/ZH presentation previews exist
+    profile/                  # EN/ZH presentation previews exist
+    notifications/            # EN/ZH presentation preview and bell exist
 test/
   core/design_system/
   features/                   # mirror relevant lib feature paths
@@ -52,6 +54,8 @@ integration_test/
 ```
 
 Each feature uses the same layer convention where applicable. Presentation-only features need not contain empty data/domain layers. Do not create speculative repositories or use cases just to satisfy the folder tree.
+
+**Current Phase A implementation:** Stage 1–11.1 provides Presentation UI and debug previews, not production learning operations. `lib/core/design_system/components/app_bottom_navigation.dart` is shared by Home, Community, Vocabulary Library and Profile and accepts selected tab plus callbacks without feature/router dependencies. `lib/app/theme/app_theme_mode.dart` owns the applied in-memory `ThemeMode`; the Profile theme page owns only its draft. Notifications read IDs live in a feature Presentation preview Riverpod notifier keyed by language; Community preview reactions use a separate feature notifier keyed by language/post. Other screen-only search, form, selection and rating state remains local. These are preview state seams, not Data/Domain contracts or persistence. QG3.1–QG3.3 remediated tests, contrast and bottom navigation; QG4 is still required to close Phase A.
 
 ## 1 Layer boundaries (MUST)
 
@@ -94,10 +98,10 @@ Each feature uses the same layer convention where applicable. Presentation-only 
 ### App composition and routing
 
 - `lib/main.dart` starts `ProviderScope(child: LingoLensApp())`; `lib/app/app.dart` composes `MaterialApp.router`, Vietnamese locale, Light/Dark themes and the application-level in-memory `appThemeModeProvider`.
-- `lib/app/router/app_router.dart` exposes the app router as an overridable `Provider<GoRouter>`. The provider disposes its router; the initial route is `/` and resolves to the Welcome screen. Add authentication redirects only when real auth state and its public contract exist.
+- `lib/app/router/app_router.dart` exposes the app router as an overridable `Provider<GoRouter>`. The provider disposes its router; normal initial route `/` resolves to Welcome, while debug plus explicit preview opt-in starts at `/__preview/choose-language`. Add authentication redirects only when real auth state and its public contract exist.
 - Stage 2.2 adds `/register`. App routing coordinates Welcome push and Register back navigation through callbacks; the auth Presentation page owns only its form-local state and validation. No auth provider, Data/Domain modules, API, storage or guard exists before an approved Authentication contract.
 - `go_router` is the Stage 1 router because it uses Flutter's Router API and supports declarative routes and future auth redirects. Current locked package version: 18.2.0.
-- Riverpod is used for the app router dependency and composition; no placeholder product providers or business state are created. Current locked `flutter_riverpod` version: 3.5.0.
+- Riverpod owns app router and applied in-memory ThemeMode, plus feature-local shared preview state where actual cross-screen UI responsibility exists (Community reactions and Notifications read status). These providers do not establish production business state. Current locked `flutter_riverpod` version: 3.5.0.
 
 ## 3 Design system ownership
 
@@ -109,7 +113,7 @@ Each feature uses the same layer convention where applicable. Presentation-only 
 - Static user-facing text, including buttons, labels, navigation and errors, belongs in ARB resources; use generated parameter/plural APIs where needed. Keep vocabulary, learning content and dynamic API/domain values out of ARB. Domain code should expose behavior/results rather than localized presentation text; map those results to Vietnamese messages at the presentation boundary.
 - UI locale is app-level state/configuration and does not follow the active learning language. Keep layout and text rendering able to display Vietnamese, Simplified Chinese, Japanese and Korean content with variable lengths.
 - Avoid unnecessary abstractions; extract reusable patterns only when justified. Raw color values belong in token definitions except documented technical exceptions.
-- Stage 1 keeps shared controls in Flutter `ThemeData` component themes; it does not add wrapper widgets where theme configuration is sufficient. Tokens are in `lib/core/design_system/tokens/`, and `AppTheme` maps them to a light Material 3 `ThemeData`.
+- Stage 1 styled standard controls through Flutter `ThemeData`; QG3.3 added the justified feature-independent `AppBottomNavigation` under `components/` for four call sites. `AppTheme` maps approved tokens to Light and derives Dark as recorded at Stage 10.2. Avoid wrappers where theme configuration is sufficient.
 - With the installed Flutter 3.50 SDK, Material widgets are imported from the standalone `package:material_ui/material_ui.dart` package (locked version 1.13.0). Flutter `flutter_localizations`, `gen-l10n`, and the Vietnamese ARB catalog remain the source for app strings; `material_ui` supplies Material and Widgets localization delegates.
 - No Figma font files or exact font identity were supplied. Stage 1 uses the platform/system font fallback; exact cross-script glyph coverage and final typography remain device verification items.
 
@@ -119,34 +123,23 @@ Task-attached images define screen presentation, not architecture or business lo
 
 ## 4 Screen ownership
 
-| Figma screens | Feature | Example page |
+| Figma screens | Feature | Current page |
 |---|---|---|
 | 01 Welcome | onboarding | welcome_page.dart |
 | 02 Register | auth | register_page.dart |
+| 03 Login | auth | login_page.dart |
 | 05 Choose language | learning_environment | choose_language_page.dart |
 | 06 EN / 08 ZH Home | home | home_page.dart (shared layout) |
 | 07 Switch language | learning_environment | switch_environment_page.dart |
-| 10 AI detection | camera | object_detection_page.dart |
+| 10 AI detection preview | camera | ai_camera_page.dart |
 | 11 Vocabulary result | vocabulary | vocabulary_result_page.dart |
 | 16 Flashcard | flashcard | flashcard_page.dart |
+| 14 Vocabulary Library | vocabulary | vocabulary_library_page.dart |
+| 19–22d Community | community | community_page.dart and related presentation pages |
+| 26–27 Profile / Theme Settings | profile | profile_page.dart, theme_settings_page.dart |
+| 06b Notifications | notifications | notifications_page.dart |
 
-Illustrative token snippet (not a complete runnable theme):
-
-```dart
-import 'package:material_ui/material_ui.dart';
-
-abstract final class AppColors {
-  static const primary = Color(0xFF5045E6);
-  static const canvas = Color(0xFFF9FBFC);
-  static const surface = Color(0xFFFFFFFF);
-  static const textPrimary = Color(0xFF101828);
-  static const zhAccent = Color(0xFF0E766E);
-}
-
-abstract final class AppSpacing {
-  static const double xs = 4, sm = 8, md = 12, lg = 16, xl = 24;
-}
-```
+For exact current token values, read `lib/core/design_system/tokens/` and the approved `design-system/lingolens/MASTER.md`; this architecture document does not duplicate those values.
 
 
 ## UI-first previews and the integration seam
@@ -156,7 +149,7 @@ UI-first changes delivery order; it does not change the confirmed product requir
 - Keep fixture models and sample states in the owning feature's Presentation preview area or test fixtures. They describe display scenarios only; they are not Domain entities, persistence models or Backend contracts.
 - Use local Presentation state for screen-only interactions. Add Riverpod state when it is shared across screens or needs a real lifecycle; do not create empty Data/Domain layers, mock repositories or fake data sources to make a prototype appear integrated.
 - Preview fixtures may render loading, error, empty, populated and designed success states. Label or isolate fixture-only entry points so preview output cannot be mistaken for production data or a completed operation.
-- Development preview seam: `lib/app/router/app_router.dart` registers `/__preview/choose-language`, `/__preview/home/en`, `/__preview/home/zh`, `/__preview/switch-language/en` and `/__preview/switch-language/zh` only when both `kDebugMode` and the explicit `LINGOLENS_ENABLE_UI_PREVIEW=true` compile-time define are active. With that opt-in, the router starts at Choose Language; otherwise normal startup remains `/` (Welcome). Preview routes are absent in profile/release builds even if the define is set. Choose Language passes the selected EN/ZH and goal to a presentation-only Home fixture. Home opens the shared switch screen; query parameters carry independent EN/ZH preview goals across confirm and cancel transitions. No fixture state is persisted. These routes do not create an authenticated state, bypass a production guard or establish Guest Mode. Add future preview destinations only with their screen tasks.
+- Development preview seam: `lib/app/router/app_router.dart` registers the current `/__preview/` routes only when both `kDebugMode` and explicit `LINGOLENS_ENABLE_UI_PREVIEW=true` are active. The full verified route list is in `docs/PROJECT_MAP.md`; it includes Choose Language and EN/ZH Home, Camera, Switch Environment, Vocabulary Result, Flashcard, Library, Community flows, Profile/Theme Settings and Notifications. Opt-in debug startup opens Choose Language; otherwise startup is `/` Welcome. App callbacks preserve active learning language and independent EN/ZH preview goals through supported navigation and Back. No fixture is persisted, no authenticated state or Guest Mode is created, and no production auth guard is bypassed. Source registration guards are verified; profile/release route runtime and fixture exclusion from release artifacts have not been verified by this documentation task. Add future preview destinations only with their screen tasks.
 - At integration, keep the screen interface stable where practical and replace its fixture input with approved feature state. App/feature Riverpod composition injects the approved Domain use case or public interface; Data adapters implement the external contract. Widgets must not depend on raw HTTP, database or provider clients.
 - Production success, account/session state and AI results must come from confirmed behavior. Preview state transitions remain separate from those production outcomes.
 
