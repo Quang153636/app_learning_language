@@ -272,23 +272,37 @@
   "switchEnvironmentSummary": "{words} từ · {xp} XP · Chuỗi {streak} ngày",
   "@switchEnvironmentSummary": {
     "placeholders": {
-      "words": { "type": "int" },
-      "xp": { "type": "String" },
-      "streak": { "type": "int" }
+      "words": {
+        "type": "int"
+      },
+      "xp": {
+        "type": "String"
+      },
+      "streak": {
+        "type": "int"
+      }
     }
   },
   "switchEnvironmentActiveSemantics": "Môi trường đang hoạt động: {languageName}. {summary}",
   "@switchEnvironmentActiveSemantics": {
     "placeholders": {
-      "languageName": { "type": "String" },
-      "summary": { "type": "String" }
+      "languageName": {
+        "type": "String"
+      },
+      "summary": {
+        "type": "String"
+      }
     }
   },
   "switchEnvironmentOtherSemantics": "Chọn môi trường {languageName}. {summary}",
   "@switchEnvironmentOtherSemantics": {
     "placeholders": {
-      "languageName": { "type": "String" },
-      "summary": { "type": "String" }
+      "languageName": {
+        "type": "String"
+      },
+      "summary": {
+        "type": "String"
+      }
     }
   },
   "switchEnvironmentSelectAction": "Chuyển",
@@ -296,53 +310,89 @@
   "switchEnvironmentNotStarted": "Chưa bắt đầu · Thêm ngôn ngữ",
   "switchEnvironmentAddSemantics": "Thêm môi trường {languageName}",
   "@switchEnvironmentAddSemantics": {
-    "placeholders": { "languageName": { "type": "String" } }
+    "placeholders": {
+      "languageName": {
+        "type": "String"
+      }
+    }
   },
   "switchEnvironmentAddPending": "Chưa thể thêm môi trường {languageCode} trong bản xem trước.",
   "@switchEnvironmentAddPending": {
-    "placeholders": { "languageCode": { "type": "String" } }
+    "placeholders": {
+      "languageCode": {
+        "type": "String"
+      }
+    }
   },
   "switchEnvironmentConfirm": "Chuyển sang {languageName}",
   "@switchEnvironmentConfirm": {
-    "placeholders": { "languageName": { "type": "String" } }
-  },
-  "cameraRouteSemantics": "Camera AI, m\u00f4i tr\u01b0\u1eddng {language}",
-  "@cameraRouteSemantics": {
-    "placeholders": { "language": { "type": "String" } }
-  },
-  "cameraClose": "\u0110\u00f3ng camera",
-  "cameraFlashOff": "\u0110\u00e8n flash \u0111ang t\u1eaft",
-  "cameraFlashOn": "\u0110\u00e8n flash \u0111ang b\u1eadt",
-  "cameraPreviewImage": "\u1ea2nh minh h\u1ecda k\u1ebft qu\u1ea3 nh\u1eadn di\u1ec7n v\u1eadt th\u1ec3",
-  "cameraObjectSemantics": "{label}, \u0111\u1ed9 tin c\u1eady {confidence} ph\u1ea7n tr\u0103m",
-  "@cameraObjectSemantics": {
     "placeholders": {
-      "label": { "type": "String" },
-      "confidence": { "type": "int" }
+      "languageName": {
+        "type": "String"
+      }
     }
   },
-  "cameraDetectedCount": "\u0110\u00e3 nh\u1eadn di\u1ec7n {count} \u0111\u1ed3 v\u1eadt",
+  "cameraRouteSemantics": "Camera AI, môi trường {language}",
+  "@cameraRouteSemantics": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraClose": "Đóng camera",
+  "cameraFlashOff": "Đèn flash đang tắt",
+  "cameraFlashOn": "Đèn flash đang bật",
+  "cameraPreviewImage": "Ảnh minh họa kết quả nhận diện vật thể",
+  "cameraObjectSemantics": "{label}, độ tin cậy {confidence} phần trăm",
+  "@cameraObjectSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "confidence": {
+        "type": "int"
+      }
+    }
+  },
+  "cameraDetectedCount": "Đã nhận diện {count} đồ vật",
   "@cameraDetectedCount": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
-  "cameraSelectedCount": "\u0110\u00e3 ch\u1ecdn: {count}",
+  "cameraSelectedCount": "Đã chọn: {count}",
   "@cameraSelectedCount": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
-  "cameraDetectionInstructions": "Ch\u1ea1m v\u00e0o khung tr\u00ean \u1ea3nh ho\u1eb7c t\u00ean b\u00ean d\u01b0\u1edbi \u0111\u1ec3 ch\u1ecdn t\u1eeb mu\u1ed1n h\u1ecdc. N\u1ebfu AI nh\u1eadn di\u1ec7n ch\u01b0a \u0111\u00fang, b\u1ea1n c\u00f3 th\u1ec3 s\u1eeda \u1edf b\u01b0\u1edbc ti\u1ebfp theo.",
-  "cameraRetake": "Ch\u1ee5p l\u1ea1i",
-  "cameraCreateVocabulary": "T\u1ea1o t\u1eeb v\u1ef1ng",
-  "vocabularyInvalidPreview": "D\u1eef li\u1ec7u xem tr\u01b0\u1edbc kh\u00f4ng h\u1ee3p l\u1ec7.",
+  "cameraDetectionInstructions": "Chạm vào khung trên ảnh hoặc tên bên dưới để chọn từ muốn học. Nếu AI nhận diện chưa đúng, bạn có thể sửa ở bước tiếp theo.",
+  "cameraRetake": "Chụp lại",
+  "cameraCreateVocabulary": "Tạo từ vựng",
+  "vocabularyInvalidPreview": "Dữ liệu xem trước không hợp lệ.",
   "vocabularyLanguageTag": "{language} · {code}",
   "@vocabularyLanguageTag": {
     "placeholders": {
-      "language": { "type": "String" },
-      "code": { "type": "String" }
+      "language": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
     }
   },
   "vocabularyConfidence": "Độ tin cậy {confidence}%",
   "@vocabularyConfidence": {
-    "placeholders": { "confidence": { "type": "int" } }
+    "placeholders": {
+      "confidence": {
+        "type": "int"
+      }
+    }
   },
   "vocabularyMeaningHeading": "NGHĨA TIẾNG VIỆT",
   "vocabularyExampleHeading": "VÍ DỤ MẪU",
@@ -357,10 +407,56 @@
   "vocabularyIntegrationPending": "Tính năng này chưa được tích hợp trong bản xem trước.",
   "vocabularyImageSemantics": "Ảnh minh họa cho từ {word}",
   "@vocabularyImageSemantics": {
-    "placeholders": { "word": { "type": "String" } }
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
   },
   "vocabularyRouteSemantics": "Kết quả từ vựng trong môi trường {language}",
   "@vocabularyRouteSemantics": {
-    "placeholders": { "language": { "type": "String" } }
-  }
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "flashcardClose": "Đóng Flashcard",
+  "flashcardRouteSemantics": "Ôn tập Flashcard trong môi trường {language}",
+  "@flashcardRouteSemantics": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "flashcardFront": "Mặt trước",
+  "flashcardBack": "Mặt sau",
+  "flashcardFlip": "Lật thẻ",
+  "flashcardFlipHint": "Chạm thẻ để lật xem nghĩa",
+  "flashcardProgress": "Tiến độ Flashcard",
+  "flashcardPrevious": "Thẻ trước",
+  "flashcardNext": "Thẻ tiếp",
+  "flashcardForgot": "Chưa nhớ",
+  "flashcardRemembered": "Đã nhớ",
+  "flashcardAudioPending": "Âm thanh phát âm chưa được tích hợp trong bản xem trước.",
+  "communityEnglish": "Cộng đồng Tiếng Anh",
+  "communityChinese": "Cộng đồng Tiếng Trung",
+  "communityPosts": "Bài viết",
+  "communityGroups": "Nhóm học",
+  "communityLeagues": "Giải đấu",
+  "communityNewest": "Mới nhất",
+  "communityPopular": "Nổi bật",
+  "communityImages": "Có hình ảnh",
+  "communityCompose": "Chia sẻ mẹo học hoặc ảnh của bạn",
+  "communityCreate": "Đăng bài",
+  "communityPending": "Tính năng này đang chờ triển khai. Đây là giao diện xem trước.",
+  "communityLanguage": "Chọn môi trường cộng đồng",
+  "communityLike": "Thích bài viết",
+  "communityBookmark": "Đánh dấu bài viết",
+  "communityShare": "Chia sẻ",
+  "communityMore": "Tùy chọn bài viết",
+  "communityImage": "Ảnh minh họa góc học tập",
+  "communityEnglishOnly": "Chỉ hiển thị bài viết Tiếng Anh",
+  "communityChineseOnly": "Chỉ hiển thị bài viết Tiếng Trung"
 }

@@ -10,11 +10,15 @@ class HomePage extends StatelessWidget {
     required this.data,
     required this.onSwitchEnvironment,
     required this.onCameraOpen,
+    required this.onReviewTap,
+    required this.onCommunityOpen,
   });
 
   final HomePreviewData data;
   final VoidCallback onSwitchEnvironment;
   final VoidCallback onCameraOpen;
+  final VoidCallback onReviewTap;
+  final VoidCallback onCommunityOpen;
 
   bool get _isChinese => data.variant == HomeLanguageVariant.chinese;
 
@@ -64,8 +68,7 @@ class HomePage extends StatelessWidget {
                       data: data,
                       strings: strings,
                       isChinese: _isChinese,
-                      onTap: () =>
-                          _showPending(context, strings.homeReviewPending),
+                      onTap: onReviewTap,
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     CommunityCards(
@@ -73,8 +76,7 @@ class HomePage extends StatelessWidget {
                       strings: strings,
                       onLeagueTap: () =>
                           _showPending(context, strings.homeLeaguePending),
-                      onCommunityTap: () =>
-                          _showPending(context, strings.homeCommunityPending),
+                      onCommunityTap: onCommunityOpen,
                     ),
                   ],
                 ),
@@ -85,8 +87,7 @@ class HomePage extends StatelessWidget {
               onCameraTap: onCameraOpen,
               onLearningTap: () =>
                   _showPending(context, strings.homeLearningPending),
-              onCommunityTap: () =>
-                  _showPending(context, strings.homeCommunityPending),
+              onCommunityTap: onCommunityOpen,
               onProfileTap: () =>
                   _showPending(context, strings.homeProfilePending),
             ),

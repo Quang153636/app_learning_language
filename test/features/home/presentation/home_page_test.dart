@@ -138,7 +138,7 @@ void main() {
     expect(find.text('Học từ vựng qua hình ảnh'), findsNothing);
   });
 
-  testWidgets('review action reports pending state and keeps Home open', (
+  testWidgets('review action opens Flashcard and returns to Home', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
@@ -152,10 +152,11 @@ void main() {
     await tester.tap(find.text('Ôn ngay'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Màn hình ôn tập chưa có trong bản xem trước.'),
-      findsOneWidget,
-    );
+    expect(find.text('Cup'), findsOneWidget);
+    expect(find.text('Tiếng Anh · EN'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Đóng Flashcard'));
+    await tester.pumpAndSettle();
     expect(find.text('Học từ vựng qua hình ảnh'), findsOneWidget);
   });
 

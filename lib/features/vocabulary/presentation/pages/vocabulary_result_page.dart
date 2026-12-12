@@ -11,10 +11,12 @@ class VocabularyResultPage extends StatelessWidget {
     super.key,
     required this.preview,
     required this.onBack,
+    required this.onFlashcard,
   });
 
   final VocabularyPreviewData? preview;
   final VoidCallback onBack;
+  final VoidCallback onFlashcard;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +72,7 @@ class VocabularyResultPage extends StatelessWidget {
                 _VocabularyFooter(
                   strings: strings,
                   onPendingAction: () => _showPending(context, strings),
+                  onFlashcard: onFlashcard,
                 ),
             ],
           ),
@@ -441,10 +444,12 @@ class _VocabularyFooter extends StatelessWidget {
   const _VocabularyFooter({
     required this.strings,
     required this.onPendingAction,
+    required this.onFlashcard,
   });
 
   final AppLocalizations strings;
   final VoidCallback onPendingAction;
+  final VoidCallback onFlashcard;
 
   @override
   Widget build(BuildContext context) {
@@ -459,7 +464,7 @@ class _VocabularyFooter extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ElevatedButton.icon(
-            onPressed: onPendingAction,
+            onPressed: onFlashcard,
             icon: const Icon(Icons.style_outlined),
             label: Text(strings.vocabularyFlashcard),
           ),

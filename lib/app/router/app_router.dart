@@ -1,3 +1,4 @@
+import 'package:app_learning_language/features/community/presentation/pages/community_page.dart';
 import 'package:app_learning_language/features/learning_environment/presentation/pages/choose_language_page.dart';
 import 'package:app_learning_language/features/onboarding/presentation/pages/welcome_page.dart';
 import 'package:app_learning_language/features/auth/presentation/pages/login_page.dart';
@@ -5,6 +6,7 @@ import 'package:app_learning_language/features/auth/presentation/pages/register_
 import 'package:app_learning_language/features/camera/presentation/pages/ai_camera_page.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/pages/vocabulary_result_page.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/preview/vocabulary_preview_fixtures.dart';
+import 'package:app_learning_language/features/flashcard/presentation/pages/flashcard_page.dart';
 import 'package:app_learning_language/features/home/presentation/pages/home_page.dart';
 import 'package:app_learning_language/features/home/presentation/preview/home_preview_fixtures.dart';
 import 'package:app_learning_language/features/learning_environment/presentation/pages/switch_environment_page.dart';
@@ -105,11 +107,70 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             final objectId = state.pathParameters['objectId'] ?? '';
             return VocabularyResultPage(
               preview: VocabularyPreviewFixtures.find(languageCode, objectId),
+              onFlashcard: () => context.push(
+                '/__preview/flashcard/${languageCode.toLowerCase()}/$objectId',
+              ),
               onBack: () {
                 if (context.canPop()) {
                   context.pop();
                 } else {
                   context.go('/');
+                }
+              },
+            );
+          },
+        ),
+      if (previewEnabled)
+        for (final language in ['en', 'zh'])
+          GoRoute(
+            path: '/__preview/community/$language',
+            builder: (context, state) => CommunityPage(
+              languageCode: language.toUpperCase(),
+              onCamera: (selectedLanguage) {
+                final goals = _PreviewGoals.fromQuery(
+                  state.uri.queryParameters,
+                  language.toUpperCase(),
+                );
+                context.push(
+                  '/__preview/camera/${selectedLanguage.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+                );
+              },
+              onHome: (selectedLanguage) {
+                if (selectedLanguage.toLowerCase() == language &&
+                    context.canPop()) {
+                  context.pop();
+                } else {
+                  final goals = _PreviewGoals.fromQuery(
+                    state.uri.queryParameters,
+                    language.toUpperCase(),
+                  );
+                  context.go(_homePreviewLocation(selectedLanguage, goals));
+                }
+              },
+            ),
+          ),
+      if (previewEnabled)
+        GoRoute(
+          path: '/__preview/flashcard/:language/:objectId',
+          builder: (context, state) {
+            final languageCode =
+                state.pathParameters['language']?.toUpperCase() ?? '';
+            final objectId = state.pathParameters['objectId'] ?? '';
+            return FlashcardPage(
+              languageCode: languageCode == 'EN' || languageCode == 'ZH'
+                  ? languageCode
+                  : null,
+              cards: VocabularyPreviewFixtures.forLanguage(languageCode),
+              initialObjectId: objectId,
+              onClose: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(
+                    languageCode == 'EN' || languageCode == 'ZH'
+                        ? '/__preview/home/${languageCode.toLowerCase()}'
+                        : '/',
+                  );
                 }
               },
             );
@@ -143,10 +204,15 @@ Widget _buildHomePreview(
     activeLanguageCode,
   );
   final isChinese = activeLanguageCode == 'ZH';
+  final homeData = isChinese
+      ? HomePreviewFixtures.chinese(dailyGoalWords: goals.chinese)
+      : HomePreviewFixtures.english(dailyGoalWords: goals.english);
   return HomePage(
-    data: isChinese
-        ? HomePreviewFixtures.chinese(dailyGoalWords: goals.chinese)
-        : HomePreviewFixtures.english(dailyGoalWords: goals.english),
+    data: homeData,
+    onCommunityOpen: () => context.push(
+      '/__preview/community/${activeLanguageCode.toLowerCase()}'
+      '?goalEn=${goals.english}&goalZh=${goals.chinese}',
+    ),
     onCameraOpen: () => context.push(
       '/__preview/camera/${activeLanguageCode.toLowerCase()}'
       '?goalEn=${goals.english}&goalZh=${goals.chinese}',
@@ -154,6 +220,10 @@ Widget _buildHomePreview(
     onSwitchEnvironment: () => context.push(
       '/__preview/switch-language/${activeLanguageCode.toLowerCase()}'
       '?goalEn=${goals.english}&goalZh=${goals.chinese}',
+    ),
+    onReviewTap: () => context.push(
+      '/__preview/flashcard/${activeLanguageCode.toLowerCase()}'
+      '/${homeData.reviewObjectId}',
     ),
   );
 }

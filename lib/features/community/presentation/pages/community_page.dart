@@ -1,0 +1,447 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:app_learning_language/l10n/app_localizations.dart';
+import 'package:app_learning_language/core/design_system/tokens/app_colors.dart';
+import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
+import 'package:app_learning_language/core/design_system/tokens/app_radius.dart';
+import 'package:app_learning_language/core/design_system/tokens/app_typography.dart';
+import 'package:app_learning_language/features/community/presentation/preview/community_preview_fixtures.dart';
+
+class CommunityPage extends StatefulWidget {
+  const CommunityPage({
+    super.key,
+    required this.languageCode,
+    required this.onHome,
+    required this.onCamera,
+  });
+  final String languageCode;
+  final ValueChanged<String> onHome;
+  final ValueChanged<String> onCamera;
+  @override
+  State<CommunityPage> createState() => _CommunityPageState();
+}
+
+class _CommunityPageState extends State<CommunityPage> {
+  late String languageCode = widget.languageCode;
+  final Map<String, int> filters = {};
+  int get filter => filters[languageCode] ?? 0;
+  set filter(int value) => filters[languageCode] = value;
+  final Map<String, bool> likes = {};
+  final Map<String, bool> bookmarks = {};
+  void pending() {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).communityPending)),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    final zh = languageCode == 'ZH';
+    final posts =
+        (zh
+                ? CommunityPreviewFixtures.chinese
+                : CommunityPreviewFixtures.english)
+            .where((p) => filter != 2 || p.image != null)
+            .toList();
+    if (filter == 1) posts.sort((a, b) => b.likes.compareTo(a.likes));
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Wrap(
+                        spacing: AppSpacing.xs,
+                        runSpacing: AppSpacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          const CircleAvatar(child: Icon(Icons.person_outline)),
+                          SizedBox(
+                            width: 110,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  zh ? s.communityChinese : s.communityEnglish,
+                                  style: AppTypography.cardTitle,
+                                ),
+                                Text(
+                                  zh
+                                      ? s.communityChineseOnly
+                                      : s.communityEnglishOnly,
+                                  style: AppTypography.caption.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          PopupMenuButton<String>(
+                            tooltip: s.communityLanguage,
+                            onSelected: (value) =>
+                                setState(() => languageCode = value),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: 'EN',
+                                child: Text('EN ${s.homeEnglish}'),
+                              ),
+                              PopupMenuItem(
+                                value: 'ZH',
+                                child: Text('ZH ${s.homeChinese}'),
+                              ),
+                            ],
+                            child: Chip(
+                              backgroundColor: zh
+                                  ? AppColors.infoBackground
+                                  : AppColors.primarySoft,
+                              label: Text(
+                                zh
+                                    ? 'ZH ${s.homeChinese}'
+                                    : 'EN ${s.homeEnglish}',
+                                style: AppTypography.caption,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: pending,
+                            tooltip: s.homeNotificationsPending,
+                            icon: const Icon(Icons.notifications_outlined),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Card(
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceAround,
+                          children: [
+                            TextButton(
+                              onPressed: () {},
+                              child: Text(s.communityPosts),
+                            ),
+                            TextButton(
+                              onPressed: pending,
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.textSecondary,
+                              ),
+                              child: Text(s.communityGroups),
+                            ),
+                            TextButton(
+                              onPressed: pending,
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.textSecondary,
+                              ),
+                              child: Text(s.communityLeagues),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          child: Wrap(
+                            spacing: AppSpacing.xs,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              const CircleAvatar(
+                                child: Icon(Icons.person_outline),
+                              ),
+                              Text(
+                                s.communityCompose,
+                                style: AppTypography.caption,
+                              ),
+                              TextButton.icon(
+                                onPressed: pending,
+                                icon: const Icon(Icons.post_add),
+                                label: Text(s.communityCreate),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Wrap(
+                        spacing: AppSpacing.xs,
+                        children: [
+                          for (final entry in [
+                            s.communityNewest,
+                            s.communityPopular,
+                            s.communityImages,
+                          ].indexed)
+                            ChoiceChip(
+                              selectedColor: AppColors.primary,
+                              showCheckmark: false,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.pill,
+                                ),
+                              ),
+                              labelStyle: AppTypography.label.copyWith(
+                                color: filter == entry.$1
+                                    ? AppColors.onPrimary
+                                    : AppColors.textPrimary,
+                              ),
+                              label: Text(entry.$2),
+                              selected: filter == entry.$1,
+                              onSelected: (_) =>
+                                  setState(() => filter = entry.$1),
+                            ),
+                        ],
+                      ),
+                      for (final post in posts)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.sm),
+                          child: Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(
+                                AppSpacing.cardCompact,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    children: [
+                                      CircleAvatar(
+                                        child: Text(
+                                          post.author.substring(0, 1),
+                                        ),
+                                      ),
+                                      const SizedBox(width: AppSpacing.xs),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              post.author,
+                                              style: AppTypography.bodyStrong,
+                                            ),
+                                            Text(
+                                              '$languageCode · ${post.metadata}',
+                                              style: AppTypography.caption,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      IconButton(
+                                        onPressed: pending,
+                                        tooltip: s.communityMore,
+                                        icon: const Icon(Icons.more_horiz),
+                                      ),
+                                    ],
+                                  ),
+                                  TextButton(
+                                    style: TextButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      alignment: Alignment.centerLeft,
+                                      foregroundColor: AppColors.textPrimary,
+                                    ),
+                                    onPressed: pending,
+                                    child: Text(
+                                      post.title,
+                                      style: AppTypography.bodyStrong,
+                                    ),
+                                  ),
+                                  Text(
+                                    post.body,
+                                    style: AppTypography.caption.copyWith(
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                  if (post.image != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                        top: AppSpacing.xs,
+                                      ),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(
+                                          AppRadius.control,
+                                        ),
+                                        child: AspectRatio(
+                                          aspectRatio: 16 / 9,
+                                          child: Image.asset(
+                                            post.image!,
+                                            fit: BoxFit.cover,
+                                            semanticLabel: s.communityImage,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  const Divider(),
+                                  Wrap(
+                                    alignment: WrapAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      TextButton.icon(
+                                        style: TextButton.styleFrom(
+                                          foregroundColor:
+                                              (likes[post.id] ?? post.liked)
+                                              ? AppColors.errorForeground
+                                              : AppColors.textSecondary,
+                                        ),
+                                        onPressed: () => setState(
+                                          () => likes[post.id] =
+                                              !(likes[post.id] ?? post.liked),
+                                        ),
+                                        icon: Icon(
+                                          (likes[post.id] ?? post.liked)
+                                              ? Icons.favorite
+                                              : Icons.favorite_border,
+                                          semanticLabel: s.communityLike,
+                                        ),
+                                        label: Text(
+                                          '${post.likes + ((likes[post.id] ?? post.liked) ? 1 : 0) - (post.liked ? 1 : 0)}',
+                                        ),
+                                      ),
+                                      TextButton.icon(
+                                        onPressed: pending,
+                                        icon: const Icon(
+                                          Icons.chat_bubble_outline,
+                                        ),
+                                        label: Text('${post.comments}'),
+                                      ),
+                                      IconButton(
+                                        onPressed: () => setState(
+                                          () => bookmarks[post.id] =
+                                              !(bookmarks[post.id] ??
+                                                  post.bookmarked),
+                                        ),
+                                        isSelected:
+                                            bookmarks[post.id] ??
+                                            post.bookmarked,
+                                        tooltip: s.communityBookmark,
+                                        selectedIcon: const Icon(
+                                          Icons.bookmark,
+                                        ),
+                                        icon: const Icon(Icons.bookmark_border),
+                                      ),
+                                      IconButton(
+                                        onPressed: pending,
+                                        tooltip: s.communityShare,
+                                        icon: const Icon(Icons.share_outlined),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            _CommunityNavigation(
+              strings: s,
+              onHome: () => widget.onHome(languageCode),
+              onCamera: () => widget.onCamera(languageCode),
+              onPending: pending,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CommunityNavigation extends StatelessWidget {
+  const _CommunityNavigation({
+    required this.strings,
+    required this.onHome,
+    required this.onCamera,
+    required this.onPending,
+  });
+  final AppLocalizations strings;
+  final VoidCallback onHome, onCamera, onPending;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final large = MediaQuery.textScalerOf(context).scale(12) >= 18;
+      final labels = [
+        strings.homeTabHome,
+        strings.homeTabLearning,
+        strings.homeCameraAction,
+        strings.homeTabCommunity,
+        strings.homeTabProfile,
+      ];
+      const icons = [
+        Icons.home_outlined,
+        Icons.menu_book_outlined,
+        Icons.camera_alt_outlined,
+        Icons.forum,
+        Icons.person_outline,
+      ];
+      return ColoredBox(
+        color: AppColors.surface,
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            for (var i = 0; i < labels.length; i++)
+              SizedBox(
+                width: constraints.maxWidth / (large ? 3 : 5),
+                child: Semantics(
+                  selected: i == 3,
+                  child: InkWell(
+                    onTap: i == 0
+                        ? onHome
+                        : i == 2
+                        ? onCamera
+                        : i == 3
+                        ? null
+                        : onPending,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.sm,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (i == 2)
+                            Container(
+                              padding: const EdgeInsets.all(AppSpacing.sm),
+                              decoration: const BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                icons[i],
+                                color: AppColors.onPrimary,
+                                semanticLabel: labels[i],
+                              ),
+                            )
+                          else
+                            Icon(
+                              icons[i],
+                              color: i == 3
+                                  ? AppColors.primary
+                                  : AppColors.textSecondary,
+                            ),
+                          if (i != 2)
+                            Text(
+                              labels[i],
+                              style: AppTypography.caption.copyWith(
+                                color: i == 3
+                                    ? AppColors.primary
+                                    : AppColors.textSecondary,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    },
+  );
+}

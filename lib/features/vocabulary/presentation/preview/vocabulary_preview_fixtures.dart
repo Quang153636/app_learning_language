@@ -31,6 +31,13 @@ class VocabularyPreviewData {
 abstract final class VocabularyPreviewFixtures {
   static const imageAsset = 'assets/images/camera_preview_temporary.png';
 
+  static List<VocabularyPreviewData> forLanguage(String languageCode) =>
+      switch (languageCode.toUpperCase()) {
+        'EN' => const [cupEnglish, laptopEnglish, notebookEnglish],
+        'ZH' => const [cupChinese, laptopChinese, notebookChinese],
+        _ => const [],
+      };
+
   static const cupEnglish = VocabularyPreviewData(
     languageCode: 'EN',
     objectId: 'cup',

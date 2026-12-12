@@ -182,7 +182,19 @@ flutter run -d emulator-5554 --dart-define=LINGOLENS_ENABLE_UI_PREVIEW=true
 
 **Android runtime and visual review:** Debug UI was run on Android 15 / SM A546E, initially 720×1280 physical pixels at density 320 and font scale 1.0 (360×640 logical). Temporary checks used 640×1280 physical (320×640 logical) and 960×1920 physical (480×960 logical), including font scale 2.0; device size, density and font scale were restored to their recorded initial values. Captures are in `build/screenshots/responsive_choose_language_android15.png`, `responsive_home_zh_android15.png`, `responsive_home_zh_320_android15.png`, `responsive_home_zh_320_200_android15.png`, `responsive_home_zh_480_android15.png`, `responsive_switch_zh_320_200_android15.png` and `responsive_switch_480_android15.png`. The captures were reviewed against the implemented layouts. No task-attached Figma image or original Inspect data was supplied, so this is source/runtime review and not a Figma comparison. Android release/profile, iOS, TalkBack/VoiceOver and real camera hardware were not tested.
 
-**Policy and scope:** `AGENTS.md` now includes the shared Responsive Design Policy. No design token, Theme, PRODUCT_SPEC, MASTER, preview fixture, route contract, dependency or production integration changed. Phase A remains current and Stage 7.1 — Flashcard UI has not started.
+**Policy and scope:** `AGENTS.md` now includes the shared Responsive Design Policy. No design token, Theme, PRODUCT_SPEC, MASTER, dependency or production integration changed. Phase A remains current; Stage 7.1 is recorded below.
+
+## Stage 7.1 — Flashcard UI (Figma 16)
+
+**Status:** UI Implemented for the shared EN/ZH preview page. Phase A Quality Gate remains pending; this screen does not complete Phase A or begin production integration.
+
+**Reference mapping:** The supplied raster shows the Figma frame heading outside the app page; the page itself contains a close control, language badge, current/total count and violet progress bar, centered white card with face label/audio/word/pronunciation/POS/flip hint, previous/next controls and red/green assessment actions. No original Figma Inspect values, reverse-face reference, or EN/ZH separate variant was supplied. The implementation reuses existing app tokens and Vocabulary fixtures rather than introducing new palette values.
+
+**Implementation and behavior:** `lib/features/flashcard/presentation/pages/flashcard_page.dart` is a presentation-only stateful screen. The debug-only, opt-in route `/__preview/flashcard/:language/:objectId` is reached from Vocabulary Result with the selected language and object; Back returns to that result. Home's existing “Ôn ngay” action opens its language's preview fixture and Back restores Home. The available preview set has three cards per language (Cup, Laptop, Notebook), so count/progress reflect that set rather than Figma's illustrative 4/10. The front uses the fixture word, pronunciation and part of speech; the reverse shows Vietnamese meaning and the existing example/translation fields. Flip, navigation and ratings are transient screen state. Rating never advances or persists. Previous/next stop at the first/last card. Unsupported language/object input shows an invalid-preview message and does not substitute another card. Audio gives pending-integration feedback; no playback, TTS, persistence, completion state or spaced-repetition algorithm is implemented.
+
+**Responsive and accessibility checks:** Tests cover 320×640, 360×800, 412×915 and 480×960 logical sizes; 125%, 150% and 200% text scales at compact, standard and large widths; long ZH Laptop reverse content at 200%; scrollable card content; progress text; button states; and selected rating semantics. At 200% text, the card's face-label/audio row stacks vertically to prevent a measured 28 px horizontal overflow. Compact layouts stack navigation and rating controls; all essential actions remain available.
+
+**Verification:** The final verification record and TDD evidence are included in the Stage 7.1 completion report. The debug preview was run on the Pixel 7 AVD (Android 17/API 37), at its recorded 1080×2400 physical size, density 420, font scale 1.0. A temporary 320×640 logical / 200% text check was performed and the original emulator configuration was restored. Runtime captures are `build/screenshots/flashcard_front_pixel7_android17.png`, `flashcard_back_pixel7_android17.png`, `flashcard_home_pixel7_android17.png` and `flashcard_200_pixel7_android17.png`. The EN Cup front/back captures were reviewed against Figma16 at a comparable 360×800 logical viewport. At 200%, action controls remain on screen and long card content is scrollable within the card; widget coverage includes 320×640 through 480×960 and 125–200% text. No release/profile, iOS, TalkBack/VoiceOver, or audio hardware check is claimed.
 
 ## Phase A — UI & Interactive Prototype (current)
 
@@ -195,7 +207,7 @@ flutter run -d emulator-5554 --dart-define=LINGOLENS_ENABLE_UI_PREVIEW=true
 3. **Switch Learning Environment — Figma 07:** preview UI is implemented in Stage 4.2; production environment operations remain deferred.
 4. **AI Camera and Detection Result — Figma 10:** shared EN/ZH preview UI is implemented in Stage 5.1; hardware, production detection and vocabulary creation remain deferred.
 5. **Vocabulary Result — Figma 11:** shared EN/ZH preview UI is implemented in Stage 6.1; generation, audio and persistence remain deferred.
-6. **Flashcard — Figma 16:** front/back, navigation and visual assessment states as specified by the reference; do not implement scheduling or persistence rules without approval.
+6. **Flashcard — Figma 16:** shared EN/ZH preview UI is implemented in Stage 7.1; session content beyond approved fixtures, completion, persistence and scheduling remain open or deferred.
 7. **Other MVP UI:** add a destination only when an approved reference and scope exist. A bottom-navigation label or card does not by itself approve a new screen or business feature.
 
 Welcome (01), Register (02) and Login (03) are already UI Implemented and UI Verified on Android; their production Authentication Integration remains pending. Screen 04 and other missing references are not inferred as new screens.
@@ -251,6 +263,17 @@ Phase A — remaining UI & interactive previews
 
 The confirmed rollout remains EN → Simplified Chinese (ZH) → JA → KO, using shared feature modules and per-environment state. Guest Mode remains excluded. UI-first changes the order of work, not these product requirements.
 
-## Next UI recommendation
+## Next Phase A checkpoint
 
-The next design-backed Phase A candidate after Stage 6.1 is **Flashcard (Figma 16)**. It requires its own approved task and supplied reference; no flashcard UI or scheduling has been started.
+Community extension approved 2026-12-12:
+
+- Stage 8.1: Figma19 Community Feed EN/ZH UI implemented in one presentation feature. Home opens opt-in debug routes `/__preview/community/en` and `/__preview/community/zh`; back retains Home goals. Feed language selection, newest/popular/image filters, likes and bookmarks are temporary page state isolated by language/post ID. Post fixtures and the reused temporary desk image are illustrative. Create Post, Post Detail, groups, leagues and sharing report pending feedback.
+- Stage 8.2: Figma20 UI Pending; requires its own approved scope and reference. Not started.
+- Stage 8.3: Figma21 UI Pending; requires its own approved scope and reference. Not started.
+- Phase A Quality Gate: **Pending**, postponed for this Community extension. Production integration remains deferred.
+
+Stage 8.1 verification: 19 preview widget checks passed, including EN/ZH at widths 320, 390 and 480 and text scale 100%/200%; default regression suite 36 passed. Navigation, image filter, reaction, language selector and Camera action checks have observed pre-implementation RED evidence; responsive checks are Test-after. Android 17/API 37 runtime captures are `build/screenshots/stage81_feed_en_final.png` and `build/screenshots/stage81_feed_zh_final.png`; iOS, screen readers and profile/release runtime remain unverified for this stage.
+
+Preview launch: `flutter run -d emulator-5554 --dart-define=LINGOLENS_ENABLE_UI_PREVIEW=true`, choose EN/ZH, continue to Home, then tap Community. No API/authentication/persistence or Figma20/21 screen is included.
+
+Run the Phase A Quality Gate after the remaining approved UI tasks and review their evidence. Stage 7.1 supplies the Flashcard UI; it does not mark Phase A complete or authorize integration work.

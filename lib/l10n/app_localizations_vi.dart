@@ -636,4 +636,101 @@ class AppLocalizationsVi extends AppLocalizations {
   String vocabularyRouteSemantics(String language) {
     return 'Kết quả từ vựng trong môi trường $language';
   }
+
+  @override
+  String get flashcardClose => 'Đóng Flashcard';
+
+  @override
+  String flashcardRouteSemantics(String language) {
+    return 'Ôn tập Flashcard trong môi trường $language';
+  }
+
+  @override
+  String get flashcardFront => 'Mặt trước';
+
+  @override
+  String get flashcardBack => 'Mặt sau';
+
+  @override
+  String get flashcardFlip => 'Lật thẻ';
+
+  @override
+  String get flashcardFlipHint => 'Chạm thẻ để lật xem nghĩa';
+
+  @override
+  String get flashcardProgress => 'Tiến độ Flashcard';
+
+  @override
+  String get flashcardPrevious => 'Thẻ trước';
+
+  @override
+  String get flashcardNext => 'Thẻ tiếp';
+
+  @override
+  String get flashcardForgot => 'Chưa nhớ';
+
+  @override
+  String get flashcardRemembered => 'Đã nhớ';
+
+  @override
+  String get flashcardAudioPending =>
+      'Âm thanh phát âm chưa được tích hợp trong bản xem trước.';
+
+  @override
+  String get communityEnglish => 'Cộng đồng Tiếng Anh';
+
+  @override
+  String get communityChinese => 'Cộng đồng Tiếng Trung';
+
+  @override
+  String get communityPosts => 'Bài viết';
+
+  @override
+  String get communityGroups => 'Nhóm học';
+
+  @override
+  String get communityLeagues => 'Giải đấu';
+
+  @override
+  String get communityNewest => 'Mới nhất';
+
+  @override
+  String get communityPopular => 'Nổi bật';
+
+  @override
+  String get communityImages => 'Có hình ảnh';
+
+  @override
+  String get communityCompose => 'Chia sẻ mẹo học hoặc ảnh của bạn';
+
+  @override
+  String get communityCreate => 'Đăng bài';
+
+  @override
+  String get communityPending =>
+      'Tính năng này đang chờ triển khai. Đây là giao diện xem trước.';
+
+  @override
+  String get communityLanguage => 'Chọn môi trường cộng đồng';
+
+  @override
+  String get communityLike => 'Thích bài viết';
+
+  @override
+  String get communityBookmark => 'Đánh dấu bài viết';
+
+  @override
+  String get communityShare => 'Chia sẻ';
+
+  @override
+  String get communityMore => 'Tùy chọn bài viết';
+
+  @override
+  String get communityImage => 'Ảnh minh họa góc học tập';
+
+  @override
+  String get communityEnglishOnly => 'Chỉ hiển thị bài viết Tiếng Anh';
+
+  @override
+  String get communityChineseOnly => 'Chỉ hiển thị bài viết Tiếng Trung';
 }

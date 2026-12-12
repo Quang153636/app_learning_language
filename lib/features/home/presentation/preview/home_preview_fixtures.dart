@@ -13,6 +13,7 @@ class HomePreviewData {
     required this.dailyGoalWords,
     required this.wordsLearnedTotal,
     required this.wordsToReview,
+    required this.reviewObjectId,
     required this.reviewTerm,
     required this.reviewPronunciation,
     required this.reviewDescription,
@@ -36,6 +37,7 @@ class HomePreviewData {
   final int dailyGoalWords;
   final int wordsLearnedTotal;
   final int wordsToReview;
+  final String reviewObjectId;
   final String? reviewTerm;
   final String? reviewPronunciation;
   final String? reviewDescription;
@@ -61,6 +63,7 @@ abstract final class HomePreviewFixtures {
     dailyGoalWords: dailyGoalWords,
     wordsLearnedTotal: 142,
     wordsToReview: 12,
+    reviewObjectId: 'cup',
     reviewTerm: null,
     reviewPronunciation: null,
     reviewDescription: null,
@@ -85,6 +88,7 @@ abstract final class HomePreviewFixtures {
     dailyGoalWords: dailyGoalWords,
     wordsLearnedTotal: 38,
     wordsToReview: 5,
+    reviewObjectId: 'cup',
     reviewTerm: '杯子',
     reviewPronunciation: 'bēizi',
     reviewDescription: 'Cái cốc · Ôn tập HSK 1',

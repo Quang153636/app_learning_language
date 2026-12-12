@@ -1180,6 +1180,192 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Kết quả từ vựng trong môi trường {language}'**
   String vocabularyRouteSemantics(String language);
+
+  /// No description provided for @flashcardClose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng Flashcard'**
+  String get flashcardClose;
+
+  /// No description provided for @flashcardRouteSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ôn tập Flashcard trong môi trường {language}'**
+  String flashcardRouteSemantics(String language);
+
+  /// No description provided for @flashcardFront.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mặt trước'**
+  String get flashcardFront;
+
+  /// No description provided for @flashcardBack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mặt sau'**
+  String get flashcardBack;
+
+  /// No description provided for @flashcardFlip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lật thẻ'**
+  String get flashcardFlip;
+
+  /// No description provided for @flashcardFlipHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạm thẻ để lật xem nghĩa'**
+  String get flashcardFlipHint;
+
+  /// No description provided for @flashcardProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiến độ Flashcard'**
+  String get flashcardProgress;
+
+  /// No description provided for @flashcardPrevious.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thẻ trước'**
+  String get flashcardPrevious;
+
+  /// No description provided for @flashcardNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thẻ tiếp'**
+  String get flashcardNext;
+
+  /// No description provided for @flashcardForgot.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nhớ'**
+  String get flashcardForgot;
+
+  /// No description provided for @flashcardRemembered.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nhớ'**
+  String get flashcardRemembered;
+
+  /// No description provided for @flashcardAudioPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Âm thanh phát âm chưa được tích hợp trong bản xem trước.'**
+  String get flashcardAudioPending;
+
+  /// No description provided for @communityEnglish.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cộng đồng Tiếng Anh'**
+  String get communityEnglish;
+
+  /// No description provided for @communityChinese.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cộng đồng Tiếng Trung'**
+  String get communityChinese;
+
+  /// No description provided for @communityPosts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài viết'**
+  String get communityPosts;
+
+  /// No description provided for @communityGroups.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhóm học'**
+  String get communityGroups;
+
+  /// No description provided for @communityLeagues.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giải đấu'**
+  String get communityLeagues;
+
+  /// No description provided for @communityNewest.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mới nhất'**
+  String get communityNewest;
+
+  /// No description provided for @communityPopular.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nổi bật'**
+  String get communityPopular;
+
+  /// No description provided for @communityImages.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có hình ảnh'**
+  String get communityImages;
+
+  /// No description provided for @communityCompose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chia sẻ mẹo học hoặc ảnh của bạn'**
+  String get communityCompose;
+
+  /// No description provided for @communityCreate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng bài'**
+  String get communityCreate;
+
+  /// No description provided for @communityPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tính năng này đang chờ triển khai. Đây là giao diện xem trước.'**
+  String get communityPending;
+
+  /// No description provided for @communityLanguage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn môi trường cộng đồng'**
+  String get communityLanguage;
+
+  /// No description provided for @communityLike.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thích bài viết'**
+  String get communityLike;
+
+  /// No description provided for @communityBookmark.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh dấu bài viết'**
+  String get communityBookmark;
+
+  /// No description provided for @communityShare.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chia sẻ'**
+  String get communityShare;
+
+  /// No description provided for @communityMore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tùy chọn bài viết'**
+  String get communityMore;
+
+  /// No description provided for @communityImage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh minh họa góc học tập'**
+  String get communityImage;
+
+  /// No description provided for @communityEnglishOnly.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ hiển thị bài viết Tiếng Anh'**
+  String get communityEnglishOnly;
+
+  /// No description provided for @communityChineseOnly.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ hiển thị bài viết Tiếng Trung'**
+  String get communityChineseOnly;
 }
 
 class _AppLocalizationsDelegate
