@@ -17,6 +17,7 @@ class CommunityPage extends ConsumerStatefulWidget {
     required this.onCamera,
     required this.onCreatePost,
     required this.onCreateStudyGroup,
+    required this.onJoinStudyGroup,
     required this.onPostDetail,
   });
   final String languageCode;
@@ -24,6 +25,7 @@ class CommunityPage extends ConsumerStatefulWidget {
   final ValueChanged<String> onCamera;
   final ValueChanged<String> onCreatePost;
   final ValueChanged<String> onCreateStudyGroup;
+  final ValueChanged<String> onJoinStudyGroup;
   final void Function(String languageCode, String postId) onPostDetail;
   @override
   ConsumerState<CommunityPage> createState() => _CommunityPageState();
@@ -177,6 +179,8 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                           languageCode: languageCode,
                           onCreateGroup: () =>
                               widget.onCreateStudyGroup(languageCode),
+                          onJoinGroup: () =>
+                              widget.onJoinStudyGroup(languageCode),
                           onPending: pending,
                         ),
                       if (tabIndex == 0) ...[

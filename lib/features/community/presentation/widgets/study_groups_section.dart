@@ -10,10 +10,12 @@ class StudyGroupsSection extends StatefulWidget {
     super.key,
     required this.languageCode,
     required this.onCreateGroup,
+    required this.onJoinGroup,
     required this.onPending,
   });
   final String languageCode;
   final VoidCallback onCreateGroup;
+  final VoidCallback onJoinGroup;
   final VoidCallback onPending;
 
   @override
@@ -68,7 +70,7 @@ class _StudyGroupsSectionState extends State<StudyGroupsSection> {
               label: Text(s.studyGroupsCreate),
             ),
             OutlinedButton.icon(
-              onPressed: widget.onPending,
+              onPressed: widget.onJoinGroup,
               icon: const Icon(Icons.qr_code_scanner),
               label: Text(s.studyGroupsQr),
             ),

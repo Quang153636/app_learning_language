@@ -1649,6 +1649,72 @@ abstract class AppLocalizations {
   /// **'Tạo nhóm & Chia sẻ mã QR'**
   String get createStudyGroupSubmit;
 
+  /// No description provided for @joinStudyGroupClose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng trang tham gia nhóm'**
+  String get joinStudyGroupClose;
+
+  /// No description provided for @joinStudyGroupCodeLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoặc nhập mã mời nhóm'**
+  String get joinStudyGroupCodeLabel;
+
+  /// No description provided for @joinStudyGroupFind.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm'**
+  String get joinStudyGroupFind;
+
+  /// No description provided for @joinStudyGroupFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tìm thấy nhóm'**
+  String get joinStudyGroupFound;
+
+  /// No description provided for @joinStudyGroupEmptyCode.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vui lòng nhập mã mời nhóm'**
+  String get joinStudyGroupEmptyCode;
+
+  /// No description provided for @joinStudyGroupNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy nhóm với mã này'**
+  String get joinStudyGroupNotFound;
+
+  /// No description provided for @joinStudyGroupSubmit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tham gia nhóm ngay'**
+  String get joinStudyGroupSubmit;
+
+  /// No description provided for @joinStudyGroupGallery.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ảnh mã QR'**
+  String get joinStudyGroupGallery;
+
+  /// No description provided for @joinStudyGroupQrPreview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung mã QR minh họa, chưa quét thật'**
+  String get joinStudyGroupQrPreview;
+
+  /// No description provided for @joinStudyGroupQrInstruction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hướng camera vào mã QR của nhóm học để xem thông tin và tham gia'**
+  String get joinStudyGroupQrInstruction;
+
+  /// No description provided for @joinStudyGroupMembers.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} thành viên · Nhóm {language}'**
+  String joinStudyGroupMembers(int count, String language);
+
   /// No description provided for @studyGroupsQr.
   ///
   /// In vi, this message translates to:

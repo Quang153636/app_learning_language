@@ -892,6 +892,42 @@ class AppLocalizationsVi extends AppLocalizations {
   String get createStudyGroupSubmit => 'Tạo nhóm & Chia sẻ mã QR';
 
   @override
+  String get joinStudyGroupClose => 'Đóng trang tham gia nhóm';
+
+  @override
+  String get joinStudyGroupCodeLabel => 'Hoặc nhập mã mời nhóm';
+
+  @override
+  String get joinStudyGroupFind => 'Tìm';
+
+  @override
+  String get joinStudyGroupFound => 'Đã tìm thấy nhóm';
+
+  @override
+  String get joinStudyGroupEmptyCode => 'Vui lòng nhập mã mời nhóm';
+
+  @override
+  String get joinStudyGroupNotFound => 'Không tìm thấy nhóm với mã này';
+
+  @override
+  String get joinStudyGroupSubmit => 'Tham gia nhóm ngay';
+
+  @override
+  String get joinStudyGroupGallery => 'Chọn ảnh mã QR';
+
+  @override
+  String get joinStudyGroupQrPreview => 'Khung mã QR minh họa, chưa quét thật';
+
+  @override
+  String get joinStudyGroupQrInstruction =>
+      'Hướng camera vào mã QR của nhóm học để xem thông tin và tham gia';
+
+  @override
+  String joinStudyGroupMembers(int count, String language) {
+    return '$count thành viên · Nhóm $language';
+  }
+
+  @override
   String get studyGroupsQr => 'Quét mã QR';
 
   @override
