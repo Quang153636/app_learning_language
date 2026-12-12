@@ -7,6 +7,7 @@ import 'package:app_learning_language/core/design_system/tokens/app_typography.d
 import 'package:app_learning_language/features/community/presentation/preview/community_preview_fixtures.dart';
 import 'package:app_learning_language/features/community/presentation/preview/community_preview_reactions.dart';
 import 'package:app_learning_language/features/community/presentation/widgets/study_groups_section.dart';
+import 'package:app_learning_language/features/notifications/presentation/widgets/notification_bell.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class CommunityPage extends ConsumerStatefulWidget {
@@ -22,6 +23,7 @@ class CommunityPage extends ConsumerStatefulWidget {
     required this.onJoinStudyGroup,
     required this.onMessageFriend,
     required this.onPostDetail,
+    required this.onNotifications,
   });
   final String languageCode;
   final ValueChanged<String> onHome;
@@ -33,6 +35,7 @@ class CommunityPage extends ConsumerStatefulWidget {
   final ValueChanged<String> onJoinStudyGroup;
   final void Function(String languageCode, String friendId) onMessageFriend;
   final void Function(String languageCode, String postId) onPostDetail;
+  final ValueChanged<String> onNotifications;
   @override
   ConsumerState<CommunityPage> createState() => _CommunityPageState();
 }
@@ -143,10 +146,10 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                               ),
                             ),
                           ),
-                          IconButton(
-                            onPressed: pending,
-                            tooltip: s.homeNotificationsPending,
-                            icon: const Icon(Icons.notifications_outlined),
+                          NotificationBell(
+                            languageCode: languageCode,
+                            onPressed: () =>
+                                widget.onNotifications(languageCode),
                           ),
                         ],
                       ),

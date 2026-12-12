@@ -3,6 +3,7 @@ import 'package:app_learning_language/core/design_system/tokens/app_radius.dart'
 import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_typography.dart';
 import 'package:app_learning_language/features/home/presentation/preview/home_preview_fixtures.dart';
+import 'package:app_learning_language/features/notifications/presentation/widgets/notification_bell.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -100,34 +101,9 @@ class HomeHeader extends StatelessWidget {
         ),
       ),
     );
-    final notifications = Semantics(
-      button: true,
-      label: strings.homeNotificationsUnread,
-      child: SizedBox(
-        width: 40,
-        height: 48,
-        child: IconButton(
-          onPressed: onNotificationsTap,
-          tooltip: strings.homeNotifications,
-          icon: const Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Icon(Icons.notifications_none_rounded, size: 23),
-              Positioned(
-                right: -1,
-                top: 0,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.errorForeground,
-                    shape: BoxShape.circle,
-                  ),
-                  child: SizedBox(width: 8, height: 8),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final notifications = NotificationBell(
+      languageCode: data.languageCode,
+      onPressed: onNotificationsTap,
     );
 
     return LayoutBuilder(

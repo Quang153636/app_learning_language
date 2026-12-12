@@ -14,6 +14,7 @@ class HomePage extends StatelessWidget {
     required this.onCommunityOpen,
     required this.onLearningOpen,
     required this.onProfileOpen,
+    required this.onNotificationsOpen,
   });
 
   final HomePreviewData data;
@@ -23,6 +24,7 @@ class HomePage extends StatelessWidget {
   final VoidCallback onCommunityOpen;
   final VoidCallback onLearningOpen;
   final VoidCallback onProfileOpen;
+  final VoidCallback onNotificationsOpen;
 
   bool get _isChinese => data.variant == HomeLanguageVariant.chinese;
 
@@ -51,10 +53,7 @@ class HomePage extends StatelessWidget {
                       strings: strings,
                       isChinese: _isChinese,
                       onLanguageTap: onSwitchEnvironment,
-                      onNotificationsTap: () => _showPending(
-                        context,
-                        strings.homeNotificationsPending,
-                      ),
+                      onNotificationsTap: onNotificationsOpen,
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     LearningMetrics(data: data, strings: strings),

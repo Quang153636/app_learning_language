@@ -589,5 +589,19 @@
   "studyGroupsEmpty": "Không tìm thấy bạn học hoặc nhóm phù hợp",
   "studyGroupsHeaderSubtitle": "Kết nối bạn và nhóm cùng ngôn ngữ",
   "studyGroupsCount": "{count} nhóm",
-  "@studyGroupsCount": {"placeholders": {"count": {"type": "int"}}}
+  "@studyGroupsCount": {"placeholders": {"count": {"type": "int"}}},
+  "notificationBack": "Quay lại",
+  "notificationMarkAllRead": "Đánh dấu đã đọc",
+  "notificationInvalidLanguage": "Chưa có thông báo xem trước cho ngôn ngữ này.",
+  "notificationAll": "Tất cả",
+  "notificationUnread": "Chưa đọc ({count})",
+  "@notificationUnread": {"placeholders": {"count": {"type": "int"}}},
+  "notificationReview": "Ôn tập",
+  "notificationCommunity": "Cộng đồng",
+  "notificationToday": "HÔM NAY",
+  "notificationEarlier": "TRƯỚC ĐÓ",
+  "notificationEmpty": "Không có thông báo phù hợp",
+  "notificationAccept": "Chấp nhận",
+  "notificationDecline": "Từ chối",
+  "notificationUnreadStatus": "Chưa đọc"
 }

@@ -17,6 +17,7 @@ import 'package:app_learning_language/features/vocabulary/presentation/pages/voc
 import 'package:app_learning_language/features/vocabulary/presentation/preview/vocabulary_preview_fixtures.dart';
 import 'package:app_learning_language/features/flashcard/presentation/pages/flashcard_page.dart';
 import 'package:app_learning_language/features/home/presentation/pages/home_page.dart';
+import 'package:app_learning_language/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:app_learning_language/features/home/presentation/preview/home_preview_fixtures.dart';
 import 'package:app_learning_language/features/learning_environment/presentation/pages/switch_environment_page.dart';
 import 'package:flutter/foundation.dart';
@@ -141,6 +142,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               onThemeSettings: () => context.push(
                 '/__preview/profile/theme/${language.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
               ),
+              onNotifications: () => context.push(
+                '/__preview/notifications/${language.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+              ),
             );
           },
         ),
@@ -148,6 +152,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: '/__preview/profile/theme/:language',
           builder: (context, state) => ThemeSettingsPage(
+            onBack: () => context.canPop() ? context.pop() : context.go('/'),
+          ),
+        ),
+      if (previewEnabled)
+        GoRoute(
+          path: '/__preview/notifications/:language',
+          builder: (context, state) => NotificationsPage(
+            languageCode: state.pathParameters['language']?.toUpperCase() ?? '',
             onBack: () => context.canPop() ? context.pop() : context.go('/'),
           ),
         ),
@@ -178,6 +190,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               onProfile: () => context.push(
                 '/__preview/profile/${language.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+              ),
+              onNotifications: () => context.push(
+                '/__preview/notifications/${language.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
               ),
             );
           },
@@ -243,6 +258,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               onPostDetail: (selectedLanguage, postId) => context.push(
                 '/__preview/community/post/${selectedLanguage.toLowerCase()}/$postId',
               ),
+              onNotifications: (selectedLanguage) {
+                final goals = _PreviewGoals.fromQuery(
+                  state.uri.queryParameters,
+                  language.toUpperCase(),
+                );
+                context.push(
+                  '/__preview/notifications/${selectedLanguage.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+                );
+              },
               onCamera: (selectedLanguage) {
                 final goals = _PreviewGoals.fromQuery(
                   state.uri.queryParameters,
@@ -404,6 +428,10 @@ Widget _buildHomePreview(
     onReviewTap: () => context.push(
       '/__preview/flashcard/${activeLanguageCode.toLowerCase()}'
       '/${homeData.reviewObjectId}',
+    ),
+    onNotificationsOpen: () => context.push(
+      '/__preview/notifications/${activeLanguageCode.toLowerCase()}'
+      '?goalEn=${goals.english}&goalZh=${goals.chinese}',
     ),
   );
 }

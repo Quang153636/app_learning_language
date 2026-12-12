@@ -1115,4 +1115,46 @@ class AppLocalizationsVi extends AppLocalizations {
   String studyGroupsCount(int count) {
     return '$count nhóm';
   }
+
+  @override
+  String get notificationBack => 'Quay lại';
+
+  @override
+  String get notificationMarkAllRead => 'Đánh dấu đã đọc';
+
+  @override
+  String get notificationInvalidLanguage =>
+      'Chưa có thông báo xem trước cho ngôn ngữ này.';
+
+  @override
+  String get notificationAll => 'Tất cả';
+
+  @override
+  String notificationUnread(int count) {
+    return 'Chưa đọc ($count)';
+  }
+
+  @override
+  String get notificationReview => 'Ôn tập';
+
+  @override
+  String get notificationCommunity => 'Cộng đồng';
+
+  @override
+  String get notificationToday => 'HÔM NAY';
+
+  @override
+  String get notificationEarlier => 'TRƯỚC ĐÓ';
+
+  @override
+  String get notificationEmpty => 'Không có thông báo phù hợp';
+
+  @override
+  String get notificationAccept => 'Chấp nhận';
+
+  @override
+  String get notificationDecline => 'Từ chối';
+
+  @override
+  String get notificationUnreadStatus => 'Chưa đọc';
 }

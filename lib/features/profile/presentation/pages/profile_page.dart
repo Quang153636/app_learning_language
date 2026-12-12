@@ -4,6 +4,7 @@ import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart
 import 'package:app_learning_language/core/design_system/tokens/app_typography.dart';
 import 'package:app_learning_language/features/home/presentation/preview/home_preview_fixtures.dart';
 import 'package:app_learning_language/features/profile/presentation/preview/profile_preview_fixture.dart';
+import 'package:app_learning_language/features/notifications/presentation/widgets/notification_bell.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,12 +20,14 @@ class ProfilePage extends StatelessWidget {
     required this.onCommunity,
     required this.onCamera,
     required this.onThemeSettings,
+    required this.onNotifications,
   });
   final String languageCode;
   final HomePreviewData english, chinese;
   final ValueChanged<String> onSwitchEnvironment;
   final VoidCallback onHome, onLearning, onCommunity, onCamera;
   final VoidCallback onThemeSettings;
+  final VoidCallback onNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -106,10 +109,9 @@ class ProfilePage extends StatelessWidget {
                             ),
                           ),
                         ),
-                        IconButton(
-                          onPressed: pending,
-                          tooltip: s.homeNotificationsPending,
-                          icon: const Icon(Icons.notifications_outlined),
+                        NotificationBell(
+                          languageCode: languageCode,
+                          onPressed: onNotifications,
                         ),
                       ],
                     ),

@@ -5,6 +5,7 @@ import 'package:app_learning_language/core/design_system/tokens/app_typography.d
 import 'package:app_learning_language/features/vocabulary/presentation/preview/vocabulary_library_preview_data.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/preview/vocabulary_library_preview_fixtures.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/preview/vocabulary_preview_fixtures.dart';
+import 'package:app_learning_language/features/notifications/presentation/widgets/notification_bell.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,11 +19,13 @@ class VocabularyLibraryPage extends StatefulWidget {
     required this.onCamera,
     required this.onLanguageSelect,
     required this.onProfile,
+    required this.onNotifications,
   });
   final String languageCode;
   final VoidCallback onFlashcard, onHome, onCommunity, onCamera;
   final ValueChanged<String> onLanguageSelect;
   final VoidCallback onProfile;
+  final VoidCallback onNotifications;
   @override
   State<VocabularyLibraryPage> createState() => _VocabularyLibraryPageState();
 }
@@ -141,10 +144,9 @@ class _VocabularyLibraryPageState extends State<VocabularyLibraryPage> {
                             ),
                           ),
                         ),
-                        IconButton(
-                          onPressed: pending,
-                          tooltip: s.homeNotificationsPending,
-                          icon: const Icon(Icons.notifications_outlined),
+                        NotificationBell(
+                          languageCode: widget.languageCode,
+                          onPressed: widget.onNotifications,
                         ),
                       ],
                     ),

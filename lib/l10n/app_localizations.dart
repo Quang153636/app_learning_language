@@ -2068,6 +2068,84 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'{count} nhóm'**
   String studyGroupsCount(int count);
+
+  /// No description provided for @notificationBack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại'**
+  String get notificationBack;
+
+  /// No description provided for @notificationMarkAllRead.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh dấu đã đọc'**
+  String get notificationMarkAllRead;
+
+  /// No description provided for @notificationInvalidLanguage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có thông báo xem trước cho ngôn ngữ này.'**
+  String get notificationInvalidLanguage;
+
+  /// No description provided for @notificationAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get notificationAll;
+
+  /// No description provided for @notificationUnread.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đọc ({count})'**
+  String notificationUnread(int count);
+
+  /// No description provided for @notificationReview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ôn tập'**
+  String get notificationReview;
+
+  /// No description provided for @notificationCommunity.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cộng đồng'**
+  String get notificationCommunity;
+
+  /// No description provided for @notificationToday.
+  ///
+  /// In vi, this message translates to:
+  /// **'HÔM NAY'**
+  String get notificationToday;
+
+  /// No description provided for @notificationEarlier.
+  ///
+  /// In vi, this message translates to:
+  /// **'TRƯỚC ĐÓ'**
+  String get notificationEarlier;
+
+  /// No description provided for @notificationEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có thông báo phù hợp'**
+  String get notificationEmpty;
+
+  /// No description provided for @notificationAccept.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chấp nhận'**
+  String get notificationAccept;
+
+  /// No description provided for @notificationDecline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ chối'**
+  String get notificationDecline;
+
+  /// No description provided for @notificationUnreadStatus.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đọc'**
+  String get notificationUnreadStatus;
 }
 
 class _AppLocalizationsDelegate
