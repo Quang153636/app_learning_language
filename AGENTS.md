@@ -13,6 +13,14 @@
 - A development-only navigation entry may be added only when the task authorizes it. Gate approved preview routes with `kDebugMode`, label their fixture-based purpose, and keep them absent from release builds. They are not Guest Mode or a production authentication bypass. See `docs/ARCHITECTURE.md` for the proposed preview seam.
 - Build production integrations only in the roadmap's integration phase after the relevant contracts are approved. Report UI implementation/verification separately from integration and full-feature completion.
 
+## Responsive design policy
+- Build every new or changed screen responsively from its first implementation; treat design references as visual guidance, not as the only supported viewport.
+- Prefer Flutter layouts driven by their available constraints. Support compact, standard and large phone widths, with essential content and actions usable at text scaling up to 200%.
+- Check safe areas, system and keyboard insets, scrolling, focused-field visibility, touch targets, semantics and multilingual text. Preserve accessibility when resolving layout pressure.
+- Preserve approved design tokens, visual hierarchy and interactions. Use wrapping and scrolling for content that grows; keep essential labels and actions available.
+- Add responsive widget coverage for relevant viewports, text scales, UI states and keyboard conditions. Apply the Strict TDD Policy to reproducible responsive defects and testable layout behavior.
+- Report the screens, states, logical viewports and text scales checked, plus visual/runtime/platform evidence and any limits.
+
 ## Route skills by task
 Read actual local `.agents/skills/<name>/SKILL.md` and required references before applying any skill. Inspect its prerequisites and follow its workflow. Names below reflect the supplied installed folder listing, not verified versions. Use only relevant skills; do not load everything. Do not edit third-party skills or overwrite the master with generated suggestions. If a required skill is unavailable, report it and use an available equivalent or resolve the blocker before affected work.
 

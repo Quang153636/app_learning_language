@@ -1,6 +1,8 @@
 import 'package:app_learning_language/app/app.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -176,6 +178,90 @@ void main() {
       contains('Hôm nay đã học 7 trên mục tiêu 10 từ'),
     );
     semantics.dispose();
+  });
+
+  testWidgets('ZH review term and Pinyin remain readable at 200%', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: const LingoLensApp(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .go('/__preview/home/zh');
+    await tester.pumpAndSettle();
+
+    final review = find.text('杯子 · bēizi');
+    expect(review, findsOneWidget);
+    expect(
+      tester.renderObject<RenderParagraph>(review).didExceedMaxLines,
+      isFalse,
+    );
+  });
+
+  testWidgets('community card content remains readable at 200%', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: const LingoLensApp(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .go('/__preview/home/en');
+    await tester.pumpAndSettle();
+
+    for (final label in ['IELTS Vocab Club', 'Nhóm Tiếng Anh của bạn']) {
+      final text = find.text(label);
+      expect(text, findsOneWidget);
+      expect(
+        tester.renderObject<RenderParagraph>(text).didExceedMaxLines,
+        isFalse,
+        reason: label,
+      );
+    }
+  });
+
+  testWidgets('bottom navigation labels remain readable at 200%', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: const LingoLensApp(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .go('/__preview/home/en');
+    await tester.pumpAndSettle();
+
+    for (final label in ['Trang chủ', 'Học tập', 'Cộng đồng', 'Cá nhân']) {
+      final text = find.text(label).last;
+      expect(text, findsOneWidget);
+      expect(
+        tester.renderObject<RenderParagraph>(text).didExceedMaxLines,
+        isFalse,
+        reason: label,
+      );
+    }
   });
 
   for (final languageCode in ['EN', 'ZH']) {

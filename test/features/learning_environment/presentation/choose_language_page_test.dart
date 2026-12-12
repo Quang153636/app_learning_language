@@ -109,6 +109,16 @@ void main() {
       await tester.ensureVisible(find.text('Tiếng Hàn'));
       expect(find.text('Mục tiêu mỗi ngày'), findsOneWidget);
     });
+
+    testWidgets('large phone viewport does not leave a gap above the CTA', (
+      tester,
+    ) async {
+      await _openPreview(tester, size: const Size(480, 960));
+
+      final dailyGoal = tester.getRect(find.text('20 từ/ngày'));
+      final continueAction = tester.getRect(find.text('Bắt đầu hành trình'));
+      expect(continueAction.top - dailyGoal.bottom, lessThanOrEqualTo(120));
+    });
   } else {
     testWidgets('preview route is unavailable without explicit opt-in', (
       tester,

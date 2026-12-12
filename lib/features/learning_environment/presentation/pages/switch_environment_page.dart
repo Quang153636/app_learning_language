@@ -59,71 +59,88 @@ class _SwitchEnvironmentPageState extends State<SwitchEnvironmentPage> {
           children: [
             SwitchEnvironmentHeader(strings: strings, onClose: widget.onClose),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SwitchEnvironmentNotice(strings: strings),
-                    const SizedBox(height: AppSpacing.sm),
-                    SwitchEnvironmentSectionLabel(
-                      label: strings.switchEnvironmentActiveLabel,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final verticalPadding = AppSpacing.sm + AppSpacing.md;
+                  final minContentHeight =
+                      constraints.maxHeight > verticalPadding
+                      ? constraints.maxHeight - verticalPadding
+                      : 0.0;
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                      AppSpacing.md,
+                      AppSpacing.md,
                     ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    SwitchEnvironmentCard(
-                      key: const ValueKey('active-environment'),
-                      environment: active,
-                      languageName: active.languageName,
-                      summary: activeSummary,
-                      semanticsLabel: strings.switchEnvironmentActiveSemantics(
-                        activeName,
-                        activeSummary,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: minContentHeight),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SwitchEnvironmentNotice(strings: strings),
+                          const SizedBox(height: AppSpacing.sm),
+                          SwitchEnvironmentSectionLabel(
+                            label: strings.switchEnvironmentActiveLabel,
+                          ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          SwitchEnvironmentCard(
+                            key: const ValueKey('active-environment'),
+                            environment: active,
+                            languageName: active.languageName,
+                            summary: activeSummary,
+                            semanticsLabel: strings
+                                .switchEnvironmentActiveSemantics(
+                                  activeName,
+                                  activeSummary,
+                                ),
+                            selected: true,
+                            active: true,
+                            actionLabel: strings.switchEnvironmentCurrent,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          SwitchEnvironmentSectionLabel(
+                            label: strings.switchEnvironmentOtherLabel,
+                          ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          SwitchEnvironmentCard(
+                            key: ValueKey('environment-${other.languageCode}'),
+                            environment: other,
+                            languageName: otherName,
+                            summary: otherSummary,
+                            semanticsLabel: strings
+                                .switchEnvironmentOtherSemantics(
+                                  otherName,
+                                  otherSummary,
+                                ),
+                            selected: isOtherSelected,
+                            actionLabel: strings.switchEnvironmentSelectAction,
+                            onTap: () => setState(() {
+                              _selectedLanguageCode = other.languageCode;
+                            }),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          UnstartedEnvironmentCard(
+                            languageCode: 'JA',
+                            languageName: strings.switchEnvironmentJapaneseName,
+                            strings: strings,
+                            onTap: () =>
+                                _showAddPending(context, strings, 'JA'),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          UnstartedEnvironmentCard(
+                            languageCode: 'KO',
+                            languageName: strings.switchEnvironmentKoreanName,
+                            strings: strings,
+                            onTap: () =>
+                                _showAddPending(context, strings, 'KO'),
+                          ),
+                        ],
                       ),
-                      selected: true,
-                      active: true,
-                      actionLabel: strings.switchEnvironmentCurrent,
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    SwitchEnvironmentSectionLabel(
-                      label: strings.switchEnvironmentOtherLabel,
-                    ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    SwitchEnvironmentCard(
-                      key: ValueKey('environment-${other.languageCode}'),
-                      environment: other,
-                      languageName: otherName,
-                      summary: otherSummary,
-                      semanticsLabel: strings.switchEnvironmentOtherSemantics(
-                        otherName,
-                        otherSummary,
-                      ),
-                      selected: isOtherSelected,
-                      actionLabel: strings.switchEnvironmentSelectAction,
-                      onTap: () => setState(() {
-                        _selectedLanguageCode = other.languageCode;
-                      }),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    UnstartedEnvironmentCard(
-                      languageCode: 'JA',
-                      languageName: strings.switchEnvironmentJapaneseName,
-                      strings: strings,
-                      onTap: () => _showAddPending(context, strings, 'JA'),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    UnstartedEnvironmentCard(
-                      languageCode: 'KO',
-                      languageName: strings.switchEnvironmentKoreanName,
-                      strings: strings,
-                      onTap: () => _showAddPending(context, strings, 'KO'),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
             Padding(
@@ -153,8 +170,6 @@ class _SwitchEnvironmentPageState extends State<SwitchEnvironmentPage> {
                   child: Text(
                     strings.switchEnvironmentConfirm(other.languageName),
                     textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),

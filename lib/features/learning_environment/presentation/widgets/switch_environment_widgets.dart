@@ -25,8 +25,8 @@ class SwitchEnvironmentHeader extends StatelessWidget {
         AppSpacing.sm,
         0,
       ),
-      child: SizedBox(
-        height: 48,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
         child: Row(
           children: [
             SizedBox(
@@ -182,19 +182,12 @@ class SwitchEnvironmentCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        languageName,
-                        style: AppTypography.bodyStrong,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      Text(languageName, style: AppTypography.bodyStrong),
                       Text(
                         summary,
                         style: AppTypography.caption.copyWith(
                           color: AppColors.textSecondary,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
@@ -266,19 +259,12 @@ class UnstartedEnvironmentCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        languageName,
-                        style: AppTypography.bodyStrong,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      Text(languageName, style: AppTypography.bodyStrong),
                       Text(
                         strings.switchEnvironmentNotStarted,
                         style: AppTypography.caption.copyWith(
                           color: AppColors.textSecondary,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),

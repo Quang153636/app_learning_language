@@ -128,33 +128,38 @@ class HomeHeader extends StatelessWidget {
       ),
     );
 
-    if (MediaQuery.textScalerOf(context).scale(14) > 18) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 300 ||
+            MediaQuery.textScalerOf(context).scale(14) > 18) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              avatar,
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(child: greeting),
-              notifications,
+              Row(
+                children: [
+                  avatar,
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(child: greeting),
+                  notifications,
+                ],
+              ),
+              Align(alignment: Alignment.centerRight, child: languageChip),
             ],
-          ),
-          Align(alignment: Alignment.centerRight, child: languageChip),
-        ],
-      );
-    }
+          );
+        }
 
-    return Row(
-      children: [
-        avatar,
-        const SizedBox(width: AppSpacing.xs),
-        Expanded(child: greeting),
-        const SizedBox(width: AppSpacing.xxs),
-        languageChip,
-        const SizedBox(width: AppSpacing.xxs),
-        notifications,
-      ],
+        return Row(
+          children: [
+            avatar,
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(child: greeting),
+            const SizedBox(width: AppSpacing.xxs),
+            languageChip,
+            const SizedBox(width: AppSpacing.xxs),
+            notifications,
+          ],
+        );
+      },
     );
   }
 }
@@ -582,15 +587,11 @@ class ReviewCard extends StatelessWidget {
                             ),
                         ],
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     )
                   else
                     Text(
                       strings.homeFlashcardReviewTitle,
                       style: AppTypography.bodyStrong,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   Text(
                     data.reviewDescription ??
@@ -600,8 +601,6 @@ class ReviewCard extends StatelessWidget {
                     style: AppTypography.caption.copyWith(
                       color: AppColors.textSecondary,
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -733,8 +732,6 @@ class CommunityCard extends StatelessWidget {
                       style: AppTypography.caption.copyWith(
                         color: AppColors.textSecondary,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -745,16 +742,12 @@ class CommunityCard extends StatelessWidget {
                 style: AppTypography.label.copyWith(
                   color: AppColors.textPrimary,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
               Text(
                 detail,
                 style: AppTypography.caption.copyWith(
                   color: AppColors.textSecondary,
                 ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
@@ -783,66 +776,92 @@ class HomeBottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scaledCaption = MediaQuery.textScalerOf(context).scale(12);
-    final navigationHeight = (scaledCaption * 2 * 1.5 + 32).clamp(68.0, 120.0);
+    final navigationHeight = (scaledCaption * 6 + 32).clamp(68.0, 200.0);
+    final largeText = scaledCaption >= 18;
+    final homeItem = Expanded(
+      child: HomeNavItem(
+        icon: Icons.home_rounded,
+        label: strings.homeTabHome,
+        selected: true,
+      ),
+    );
+    final learningItem = Expanded(
+      child: HomeNavItem(
+        icon: Icons.menu_book_outlined,
+        label: strings.homeTabLearning,
+        onTap: onLearningTap,
+      ),
+    );
+    final communityItem = Expanded(
+      child: HomeNavItem(
+        icon: Icons.forum_outlined,
+        label: strings.homeTabCommunity,
+        onTap: onCommunityTap,
+      ),
+    );
+    final profileItem = Expanded(
+      child: HomeNavItem(
+        icon: Icons.person_outline_rounded,
+        label: strings.homeTabProfile,
+        onTap: onProfileTap,
+      ),
+    );
+    final cameraAction = SizedBox(
+      width: 52,
+      height: 52,
+      child: FloatingActionButton(
+        heroTag: 'home-preview-camera',
+        onPressed: onCameraTap,
+        elevation: 2,
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.onPrimary,
+        tooltip: strings.homeCameraAction,
+        child: const Icon(Icons.camera_alt_outlined, size: 23),
+      ),
+    );
+
     return SafeArea(
       top: false,
       child: Container(
-        height: navigationHeight,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
         decoration: const BoxDecoration(
           color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: HomeNavItem(
-                icon: Icons.home_rounded,
-                label: strings.homeTabHome,
-                selected: true,
-              ),
-            ),
-            Expanded(
-              child: HomeNavItem(
-                icon: Icons.menu_book_outlined,
-                label: strings.homeTabLearning,
-                onTap: onLearningTap,
-              ),
-            ),
-            SizedBox(
-              width: 56,
-              child: Center(
-                child: SizedBox(
-                  width: 52,
-                  height: 52,
-                  child: FloatingActionButton(
-                    heroTag: 'home-preview-camera',
-                    onPressed: onCameraTap,
-                    elevation: 2,
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.onPrimary,
-                    tooltip: strings.homeCameraAction,
-                    child: const Icon(Icons.camera_alt_outlined, size: 23),
-                  ),
+        child: largeText
+            ? Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      height: navigationHeight,
+                      child: Row(
+                        children: [
+                          homeItem,
+                          learningItem,
+                          communityItem,
+                          profileItem,
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    cameraAction,
+                  ],
+                ),
+              )
+            : SizedBox(
+                height: navigationHeight,
+                child: Row(
+                  children: [
+                    homeItem,
+                    learningItem,
+                    SizedBox(width: 56, child: Center(child: cameraAction)),
+                    communityItem,
+                    profileItem,
+                  ],
                 ),
               ),
-            ),
-            Expanded(
-              child: HomeNavItem(
-                icon: Icons.forum_outlined,
-                label: strings.homeTabCommunity,
-                onTap: onCommunityTap,
-              ),
-            ),
-            Expanded(
-              child: HomeNavItem(
-                icon: Icons.person_outline_rounded,
-                label: strings.homeTabProfile,
-                onTap: onProfileTap,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -887,8 +906,6 @@ class HomeNavItem extends StatelessWidget {
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                 ),
                 textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),

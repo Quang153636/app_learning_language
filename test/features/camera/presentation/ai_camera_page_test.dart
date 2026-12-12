@@ -3,6 +3,7 @@ import 'dart:ui' show Tristate;
 import 'package:app_learning_language/app/app.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -213,6 +214,50 @@ void main() {
       expect(find.text('Tạo từ vựng'), findsOneWidget);
       expect(tester.getSize(find.text('Chụp lại')).height, greaterThan(0));
       expect(tester.getSize(find.text('Tạo từ vựng')).height, greaterThan(0));
+    },
+  );
+
+  testWidgets(
+    'detection boxes keep their image-relative positions at phone widths',
+    (tester) async {
+      for (final viewport in const [Size(320, 640), Size(480, 960)]) {
+        await tester.binding.setSurfaceSize(viewport);
+        await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+        await tester.pumpAndSettle();
+
+        final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+        router.go('/__preview/camera/en');
+        await tester.pumpAndSettle();
+
+        final image = find.byWidgetPredicate(
+          (widget) =>
+              widget is Image &&
+              widget.semanticLabel == 'Ảnh minh họa kết quả nhận diện vật thể',
+        );
+        final imageRect = tester.getRect(image);
+        const expectedBoxes = {
+          'cup': (.05, .56, .34, .29),
+          'laptop': (.32, .04, .65, .47),
+          'notebook': (.50, .58, .45, .35),
+        };
+
+        for (final entry in expectedBoxes.entries) {
+          final box = tester.getRect(
+            find.byKey(ValueKey('camera-object-box-${entry.key}')),
+          );
+          final (left, top, width, height) = entry.value;
+          expect(
+            box.left,
+            closeTo(imageRect.left + imageRect.width * left, .5),
+          );
+          expect(box.top, closeTo(imageRect.top + imageRect.height * top, .5));
+          expect(box.width, closeTo(imageRect.width * width, .5));
+          expect(box.height, closeTo(imageRect.height * height, .5));
+        }
+        expect(tester.takeException(), isNull, reason: 'camera at $viewport');
+      }
+
+      addTearDown(() => tester.binding.setSurfaceSize(null));
     },
   );
 }

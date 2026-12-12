@@ -34,53 +34,68 @@ class _ChooseLanguagePageState extends State<ChooseLanguagePage> {
         child: Column(
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Header(onBack: widget.onBack, strings: strings),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      strings.chooseLanguageTitle,
-                      style: AppTypography.screenTitle,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final verticalPadding = AppSpacing.sm + AppSpacing.md;
+                  final minContentHeight =
+                      constraints.maxHeight > verticalPadding
+                      ? constraints.maxHeight - verticalPadding
+                      : 0.0;
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                      AppSpacing.md,
+                      AppSpacing.md,
                     ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      strings.chooseLanguageDescription,
-                      style: AppTypography.body.copyWith(
-                        color: AppColors.textSecondary,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: minContentHeight),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _Header(onBack: widget.onBack, strings: strings),
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            strings.chooseLanguageTitle,
+                            style: AppTypography.screenTitle,
+                          ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(
+                            strings.chooseLanguageDescription,
+                            style: AppTypography.body.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xxxl),
+                          ..._LearningLanguage.values.map(
+                            (language) => Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.xs,
+                              ),
+                              child: _LanguageOption(
+                                language: language,
+                                selected: _selectedLanguage == language,
+                                strings: strings,
+                                onTap: () => setState(() {
+                                  _selectedLanguage = language;
+                                }),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          _DailyGoalSelector(
+                            selectedGoal: _selectedDailyGoal,
+                            strings: strings,
+                            onSelected: (goal) => setState(() {
+                              _selectedDailyGoal = goal;
+                            }),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xxxl),
-                    ..._LearningLanguage.values.map(
-                      (language) => Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                        child: _LanguageOption(
-                          language: language,
-                          selected: _selectedLanguage == language,
-                          strings: strings,
-                          onTap: () => setState(() {
-                            _selectedLanguage = language;
-                          }),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    _DailyGoalSelector(
-                      selectedGoal: _selectedDailyGoal,
-                      strings: strings,
-                      onSelected: (goal) => setState(() {
-                        _selectedDailyGoal = goal;
-                      }),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
             Padding(

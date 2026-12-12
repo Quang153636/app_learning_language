@@ -172,6 +172,18 @@ flutter run -d emulator-5554 --dart-define=LINGOLENS_ENABLE_UI_PREVIEW=true
 
 **Pending integration:** Actual AI vocabulary generation and confidence, audio/TTS, editing, saving, collection persistence, flashcard route/scheduling, and vocabulary API/schema contracts are deferred. Stage 6.1 delivers the preview UI only; it does not mark the Vocabulary feature fully implemented.
 
+## Responsive Design Audit — Stage 6.2
+
+**Status:** Responsive audit and remediation completed for the 12 implemented phone screen variants. Android debug runtime checked on the connected Android 15 device. Flashcard UI and production integration remain deferred.
+
+**Findings and remediation:** The compact Home ZH header overflowed at 320×640; its language chip now moves to a second row when the header's available width is below 300 logical pixels. At 200% text, Home review and community content and navigation labels were truncated; content now wraps and the bottom navigation moves its camera action to a second row so all four labels have enough width. The Switch Environment title, confirmation action, environment statistics and language/status labels were clipped at large text; the header can grow and these labels wrap. The 480×960 Choose Language and Switch Environment views left excessive empty regions above their pinned actions; both scroll contents now fill and distribute available height when they fit.
+
+**Verification:** `test/responsive_design_audit_test.dart` checks all 12 screen variants at the seven requested portrait phone sizes plus 640×360 landscape at default text. Large-text checks cover 125%, 150% and 200% at representative portrait and landscape risk viewports. Focused tests cover Register/Login with a 300 px keyboard inset, Home content/navigation at 200%, Choose Language and Switch Environment whitespace at 480×960, Switch Environment title/actions/cards at 200%, and Camera detection-box geometry at 320 and 480 logical width. Default `flutter test` passes 35 tests; the directly run preview-specific suites pass 57 tests; `flutter analyze` and `git diff --check` pass.
+
+**Android runtime and visual review:** Debug UI was run on Android 15 / SM A546E, initially 720×1280 physical pixels at density 320 and font scale 1.0 (360×640 logical). Temporary checks used 640×1280 physical (320×640 logical) and 960×1920 physical (480×960 logical), including font scale 2.0; device size, density and font scale were restored to their recorded initial values. Captures are in `build/screenshots/responsive_choose_language_android15.png`, `responsive_home_zh_android15.png`, `responsive_home_zh_320_android15.png`, `responsive_home_zh_320_200_android15.png`, `responsive_home_zh_480_android15.png`, `responsive_switch_zh_320_200_android15.png` and `responsive_switch_480_android15.png`. The captures were reviewed against the implemented layouts. No task-attached Figma image or original Inspect data was supplied, so this is source/runtime review and not a Figma comparison. Android release/profile, iOS, TalkBack/VoiceOver and real camera hardware were not tested.
+
+**Policy and scope:** `AGENTS.md` now includes the shared Responsive Design Policy. No design token, Theme, PRODUCT_SPEC, MASTER, preview fixture, route contract, dependency or production integration changed. Phase A remains current and Stage 7.1 — Flashcard UI has not started.
+
 ## Phase A — UI & Interactive Prototype (current)
 
 **Goal:** Implement and verify the remaining approved Figma-backed screens before production service integration.

@@ -1,6 +1,8 @@
 import 'package:app_learning_language/app/app.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -173,6 +175,137 @@ void main() {
     expect(find.text('Môi trường học tập'), findsOneWidget);
     expect(find.text('Chuyển sang Tiếng Trung'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('switch confirmation label is not truncated at 200% text', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: const LingoLensApp(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Bắt đầu hành trình'));
+    await tester.tap(find.text('Bắt đầu hành trình'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('EN Tiếng Anh'));
+    await tester.tap(find.text('EN Tiếng Anh'));
+    await tester.pumpAndSettle();
+
+    final ctaLabel = find.text('Chuyển sang Tiếng Trung');
+    expect(ctaLabel, findsOneWidget);
+    expect(
+      tester.renderObject<RenderParagraph>(ctaLabel).didExceedMaxLines,
+      isFalse,
+    );
+  });
+
+  testWidgets('switch title header grows to show large text', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: const LingoLensApp(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .go('/__preview/switch-language/en');
+    await tester.pumpAndSettle();
+
+    final title = find.text('Môi trường học tập');
+    final paragraph = tester.renderObject<RenderParagraph>(title);
+    final intrinsicHeight = paragraph.getMaxIntrinsicHeight(
+      paragraph.size.width,
+    );
+
+    expect(paragraph.size.height, greaterThanOrEqualTo(intrinsicHeight));
+  });
+
+  testWidgets('environment statistics wrap instead of truncating at 200%', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: const LingoLensApp(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .go('/__preview/switch-language/en');
+    await tester.pumpAndSettle();
+
+    final summary = find.text('142 từ · 2,180 XP · Chuỗi 7 ngày');
+    expect(summary, findsOneWidget);
+    expect(
+      tester.renderObject<RenderParagraph>(summary).didExceedMaxLines,
+      isFalse,
+    );
+  });
+
+  testWidgets('unstarted language cards retain labels at 200%', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: const LingoLensApp(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .go('/__preview/switch-language/en');
+    await tester.pumpAndSettle();
+
+    for (final label in [
+      'Tiếng Trung · 中文',
+      'Tiếng Nhật · 日本語',
+      'Chưa bắt đầu · Thêm ngôn ngữ',
+    ]) {
+      final text = find.text(label);
+      expect(text, findsWidgets);
+      for (final element in text.evaluate()) {
+        final paragraph = element.renderObject! as RenderParagraph;
+        expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+      }
+    }
+  });
+
+  testWidgets('large phone viewport does not leave a gap above the CTA', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(480, 960));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .go('/__preview/switch-language/en');
+    await tester.pumpAndSettle();
+
+    final lastLanguage = tester.getRect(
+      find.text('Chưa bắt đầu · Thêm ngôn ngữ').last,
+    );
+    final confirmation = tester.getRect(
+      find.byKey(const ValueKey('confirm-environment-switch')),
+    );
+    expect(confirmation.top - lastLanguage.bottom, lessThanOrEqualTo(96));
   });
 }
 
