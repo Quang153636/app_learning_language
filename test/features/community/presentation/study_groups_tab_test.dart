@@ -105,7 +105,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Nhóm học'));
     await tester.pumpAndSettle();
-    for (final label in ['Nhắn tin', 'Kết bạn', 'Tham gia']) {
+    for (final label in ['Kết bạn', 'Tham gia']) {
       final action = find.text(label).first;
       await tester.ensureVisible(action);
       await tester.tap(action);

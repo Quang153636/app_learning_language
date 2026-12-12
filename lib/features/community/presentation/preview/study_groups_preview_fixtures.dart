@@ -1,8 +1,9 @@
 class StudySocialPreviewItem {
-  const StudySocialPreviewItem(this.name, this.detail, this.avatar);
+  const StudySocialPreviewItem(this.name, this.detail, this.avatar, {this.id});
   final String name;
   final String detail;
   final String avatar;
+  final String? id;
 }
 
 class StudyGroupsPreviewData {
@@ -30,8 +31,18 @@ abstract final class StudyGroupsPreviewFixtures {
       ),
     ],
     [
-      StudySocialPreviewItem('Lan Anh', 'Đang hoạt động · Chuỗi 14 ngày', 'LA'),
-      StudySocialPreviewItem('Hà My', 'Hoạt động 5 phút trước', 'HM'),
+      StudySocialPreviewItem(
+        'Lan Anh',
+        'Đang hoạt động · Chuỗi 14 ngày',
+        'LA',
+        id: 'lan-anh',
+      ),
+      StudySocialPreviewItem(
+        'Hà My',
+        'Hoạt động 5 phút trước',
+        'HM',
+        id: 'ha-my',
+      ),
     ],
     [StudySocialPreviewItem('Quốc Bảo', '95 từ · Hạng Bạc', 'QB')],
     [
@@ -61,8 +72,18 @@ abstract final class StudyGroupsPreviewFixtures {
       ),
     ],
     [
-      StudySocialPreviewItem('Mai Linh', 'Đang hoạt động · Chuỗi 8 ngày', 'ML'),
-      StudySocialPreviewItem('Minh An', 'Hoạt động 10 phút trước', 'MA'),
+      StudySocialPreviewItem(
+        'Mai Linh',
+        'Đang hoạt động · Chuỗi 8 ngày',
+        'ML',
+        id: 'mai-linh',
+      ),
+      StudySocialPreviewItem(
+        'Minh An',
+        'Hoạt động 10 phút trước',
+        'MA',
+        id: 'minh-an',
+      ),
     ],
     [StudySocialPreviewItem('Tuấn Anh', '38 từ · Hạng Đồng', 'TA')],
     [

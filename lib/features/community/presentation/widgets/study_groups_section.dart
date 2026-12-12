@@ -11,11 +11,13 @@ class StudyGroupsSection extends StatefulWidget {
     required this.languageCode,
     required this.onCreateGroup,
     required this.onJoinGroup,
+    required this.onMessageFriend,
     required this.onPending,
   });
   final String languageCode;
   final VoidCallback onCreateGroup;
   final VoidCallback onJoinGroup;
+  final ValueChanged<String> onMessageFriend;
   final VoidCallback onPending;
 
   @override
@@ -153,7 +155,10 @@ class _StudyGroupsSectionState extends State<StudyGroupsSection> {
                           backgroundColor: AppColors.successBackground,
                         )
                       : FilledButton(
-                          onPressed: widget.onPending,
+                          onPressed:
+                              action == s.studyGroupsMessage && item.id != null
+                              ? () => widget.onMessageFriend(item.id!)
+                              : widget.onPending,
                           style: FilledButton.styleFrom(
                             backgroundColor: action == s.studyGroupsMessage
                                 ? AppColors.primarySoft

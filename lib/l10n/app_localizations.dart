@@ -1709,6 +1709,54 @@ abstract class AppLocalizations {
   /// **'Hướng camera vào mã QR của nhóm học để xem thông tin và tham gia'**
   String get joinStudyGroupQrInstruction;
 
+  /// No description provided for @studyChatBack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại nhóm học'**
+  String get studyChatBack;
+
+  /// No description provided for @studyChatSharedVocabulary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thẻ từ vựng chia sẻ'**
+  String get studyChatSharedVocabulary;
+
+  /// No description provided for @studyChatStatus.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang hoạt động · Cùng học {language}'**
+  String studyChatStatus(String language);
+
+  /// No description provided for @studyChatToday.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm nay'**
+  String get studyChatToday;
+
+  /// No description provided for @studyChatInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn học không tồn tại trong preview'**
+  String get studyChatInvalid;
+
+  /// No description provided for @studyChatAttach.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đính kèm từ vựng'**
+  String get studyChatAttach;
+
+  /// No description provided for @studyChatSend.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi tin nhắn'**
+  String get studyChatSend;
+
+  /// No description provided for @studyChatHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắn tin cho {friend}...'**
+  String studyChatHint(String friend);
+
   /// No description provided for @joinStudyGroupMembers.
   ///
   /// In vi, this message translates to:

@@ -923,6 +923,34 @@ class AppLocalizationsVi extends AppLocalizations {
       'Hướng camera vào mã QR của nhóm học để xem thông tin và tham gia';
 
   @override
+  String get studyChatBack => 'Quay lại nhóm học';
+
+  @override
+  String get studyChatSharedVocabulary => 'Thẻ từ vựng chia sẻ';
+
+  @override
+  String studyChatStatus(String language) {
+    return 'Đang hoạt động · Cùng học $language';
+  }
+
+  @override
+  String get studyChatToday => 'Hôm nay';
+
+  @override
+  String get studyChatInvalid => 'Bạn học không tồn tại trong preview';
+
+  @override
+  String get studyChatAttach => 'Đính kèm từ vựng';
+
+  @override
+  String get studyChatSend => 'Gửi tin nhắn';
+
+  @override
+  String studyChatHint(String friend) {
+    return 'Nhắn tin cho $friend...';
+  }
+
+  @override
   String joinStudyGroupMembers(int count, String language) {
     return '$count thành viên · Nhóm $language';
   }

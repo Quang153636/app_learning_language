@@ -2,6 +2,7 @@ import 'package:app_learning_language/features/community/presentation/pages/comm
 import 'package:app_learning_language/features/community/presentation/pages/create_post_page.dart';
 import 'package:app_learning_language/features/community/presentation/pages/create_study_group_page.dart';
 import 'package:app_learning_language/features/community/presentation/pages/join_study_group_page.dart';
+import 'package:app_learning_language/features/community/presentation/pages/study_friend_chat_page.dart';
 import 'package:app_learning_language/features/community/presentation/pages/post_detail_page.dart';
 import 'package:app_learning_language/features/community/presentation/preview/community_preview_fixtures.dart';
 import 'package:app_learning_language/features/learning_environment/presentation/pages/choose_language_page.dart';
@@ -140,6 +141,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               onJoinStudyGroup: (selectedLanguage) => context.push(
                 '/__preview/community/group/join/${selectedLanguage.toLowerCase()}',
               ),
+              onMessageFriend: (selectedLanguage, friendId) => context.push(
+                '/__preview/community/chat/${selectedLanguage.toLowerCase()}/$friendId',
+              ),
               onPostDetail: (selectedLanguage, postId) => context.push(
                 '/__preview/community/post/${selectedLanguage.toLowerCase()}/$postId',
               ),
@@ -188,6 +192,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               onBack: () => context.canPop() ? context.pop() : context.go('/'),
             );
           },
+        ),
+      if (previewEnabled)
+        GoRoute(
+          path: '/__preview/community/chat/:language/:friendId',
+          builder: (context, state) => StudyFriendChatPage(
+            languageCode: state.pathParameters['language']?.toUpperCase() ?? '',
+            friendId: state.pathParameters['friendId'] ?? '',
+            onBack: () => context.canPop() ? context.pop() : context.go('/'),
+          ),
         ),
       if (previewEnabled)
         GoRoute(
