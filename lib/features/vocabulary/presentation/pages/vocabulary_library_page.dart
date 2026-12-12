@@ -17,10 +17,12 @@ class VocabularyLibraryPage extends StatefulWidget {
     required this.onCommunity,
     required this.onCamera,
     required this.onLanguageSelect,
+    required this.onProfile,
   });
   final String languageCode;
   final VoidCallback onFlashcard, onHome, onCommunity, onCamera;
   final ValueChanged<String> onLanguageSelect;
+  final VoidCallback onProfile;
   @override
   State<VocabularyLibraryPage> createState() => _VocabularyLibraryPageState();
 }
@@ -386,7 +388,7 @@ class _VocabularyLibraryPageState extends State<VocabularyLibraryPage> {
                       _Nav(
                         icon: Icons.person_outline,
                         label: s.homeTabProfile,
-                        onTap: pending,
+                        onTap: widget.onProfile,
                       ),
                     ],
                   ),

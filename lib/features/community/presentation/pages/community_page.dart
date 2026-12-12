@@ -16,6 +16,7 @@ class CommunityPage extends ConsumerStatefulWidget {
     required this.onHome,
     required this.onCamera,
     required this.onLearning,
+    required this.onProfile,
     required this.onCreatePost,
     required this.onCreateStudyGroup,
     required this.onJoinStudyGroup,
@@ -26,6 +27,7 @@ class CommunityPage extends ConsumerStatefulWidget {
   final ValueChanged<String> onHome;
   final ValueChanged<String> onCamera;
   final ValueChanged<String> onLearning;
+  final ValueChanged<String> onProfile;
   final ValueChanged<String> onCreatePost;
   final ValueChanged<String> onCreateStudyGroup;
   final ValueChanged<String> onJoinStudyGroup;
@@ -408,6 +410,7 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
               onHome: () => widget.onHome(languageCode),
               onCamera: () => widget.onCamera(languageCode),
               onLearning: () => widget.onLearning(languageCode),
+              onProfile: () => widget.onProfile(languageCode),
               onPending: pending,
             ),
           ],
@@ -423,10 +426,11 @@ class _CommunityNavigation extends StatelessWidget {
     required this.onHome,
     required this.onCamera,
     required this.onLearning,
+    required this.onProfile,
     required this.onPending,
   });
   final AppLocalizations strings;
-  final VoidCallback onHome, onCamera, onLearning, onPending;
+  final VoidCallback onHome, onCamera, onLearning, onProfile, onPending;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -464,6 +468,8 @@ class _CommunityNavigation extends StatelessWidget {
                         ? onLearning
                         : i == 3
                         ? null
+                        : i == 4
+                        ? onProfile
                         : onPending,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(

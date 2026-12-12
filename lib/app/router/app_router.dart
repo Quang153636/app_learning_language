@@ -1,4 +1,5 @@
 import 'package:app_learning_language/features/community/presentation/pages/community_page.dart';
+import 'package:app_learning_language/features/profile/presentation/pages/profile_page.dart';
 import 'package:app_learning_language/features/community/presentation/pages/create_post_page.dart';
 import 'package:app_learning_language/features/community/presentation/pages/create_study_group_page.dart';
 import 'package:app_learning_language/features/community/presentation/pages/join_study_group_page.dart';
@@ -107,6 +108,40 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       if (previewEnabled)
         GoRoute(
+          path: '/__preview/profile/:language',
+          builder: (context, state) {
+            final language =
+                state.pathParameters['language']?.toUpperCase() ?? '';
+            final goals = _PreviewGoals.fromQuery(
+              state.uri.queryParameters,
+              language,
+            );
+            return ProfilePage(
+              languageCode: language,
+              english: HomePreviewFixtures.english(
+                dailyGoalWords: goals.english,
+              ),
+              chinese: HomePreviewFixtures.chinese(
+                dailyGoalWords: goals.chinese,
+              ),
+              onSwitchEnvironment: (_) => context.push(
+                '/__preview/switch-language/${language.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+              ),
+              onHome: () => context.go(_homePreviewLocation(language, goals)),
+              onLearning: () => context.push(
+                '/__preview/library/${language.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+              ),
+              onCommunity: () => context.push(
+                '/__preview/community/${language.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+              ),
+              onCamera: () => context.push(
+                '/__preview/camera/${language.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+              ),
+            );
+          },
+        ),
+      if (previewEnabled)
+        GoRoute(
           path: '/__preview/library/:language',
           builder: (context, state) {
             final language =
@@ -129,6 +164,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               onLanguageSelect: (selectedLanguage) => context.go(
                 '/__preview/library/${selectedLanguage.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+              ),
+              onProfile: () => context.push(
+                '/__preview/profile/${language.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
               ),
             );
           },
@@ -161,6 +199,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/__preview/community/$language',
             builder: (context, state) => CommunityPage(
               languageCode: language.toUpperCase(),
+              onProfile: (selectedLanguage) {
+                final goals = _PreviewGoals.fromQuery(
+                  state.uri.queryParameters,
+                  language.toUpperCase(),
+                );
+                context.push(
+                  '/__preview/profile/${selectedLanguage.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+                );
+              },
               onLearning: (selectedLanguage) {
                 final goals = _PreviewGoals.fromQuery(
                   state.uri.queryParameters,
@@ -324,6 +371,9 @@ Widget _buildHomePreview(
       : HomePreviewFixtures.english(dailyGoalWords: goals.english);
   return HomePage(
     data: homeData,
+    onProfileOpen: () => context.push(
+      '/__preview/profile/${activeLanguageCode.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+    ),
     onLearningOpen: () => context.push(
       '/__preview/library/${activeLanguageCode.toLowerCase()}'
       '?goalEn=${goals.english}&goalZh=${goals.chinese}',

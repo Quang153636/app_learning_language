@@ -1529,6 +1529,96 @@ abstract class AppLocalizations {
   /// **'Báo cáo bài viết'**
   String get postDetailReport;
 
+  /// No description provided for @profileTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hồ sơ cá nhân'**
+  String get profileTitle;
+
+  /// No description provided for @profileGlobal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tài khoản toàn cầu'**
+  String get profileGlobal;
+
+  /// No description provided for @profileTheme.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giao diện Sáng / Tối'**
+  String get profileTheme;
+
+  /// No description provided for @profileTotalWords.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tổng từ vựng'**
+  String get profileTotalWords;
+
+  /// No description provided for @profileTotalXp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tổng XP'**
+  String get profileTotalXp;
+
+  /// No description provided for @profileAchievements.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thành tựu'**
+  String get profileAchievements;
+
+  /// No description provided for @profileEdit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉnh sửa hồ sơ'**
+  String get profileEdit;
+
+  /// No description provided for @profileLanguages.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngôn ngữ đang học'**
+  String get profileLanguages;
+
+  /// No description provided for @profileAddLanguage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm ngôn ngữ'**
+  String get profileAddLanguage;
+
+  /// No description provided for @profileSelected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chọn'**
+  String get profileSelected;
+
+  /// No description provided for @profileEnvironmentSummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'{words} từ · {xp} XP · Chuỗi {days} ngày'**
+  String profileEnvironmentSummary(int words, String xp, int days);
+
+  /// No description provided for @profilePosts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài viết cộng đồng của tôi'**
+  String get profilePosts;
+
+  /// No description provided for @profileGroups.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhóm học & Bạn bè của tôi'**
+  String get profileGroups;
+
+  /// No description provided for @profileSecurity.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cài đặt & Bảo mật tài khoản'**
+  String get profileSecurity;
+
+  /// No description provided for @profileLogout.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng xuất'**
+  String get profileLogout;
+
   /// No description provided for @libraryTitle.
   ///
   /// In vi, this message translates to:

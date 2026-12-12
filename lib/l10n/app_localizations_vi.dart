@@ -826,6 +826,53 @@ class AppLocalizationsVi extends AppLocalizations {
   String get postDetailReport => 'Báo cáo bài viết';
 
   @override
+  String get profileTitle => 'Hồ sơ cá nhân';
+
+  @override
+  String get profileGlobal => 'Tài khoản toàn cầu';
+
+  @override
+  String get profileTheme => 'Giao diện Sáng / Tối';
+
+  @override
+  String get profileTotalWords => 'Tổng từ vựng';
+
+  @override
+  String get profileTotalXp => 'Tổng XP';
+
+  @override
+  String get profileAchievements => 'Thành tựu';
+
+  @override
+  String get profileEdit => 'Chỉnh sửa hồ sơ';
+
+  @override
+  String get profileLanguages => 'Ngôn ngữ đang học';
+
+  @override
+  String get profileAddLanguage => 'Thêm ngôn ngữ';
+
+  @override
+  String get profileSelected => 'Đang chọn';
+
+  @override
+  String profileEnvironmentSummary(int words, String xp, int days) {
+    return '$words từ · $xp XP · Chuỗi $days ngày';
+  }
+
+  @override
+  String get profilePosts => 'Bài viết cộng đồng của tôi';
+
+  @override
+  String get profileGroups => 'Nhóm học & Bạn bè của tôi';
+
+  @override
+  String get profileSecurity => 'Cài đặt & Bảo mật tài khoản';
+
+  @override
+  String get profileLogout => 'Đăng xuất';
+
+  @override
   String get libraryTitle => 'Từ vựng của tôi';
 
   @override
