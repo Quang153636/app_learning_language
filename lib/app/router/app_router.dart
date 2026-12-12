@@ -11,6 +11,7 @@ import 'package:app_learning_language/features/auth/presentation/pages/login_pag
 import 'package:app_learning_language/features/auth/presentation/pages/register_page.dart';
 import 'package:app_learning_language/features/camera/presentation/pages/ai_camera_page.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/pages/vocabulary_result_page.dart';
+import 'package:app_learning_language/features/vocabulary/presentation/pages/vocabulary_library_page.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/preview/vocabulary_preview_fixtures.dart';
 import 'package:app_learning_language/features/flashcard/presentation/pages/flashcard_page.dart';
 import 'package:app_learning_language/features/home/presentation/pages/home_page.dart';
@@ -106,6 +107,34 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       if (previewEnabled)
         GoRoute(
+          path: '/__preview/library/:language',
+          builder: (context, state) {
+            final language =
+                state.pathParameters['language']?.toUpperCase() ?? '';
+            final goals = _PreviewGoals.fromQuery(
+              state.uri.queryParameters,
+              language,
+            );
+            return VocabularyLibraryPage(
+              languageCode: language,
+              onFlashcard: () => context.push(
+                '/__preview/flashcard/${language.toLowerCase()}/cup',
+              ),
+              onHome: () => context.go(_homePreviewLocation(language, goals)),
+              onCommunity: () => context.push(
+                '/__preview/community/${language.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+              ),
+              onCamera: () => context.push(
+                '/__preview/camera/${language.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+              ),
+              onLanguageSelect: (selectedLanguage) => context.go(
+                '/__preview/library/${selectedLanguage.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+              ),
+            );
+          },
+        ),
+      if (previewEnabled)
+        GoRoute(
           path: '/__preview/vocabulary/:language/:objectId',
           builder: (context, state) {
             final languageCode =
@@ -132,6 +161,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/__preview/community/$language',
             builder: (context, state) => CommunityPage(
               languageCode: language.toUpperCase(),
+              onLearning: (selectedLanguage) {
+                final goals = _PreviewGoals.fromQuery(
+                  state.uri.queryParameters,
+                  language.toUpperCase(),
+                );
+                context.push(
+                  '/__preview/library/${selectedLanguage.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+                );
+              },
               onCreatePost: (selectedLanguage) => context.push(
                 '/__preview/community/create/${selectedLanguage.toLowerCase()}',
               ),
@@ -286,6 +324,10 @@ Widget _buildHomePreview(
       : HomePreviewFixtures.english(dailyGoalWords: goals.english);
   return HomePage(
     data: homeData,
+    onLearningOpen: () => context.push(
+      '/__preview/library/${activeLanguageCode.toLowerCase()}'
+      '?goalEn=${goals.english}&goalZh=${goals.chinese}',
+    ),
     onCommunityOpen: () => context.push(
       '/__preview/community/${activeLanguageCode.toLowerCase()}'
       '?goalEn=${goals.english}&goalZh=${goals.chinese}',

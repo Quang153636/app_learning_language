@@ -12,6 +12,7 @@ class HomePage extends StatelessWidget {
     required this.onCameraOpen,
     required this.onReviewTap,
     required this.onCommunityOpen,
+    required this.onLearningOpen,
   });
 
   final HomePreviewData data;
@@ -19,6 +20,7 @@ class HomePage extends StatelessWidget {
   final VoidCallback onCameraOpen;
   final VoidCallback onReviewTap;
   final VoidCallback onCommunityOpen;
+  final VoidCallback onLearningOpen;
 
   bool get _isChinese => data.variant == HomeLanguageVariant.chinese;
 
@@ -85,8 +87,7 @@ class HomePage extends StatelessWidget {
             HomeBottomNavigation(
               strings: strings,
               onCameraTap: onCameraOpen,
-              onLearningTap: () =>
-                  _showPending(context, strings.homeLearningPending),
+              onLearningTap: onLearningOpen,
               onCommunityTap: onCommunityOpen,
               onProfileTap: () =>
                   _showPending(context, strings.homeProfilePending),

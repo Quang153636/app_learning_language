@@ -1529,6 +1529,114 @@ abstract class AppLocalizations {
   /// **'Báo cáo bài viết'**
   String get postDetailReport;
 
+  /// No description provided for @libraryTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ vựng của tôi'**
+  String get libraryTitle;
+
+  /// No description provided for @libraryWords.
+  ///
+  /// In vi, this message translates to:
+  /// **'từ'**
+  String get libraryWords;
+
+  /// No description provided for @libraryTheme.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giao diện tối đang chờ triển khai'**
+  String get libraryTheme;
+
+  /// No description provided for @librarySelectLanguage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ngôn ngữ học'**
+  String get librarySelectLanguage;
+
+  /// No description provided for @libraryFlashcardDetail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ôn tập ngắt quãng'**
+  String get libraryFlashcardDetail;
+
+  /// No description provided for @libraryQuiz.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trắc nghiệm'**
+  String get libraryQuiz;
+
+  /// No description provided for @libraryQuizDetail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra nhanh'**
+  String get libraryQuizDetail;
+
+  /// No description provided for @libraryQuestions.
+  ///
+  /// In vi, this message translates to:
+  /// **'câu'**
+  String get libraryQuestions;
+
+  /// No description provided for @librarySearch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm từ vựng {language} hoặc nghĩa...'**
+  String librarySearch(String language);
+
+  /// No description provided for @libraryAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get libraryAll;
+
+  /// No description provided for @libraryReview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần ôn'**
+  String get libraryReview;
+
+  /// No description provided for @libraryLearned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thuộc'**
+  String get libraryLearned;
+
+  /// No description provided for @libraryLearning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang học'**
+  String get libraryLearning;
+
+  /// No description provided for @libraryCollections.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ sưu tập'**
+  String get libraryCollections;
+
+  /// No description provided for @librarySetCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} bộ từ'**
+  String librarySetCount(int count);
+
+  /// No description provided for @libraryRecent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu gần đây'**
+  String get libraryRecent;
+
+  /// No description provided for @libraryEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy từ vựng'**
+  String get libraryEmpty;
+
+  /// No description provided for @libraryPronunciation.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phát âm đang chờ tích hợp'**
+  String get libraryPronunciation;
+
   /// No description provided for @studyGroupsMyGroups.
   ///
   /// In vi, this message translates to:

@@ -826,6 +826,64 @@ class AppLocalizationsVi extends AppLocalizations {
   String get postDetailReport => 'Báo cáo bài viết';
 
   @override
+  String get libraryTitle => 'Từ vựng của tôi';
+
+  @override
+  String get libraryWords => 'từ';
+
+  @override
+  String get libraryTheme => 'Giao diện tối đang chờ triển khai';
+
+  @override
+  String get librarySelectLanguage => 'Chọn ngôn ngữ học';
+
+  @override
+  String get libraryFlashcardDetail => 'Ôn tập ngắt quãng';
+
+  @override
+  String get libraryQuiz => 'Trắc nghiệm';
+
+  @override
+  String get libraryQuizDetail => 'Kiểm tra nhanh';
+
+  @override
+  String get libraryQuestions => 'câu';
+
+  @override
+  String librarySearch(String language) {
+    return 'Tìm từ vựng $language hoặc nghĩa...';
+  }
+
+  @override
+  String get libraryAll => 'Tất cả';
+
+  @override
+  String get libraryReview => 'Cần ôn';
+
+  @override
+  String get libraryLearned => 'Đã thuộc';
+
+  @override
+  String get libraryLearning => 'Đang học';
+
+  @override
+  String get libraryCollections => 'Bộ sưu tập';
+
+  @override
+  String librarySetCount(int count) {
+    return '$count bộ từ';
+  }
+
+  @override
+  String get libraryRecent => 'Lưu gần đây';
+
+  @override
+  String get libraryEmpty => 'Không tìm thấy từ vựng';
+
+  @override
+  String get libraryPronunciation => 'Phát âm đang chờ tích hợp';
+
+  @override
   String get studyGroupsMyGroups => 'Nhóm học của tôi';
 
   @override
