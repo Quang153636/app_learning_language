@@ -59,7 +59,7 @@ class _CreateStudyGroupPageState extends State<CreateStudyGroupPage> {
         ? CreateStudyGroupPreviewFixtures.chinese
         : CreateStudyGroupPreviewFixtures.english;
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -69,7 +69,7 @@ class _CreateStudyGroupPageState extends State<CreateStudyGroupPage> {
                 children: [
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: Theme.of(context).colorScheme.surface,
                       shape: BoxShape.circle,
                       border: Border.all(color: AppColors.border),
                     ),
@@ -178,7 +178,9 @@ class _CreateStudyGroupPageState extends State<CreateStudyGroupPage> {
                                     labelStyle: AppTypography.label.copyWith(
                                       color: topic == entry.$1
                                           ? AppColors.onPrimary
-                                          : AppColors.textPrimary,
+                                          : Theme.of(context)
+                                                .colorScheme
+                                                .onSurface,
                                     ),
                                     onSelected: (_) =>
                                         setState(() => topic = entry.$1),
@@ -202,14 +204,18 @@ class _CreateStudyGroupPageState extends State<CreateStudyGroupPage> {
                                 height: 70,
                                 alignment: Alignment.center,
                                 decoration: BoxDecoration(
-                                  color: AppColors.surfaceSubtle,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHigh,
                                   border: Border.all(color: AppColors.border),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.qr_code_2,
                                   size: 48,
-                                  color: AppColors.textPrimary,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                 ),
                               ),
                             ),
@@ -225,7 +231,9 @@ class _CreateStudyGroupPageState extends State<CreateStudyGroupPage> {
                                   Text(
                                     fixture.inviteCode,
                                     style: AppTypography.caption.copyWith(
-                                      color: AppColors.primary,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                     ),
                                   ),
                                   Text(

@@ -1547,6 +1547,66 @@ abstract class AppLocalizations {
   /// **'Giao diện Sáng / Tối'**
   String get profileTheme;
 
+  /// No description provided for @themeAlwaysLight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Luôn dùng giao diện Sáng'**
+  String get themeAlwaysLight;
+
+  /// No description provided for @themeAlwaysDark.
+  ///
+  /// In vi, this message translates to:
+  /// **'Luôn dùng giao diện Tối'**
+  String get themeAlwaysDark;
+
+  /// No description provided for @themeFollowSystem.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo cài đặt hệ thống'**
+  String get themeFollowSystem;
+
+  /// No description provided for @themeLightHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nền sáng dịu mát, phù hợp ban ngày'**
+  String get themeLightHint;
+
+  /// No description provided for @themeDarkHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giảm chói khi học từ vựng buổi tối'**
+  String get themeDarkHint;
+
+  /// No description provided for @themeSystemHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự động đồng bộ theo thiết bị iOS / Android'**
+  String get themeSystemHint;
+
+  /// No description provided for @themeLightPreview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chế độ Sáng'**
+  String get themeLightPreview;
+
+  /// No description provided for @themeDarkPreview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chế độ Tối'**
+  String get themeDarkPreview;
+
+  /// No description provided for @themeApply.
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp dụng cho toàn bộ ứng dụng'**
+  String get themeApply;
+
+  /// No description provided for @themeBack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại'**
+  String get themeBack;
+
   /// No description provided for @profileTotalWords.
   ///
   /// In vi, this message translates to:

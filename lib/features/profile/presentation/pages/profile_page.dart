@@ -18,11 +18,13 @@ class ProfilePage extends StatelessWidget {
     required this.onLearning,
     required this.onCommunity,
     required this.onCamera,
+    required this.onThemeSettings,
   });
   final String languageCode;
   final HomePreviewData english, chinese;
   final ValueChanged<String> onSwitchEnvironment;
   final VoidCallback onHome, onLearning, onCommunity, onCamera;
+  final VoidCallback onThemeSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +35,7 @@ class ProfilePage extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(s.communityPending)));
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -69,7 +71,7 @@ class ProfilePage extends StatelessWidget {
                           ),
                         ),
                         IconButton(
-                          onPressed: pending,
+                          onPressed: onThemeSettings,
                           tooltip: s.profileTheme,
                           icon: const Icon(Icons.dark_mode_outlined),
                         ),
@@ -89,9 +91,18 @@ class ProfilePage extends StatelessWidget {
                           child: Chip(
                             backgroundColor: zh
                                 ? AppColors.infoBackground
-                                : AppColors.primarySoft,
+                                : Theme.of(context)
+                                      .colorScheme
+                                      .primaryContainer,
                             label: Text(
                               '$languageCode ${zh ? s.homeChinese : s.homeEnglish}',
+                              style: TextStyle(
+                                color: zh
+                                    ? AppColors.infoForeground
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .onPrimaryContainer,
+                              ),
                             ),
                           ),
                         ),
@@ -233,7 +244,9 @@ class ProfilePage extends StatelessWidget {
                                               s.profileSelected,
                                               style: AppTypography.caption
                                                   .copyWith(
-                                                    color: AppColors.primary,
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .primary,
                                                   ),
                                             ),
                                         ],
@@ -249,9 +262,11 @@ class ProfilePage extends StatelessWidget {
                                     ],
                                   ),
                                 ),
-                                const Icon(
+                                Icon(
                                   Icons.chevron_right,
-                                  color: AppColors.textSecondary,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                               ],
                             ),
@@ -265,7 +280,7 @@ class ProfilePage extends StatelessWidget {
                           _MenuItem(
                             icon: Icons.dark_mode_outlined,
                             label: s.profileTheme,
-                            onTap: pending,
+                            onTap: onThemeSettings,
                           ),
                           _MenuItem(
                             icon: Icons.article_outlined,
@@ -298,7 +313,7 @@ class ProfilePage extends StatelessWidget {
             SafeArea(
               top: false,
               child: ColoredBox(
-                color: AppColors.surface,
+                color: Theme.of(context).colorScheme.surface,
                 child: SizedBox(
                   height: MediaQuery.textScalerOf(context).scale(12) >= 18
                       ? MediaQuery.textScalerOf(context).scale(12) * 8 + 32
@@ -318,6 +333,14 @@ class ProfilePage extends StatelessWidget {
                       SizedBox(
                         width: 56,
                         child: IconButton.filled(
+                          style: IconButton.styleFrom(
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .primary,
+                            foregroundColor: Theme.of(context)
+                                .colorScheme
+                                .onPrimary,
+                          ),
                           onPressed: onCamera,
                           tooltip: s.homeCameraAction,
                           icon: const Icon(Icons.camera_alt_outlined),
@@ -353,7 +376,9 @@ class _Metric extends StatelessWidget {
     children: [
       Text(
         value,
-        style: AppTypography.bodyStrong.copyWith(color: AppColors.primary),
+        style: AppTypography.bodyStrong.copyWith(
+          color: Theme.of(context).colorScheme.primary,
+        ),
       ),
       Text(label, style: AppTypography.caption),
     ],
@@ -381,7 +406,9 @@ class _MenuItem extends StatelessWidget {
           Icon(
             icon,
             size: 18,
-            color: danger ? AppColors.errorForeground : AppColors.primary,
+            color: danger
+                ? Theme.of(context).colorScheme.error
+                : Theme.of(context).colorScheme.primary,
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
@@ -389,14 +416,16 @@ class _MenuItem extends StatelessWidget {
               label,
               style: AppTypography.label.copyWith(
                 color: danger
-                    ? AppColors.errorForeground
-                    : AppColors.textPrimary,
+                    ? Theme.of(context).colorScheme.error
+                    : Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
           Icon(
             Icons.chevron_right,
-            color: danger ? AppColors.errorForeground : AppColors.textSecondary,
+            color: danger
+                ? Theme.of(context).colorScheme.error
+                : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ],
       ),
@@ -424,13 +453,17 @@ class _Nav extends StatelessWidget {
         children: [
           Icon(
             icon,
-            color: selected ? AppColors.primary : AppColors.textSecondary,
+            color: selected
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           Text(
             label,
             textAlign: TextAlign.center,
             style: AppTypography.caption.copyWith(
-              color: selected ? AppColors.primary : AppColors.textSecondary,
+              color: selected
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ],

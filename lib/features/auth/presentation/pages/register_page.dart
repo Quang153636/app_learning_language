@@ -75,7 +75,9 @@ class _RegisterPageState extends State<RegisterPage> {
                           Text(
                             strings.registerDescription,
                             style: AppTypography.body.copyWith(
-                              color: AppColors.textSecondary,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                             ),
                           ),
                           const SizedBox(height: AppSpacing.md),
@@ -103,7 +105,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             ),
                             icon: Icon(
                               Icons.account_circle_outlined,
-                              color: AppColors.primary,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                             label: Text(strings.registerGoogle),
                           ),
@@ -116,7 +118,9 @@ class _RegisterPageState extends State<RegisterPage> {
                                 Text(
                                   strings.registerHasAccount,
                                   style: AppTypography.body.copyWith(
-                                    color: AppColors.textSecondary,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                                   ),
                                 ),
                                 TextButton(
@@ -153,7 +157,7 @@ class _RegisterPageState extends State<RegisterPage> {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: Theme.of(context).colorScheme.surface,
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.border),
               ),
@@ -166,7 +170,7 @@ class _RegisterPageState extends State<RegisterPage> {
             strings.registerHeader,
             textAlign: TextAlign.center,
             style: AppTypography.bodyStrong.copyWith(
-              color: AppColors.textPrimary,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),
@@ -325,8 +329,8 @@ class _RegisterPageState extends State<RegisterPage> {
       hintText: hint,
       prefixIcon: Icon(icon),
       suffixIcon: suffix,
-      prefixIconColor: AppColors.textSecondary,
-      suffixIconColor: AppColors.textSecondary,
+      prefixIconColor: Theme.of(context).colorScheme.onSurfaceVariant,
+      suffixIconColor: Theme.of(context).colorScheme.onSurfaceVariant,
     );
   }
 
@@ -359,18 +363,22 @@ class _RegisterPageState extends State<RegisterPage> {
                     child: Text.rich(
                       TextSpan(
                         style: AppTypography.caption.copyWith(
-                          color: AppColors.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         children: [
                           TextSpan(text: strings.registerConsentPrefix),
                           TextSpan(
                             text: strings.registerTermsLabel,
-                            style: const TextStyle(color: AppColors.primary),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                           ),
                           TextSpan(text: strings.registerConsentConnector),
                           TextSpan(
                             text: strings.registerPrivacyLabel,
-                            style: const TextStyle(color: AppColors.primary),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                           ),
                           TextSpan(text: strings.registerConsentSuffix),
                         ],
@@ -388,7 +396,7 @@ class _RegisterPageState extends State<RegisterPage> {
             child: Text(
               strings.registerConsentRequired,
               style: AppTypography.caption.copyWith(
-                color: AppColors.errorForeground,
+                color: Theme.of(context).colorScheme.error,
               ),
             ),
           ),
@@ -407,7 +415,7 @@ class _RegisterPageState extends State<RegisterPage> {
               strings.registerOrContinue,
               textAlign: TextAlign.center,
               style: AppTypography.caption.copyWith(
-                color: AppColors.textSecondary,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),

@@ -36,11 +36,11 @@ class HomeHeader extends StatelessWidget {
       label: strings.homeAvatarSemantics(data.displayName),
       child: CircleAvatar(
         radius: 17,
-        backgroundColor: AppColors.surfaceSubtle,
-        child: const Icon(
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+        child: Icon(
           Icons.person_rounded,
           size: 22,
-          color: AppColors.textSecondary,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     );
@@ -55,7 +55,9 @@ class HomeHeader extends StatelessWidget {
         ),
         Text(
           strings.homeEnvironment(data.languageName),
-          style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.caption.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -249,7 +251,7 @@ class MetricCard extends StatelessWidget {
               label,
               textAlign: TextAlign.center,
               style: AppTypography.caption.copyWith(
-                color: AppColors.textSecondary,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -415,7 +417,9 @@ class DailyGoalCard extends StatelessWidget {
                 Text(
                   strings.homeGoalProgress(data.wordsLearnedToday, goal),
                   style: AppTypography.label.copyWith(
-                    color: AppColors.infoForeground,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Theme.of(context).colorScheme.secondary
+                        : AppColors.infoForeground,
                   ),
                 ),
               ],
@@ -482,7 +486,9 @@ class GoalSummary extends StatelessWidget {
         vertical: AppSpacing.xxs,
       ),
       decoration: BoxDecoration(
-        color: warning ? AppColors.warningBackground : AppColors.surfaceSubtle,
+        color: warning
+            ? AppColors.warningBackground
+            : Theme.of(context).colorScheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(AppRadius.control),
       ),
       child: Wrap(
@@ -495,7 +501,7 @@ class GoalSummary extends StatelessWidget {
             style: AppTypography.caption.copyWith(
               color: warning
                   ? AppColors.warningForeground
-                  : AppColors.textMuted,
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
           Text(
@@ -503,7 +509,7 @@ class GoalSummary extends StatelessWidget {
             style: AppTypography.label.copyWith(
               color: warning
                   ? AppColors.warningForeground
-                  : AppColors.textPrimary,
+                  : Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ],
@@ -599,7 +605,7 @@ class ReviewCard extends StatelessWidget {
                           data.wordsToReview,
                         ),
                     style: AppTypography.caption.copyWith(
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -730,7 +736,7 @@ class CommunityCard extends StatelessWidget {
                       topLabel,
                       textAlign: TextAlign.end,
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.textSecondary,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),
@@ -740,13 +746,13 @@ class CommunityCard extends StatelessWidget {
               Text(
                 title,
                 style: AppTypography.label.copyWith(
-                  color: AppColors.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               Text(
                 detail,
                 style: AppTypography.caption.copyWith(
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -824,9 +830,13 @@ class HomeBottomNavigation extends StatelessWidget {
       top: false,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border)),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
         ),
         child: largeText
             ? Padding(
@@ -883,7 +893,9 @@ class HomeNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.textSecondary;
+    final color = selected
+        ? Theme.of(context).colorScheme.primary
+        : Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Semantics(
       button: !selected,

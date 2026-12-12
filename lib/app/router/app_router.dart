@@ -1,5 +1,6 @@
 import 'package:app_learning_language/features/community/presentation/pages/community_page.dart';
 import 'package:app_learning_language/features/profile/presentation/pages/profile_page.dart';
+import 'package:app_learning_language/features/profile/presentation/pages/theme_settings_page.dart';
 import 'package:app_learning_language/features/community/presentation/pages/create_post_page.dart';
 import 'package:app_learning_language/features/community/presentation/pages/create_study_group_page.dart';
 import 'package:app_learning_language/features/community/presentation/pages/join_study_group_page.dart';
@@ -137,8 +138,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               onCamera: () => context.push(
                 '/__preview/camera/${language.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
               ),
+              onThemeSettings: () => context.push(
+                '/__preview/profile/theme/${language.toLowerCase()}?goalEn=${goals.english}&goalZh=${goals.chinese}',
+              ),
             );
           },
+        ),
+      if (previewEnabled)
+        GoRoute(
+          path: '/__preview/profile/theme/:language',
+          builder: (context, state) => ThemeSettingsPage(
+            onBack: () => context.canPop() ? context.pop() : context.go('/'),
+          ),
         ),
       if (previewEnabled)
         GoRoute(

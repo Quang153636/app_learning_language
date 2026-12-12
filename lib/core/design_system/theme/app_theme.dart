@@ -5,6 +5,66 @@ import 'package:app_learning_language/core/design_system/tokens/app_typography.d
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppTheme {
+  static final _darkScheme = ColorScheme.fromSeed(
+    seedColor: AppColors.primary,
+    brightness: Brightness.dark,
+  );
+
+  static final dark = light.copyWith(
+    colorScheme: _darkScheme,
+    iconTheme: IconThemeData(color: _darkScheme.onSurface),
+    appBarTheme: AppBarTheme(
+      backgroundColor: _darkScheme.surface,
+      foregroundColor: _darkScheme.onSurface,
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: _darkScheme.surfaceContainerHigh,
+      selectedColor: _darkScheme.primaryContainer,
+      labelStyle: TextStyle(color: _darkScheme.onSurface),
+    ),
+    scaffoldBackgroundColor: _darkScheme.surface,
+    textTheme: light.textTheme.apply(
+      bodyColor: _darkScheme.onSurface,
+      displayColor: _darkScheme.onSurface,
+    ),
+    cardTheme: light.cardTheme.copyWith(
+      color: _darkScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        side: BorderSide(color: _darkScheme.outlineVariant),
+      ),
+    ),
+    inputDecorationTheme: light.inputDecorationTheme.copyWith(
+      fillColor: _darkScheme.surfaceContainerLow,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.control),
+        borderSide: BorderSide(color: _darkScheme.outline),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.control),
+        borderSide: BorderSide(color: _darkScheme.primary, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.control),
+        borderSide: BorderSide(color: _darkScheme.error),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: _darkScheme.onSurface,
+        textStyle: AppTypography.button,
+        side: BorderSide(color: _darkScheme.outline),
+        minimumSize: const Size(0, AppSpacing.controlMinHeight),
+      ),
+    ),
+    dividerTheme: DividerThemeData(color: _darkScheme.outlineVariant),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: _darkScheme.secondary,
+      linearTrackColor: _darkScheme.surfaceContainerHigh,
+      linearMinHeight: 8,
+    ),
+  );
+
   static final light = ThemeData(
     useMaterial3: true,
     colorScheme: const ColorScheme.light(
@@ -20,9 +80,11 @@ abstract final class AppTheme {
       onError: AppColors.onPrimary,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
+      onSurfaceVariant: AppColors.textSecondary,
       surfaceContainerLowest: AppColors.surface,
       surfaceContainerLow: AppColors.canvas,
       surfaceContainer: AppColors.surfaceSubtle,
+      surfaceContainerHigh: AppColors.surfaceSubtle,
       outline: AppColors.controlBorder,
       outlineVariant: AppColors.border,
       surfaceTint: AppColors.primary,

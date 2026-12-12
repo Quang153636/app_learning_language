@@ -186,6 +186,12 @@ class _VocabularyCard extends StatelessWidget {
     final meaningColor = data.languageCode == 'ZH'
         ? AppColors.infoForeground
         : AppColors.rank;
+    final readableMeaningColor = Theme.of(context).brightness == Brightness.dark
+        ? ColorScheme.fromSeed(
+            seedColor: meaningColor,
+            brightness: Brightness.dark,
+          ).primary
+        : meaningColor;
 
     return Card(
       child: Padding(
@@ -237,8 +243,12 @@ class _VocabularyCard extends StatelessWidget {
                           ),
                           _InfoTag(
                             text: data.partOfSpeech,
-                            background: AppColors.surfaceSubtle,
-                            foreground: AppColors.textSecondary,
+                            background: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHigh,
+                            foreground: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                         ],
                       ),
@@ -249,7 +259,9 @@ class _VocabularyCard extends StatelessWidget {
                             child: Text(
                               data.pronunciation,
                               style: AppTypography.body.copyWith(
-                                color: AppColors.textSecondary,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
                           ),
@@ -269,13 +281,15 @@ class _VocabularyCard extends StatelessWidget {
             Text(
               strings.vocabularyMeaningHeading,
               style: AppTypography.label.copyWith(
-                color: AppColors.textSecondary,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppSpacing.xxs),
             Text(
               data.meaningVi,
-              style: AppTypography.cardTitle.copyWith(color: meaningColor),
+              style: AppTypography.cardTitle.copyWith(
+                color: readableMeaningColor,
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             _ExampleCard(
@@ -389,7 +403,9 @@ class _ExampleCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.canvas,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).colorScheme.surfaceContainerHigh
+            : AppColors.canvas,
         borderRadius: BorderRadius.circular(AppRadius.control),
       ),
       child: Column(
@@ -403,7 +419,7 @@ class _ExampleCard extends StatelessWidget {
               final heading = Text(
                 strings.vocabularyExampleHeading,
                 style: AppTypography.label.copyWith(
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               );
               if (compact) {
@@ -432,7 +448,9 @@ class _ExampleCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.xxs),
           Text(
             data.exampleTranslation,
-            style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+            style: AppTypography.body.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -456,9 +474,11 @@ class _VocabularyFooter extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(
+          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

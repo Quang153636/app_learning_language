@@ -172,8 +172,12 @@ class _PostDetailPageState extends ConsumerState<PostDetailPage> {
                                                 widget.languageCode,
                                                 item,
                                               )
-                                              ? AppColors.errorForeground
-                                              : AppColors.textSecondary,
+                                              ? Theme.of(context)
+                                                    .colorScheme
+                                                    .error
+                                              : Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
                                         ),
                                         label: Text(
                                           s.postDetailLikes(

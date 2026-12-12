@@ -835,6 +835,36 @@ class AppLocalizationsVi extends AppLocalizations {
   String get profileTheme => 'Giao diện Sáng / Tối';
 
   @override
+  String get themeAlwaysLight => 'Luôn dùng giao diện Sáng';
+
+  @override
+  String get themeAlwaysDark => 'Luôn dùng giao diện Tối';
+
+  @override
+  String get themeFollowSystem => 'Theo cài đặt hệ thống';
+
+  @override
+  String get themeLightHint => 'Nền sáng dịu mát, phù hợp ban ngày';
+
+  @override
+  String get themeDarkHint => 'Giảm chói khi học từ vựng buổi tối';
+
+  @override
+  String get themeSystemHint => 'Tự động đồng bộ theo thiết bị iOS / Android';
+
+  @override
+  String get themeLightPreview => 'Chế độ Sáng';
+
+  @override
+  String get themeDarkPreview => 'Chế độ Tối';
+
+  @override
+  String get themeApply => 'Áp dụng cho toàn bộ ứng dụng';
+
+  @override
+  String get themeBack => 'Quay lại';
+
+  @override
   String get profileTotalWords => 'Tổng từ vựng';
 
   @override

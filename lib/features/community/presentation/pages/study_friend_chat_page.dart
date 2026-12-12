@@ -67,12 +67,12 @@ class _StudyFriendChatPageState extends State<StudyFriendChatPage> {
     }
     final valid = chat != null && friend != null && vocabulary != null;
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
             Container(
-              color: AppColors.surface,
+              color: Theme.of(context).colorScheme.surface,
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.sm,
                 vertical: AppSpacing.xs,
@@ -143,6 +143,11 @@ class _StudyFriendChatPageState extends State<StudyFriendChatPage> {
                               decoration: BoxDecoration(
                                 color: message.isOwn
                                     ? AppColors.primary
+                                    : Theme.of(context).brightness ==
+                                          Brightness.dark
+                                    ? Theme.of(context)
+                                          .colorScheme
+                                          .surfaceContainerLow
                                     : AppColors.surface,
                                 border: message.isOwn
                                     ? null
@@ -161,7 +166,9 @@ class _StudyFriendChatPageState extends State<StudyFriendChatPage> {
                                       style: AppTypography.body.copyWith(
                                         color: message.isOwn
                                             ? AppColors.onPrimary
-                                            : AppColors.textPrimary,
+                                            : Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface,
                                       ),
                                     ),
                                     Text(
@@ -169,7 +176,9 @@ class _StudyFriendChatPageState extends State<StudyFriendChatPage> {
                                       style: AppTypography.caption.copyWith(
                                         color: message.isOwn
                                             ? AppColors.onPrimary
-                                            : AppColors.textMuted,
+                                            : Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
                                       ),
                                     ),
                                   ],
@@ -193,7 +202,9 @@ class _StudyFriendChatPageState extends State<StudyFriendChatPage> {
                                   Text(
                                     s.studyChatSharedVocabulary,
                                     style: AppTypography.label.copyWith(
-                                      color: AppColors.primary,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                     ),
                                   ),
                                   Text(
@@ -220,7 +231,7 @@ class _StudyFriendChatPageState extends State<StudyFriendChatPage> {
               ),
             if (valid)
               Container(
-                color: AppColors.surface,
+                color: Theme.of(context).colorScheme.surface,
                 padding: const EdgeInsets.all(AppSpacing.xs),
                 child: Row(
                   children: [

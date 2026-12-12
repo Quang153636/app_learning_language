@@ -101,7 +101,9 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                                       ? s.communityChineseOnly
                                       : s.communityEnglishOnly,
                                   style: AppTypography.caption.copyWith(
-                                    color: AppColors.textSecondary,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                                   ),
                                 ),
                               ],
@@ -124,12 +126,20 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                             child: Chip(
                               backgroundColor: zh
                                   ? AppColors.infoBackground
-                                  : AppColors.primarySoft,
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .primaryContainer,
                               label: Text(
                                 zh
                                     ? 'ZH ${s.homeChinese}'
                                     : 'EN ${s.homeEnglish}',
-                                style: AppTypography.caption,
+                                style: AppTypography.caption.copyWith(
+                                  color: zh
+                                      ? AppColors.infoForeground
+                                      : Theme.of(context)
+                                            .colorScheme
+                                            .onPrimaryContainer,
+                                ),
                               ),
                             ),
                           ),
@@ -151,8 +161,10 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                                 onPressed: () => setState(() => tabIndex = 0),
                                 style: TextButton.styleFrom(
                                   foregroundColor: tabIndex == 0
-                                      ? AppColors.primary
-                                      : AppColors.textSecondary,
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                 ),
                                 child: Text(s.communityPosts),
                               ),
@@ -163,8 +175,10 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                                 onPressed: () => setState(() => tabIndex = 1),
                                 style: TextButton.styleFrom(
                                   foregroundColor: tabIndex == 1
-                                      ? AppColors.primary
-                                      : AppColors.textSecondary,
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                 ),
                                 child: Text(s.communityGroups),
                               ),
@@ -172,7 +186,9 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                             TextButton(
                               onPressed: pending,
                               style: TextButton.styleFrom(
-                                foregroundColor: AppColors.textSecondary,
+                                foregroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                               child: Text(s.communityLeagues),
                             ),
@@ -235,7 +251,7 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                                 labelStyle: AppTypography.label.copyWith(
                                   color: filter == entry.$1
                                       ? AppColors.onPrimary
-                                      : AppColors.textPrimary,
+                                      : Theme.of(context).colorScheme.onSurface,
                                 ),
                                 label: Text(entry.$2),
                                 selected: filter == entry.$1,
@@ -291,7 +307,9 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                                       style: TextButton.styleFrom(
                                         padding: EdgeInsets.zero,
                                         alignment: Alignment.centerLeft,
-                                        foregroundColor: AppColors.textPrimary,
+                                        foregroundColor: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface,
                                       ),
                                       onPressed: () => widget.onPostDetail(
                                         languageCode,
@@ -305,7 +323,9 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                                     Text(
                                       post.body,
                                       style: AppTypography.caption.copyWith(
-                                        color: AppColors.textSecondary,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                       ),
                                     ),
                                     if (post.image != null)
@@ -340,8 +360,12 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                                                   languageCode,
                                                   post,
                                                 )
-                                                ? AppColors.errorForeground
-                                                : AppColors.textSecondary,
+                                                ? Theme.of(context)
+                                                      .colorScheme
+                                                      .error
+                                                : Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
                                           ),
                                           onPressed: () => reactions.toggleLike(
                                             languageCode,
@@ -450,7 +474,7 @@ class _CommunityNavigation extends StatelessWidget {
         Icons.person_outline,
       ];
       return ColoredBox(
-        color: AppColors.surface,
+        color: Theme.of(context).colorScheme.surface,
         child: Wrap(
           alignment: WrapAlignment.center,
           children: [
@@ -495,16 +519,20 @@ class _CommunityNavigation extends StatelessWidget {
                             Icon(
                               icons[i],
                               color: i == 3
-                                  ? AppColors.primary
-                                  : AppColors.textSecondary,
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                             ),
                           if (i != 2)
                             Text(
                               labels[i],
                               style: AppTypography.caption.copyWith(
                                 color: i == 3
-                                    ? AppColors.primary
-                                    : AppColors.textSecondary,
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
                               ),
                               textAlign: TextAlign.center,
                             ),

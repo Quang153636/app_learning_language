@@ -66,7 +66,6 @@ void main() {
     for (final label in [
       'Chỉnh sửa hồ sơ',
       'Thêm ngôn ngữ',
-      'Giao diện Sáng / Tối',
       'Bài viết cộng đồng của tôi',
       'Nhóm học & Bạn bè của tôi',
       'Cài đặt & Bảo mật tài khoản',

@@ -64,7 +64,9 @@ class _ChooseLanguagePageState extends State<ChooseLanguagePage> {
                           Text(
                             strings.chooseLanguageDescription,
                             style: AppTypography.body.copyWith(
-                              color: AppColors.textSecondary,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                             ),
                           ),
                           const SizedBox(height: AppSpacing.xxxl),
@@ -180,8 +182,8 @@ class _Header extends StatelessWidget {
             onPressed: onBack,
             tooltip: strings.chooseLanguageBack,
             style: IconButton.styleFrom(
-              backgroundColor: AppColors.surface,
-              foregroundColor: AppColors.textPrimary,
+              backgroundColor: Theme.of(context).colorScheme.surface,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
               side: const BorderSide(color: AppColors.border),
             ),
             icon: const Icon(Icons.arrow_back_rounded, size: 20),
@@ -255,7 +257,9 @@ class _LanguageOption extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       selected: selected,
       child: Material(
-        color: AppColors.surface,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).colorScheme.surfaceContainerLow
+            : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
           side: BorderSide(
@@ -278,7 +282,7 @@ class _LanguageOption extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: selected
                         ? AppColors.primarySoft
-                        : AppColors.surfaceSubtle,
+                        : Theme.of(context).colorScheme.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(AppRadius.control),
                   ),
                   child: Text(
@@ -286,7 +290,7 @@ class _LanguageOption extends StatelessWidget {
                     style: AppTypography.label.copyWith(
                       color: selected
                           ? AppColors.onPrimarySoft
-                          : AppColors.textPrimary,
+                          : Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -299,7 +303,7 @@ class _LanguageOption extends StatelessWidget {
                       Text(
                         description,
                         style: AppTypography.caption.copyWith(
-                          color: AppColors.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -348,7 +352,7 @@ class _DailyGoalSelector extends StatelessWidget {
                 Text(
                   strings.chooseLanguageDailyGoal,
                   style: AppTypography.label.copyWith(
-                    color: AppColors.textPrimary,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 Text(
@@ -411,8 +415,10 @@ class _GoalOption extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
           foregroundColor: selected
               ? AppColors.onPrimarySoft
-              : AppColors.textPrimary,
-          backgroundColor: selected ? AppColors.primarySoft : AppColors.surface,
+              : Theme.of(context).colorScheme.onSurface,
+          backgroundColor: selected
+              ? AppColors.primarySoft
+              : Theme.of(context).colorScheme.surface,
           side: BorderSide(
             color: selected ? AppColors.primary : AppColors.border,
             width: selected ? 1.5 : 1,

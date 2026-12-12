@@ -93,7 +93,7 @@ class _WelcomeContent extends StatelessWidget {
                         strings.welcomeDescription,
                         textAlign: TextAlign.center,
                         style: AppTypography.body.copyWith(
-                          color: AppColors.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.md),
@@ -150,7 +150,7 @@ class _WelcomeHeader extends StatelessWidget {
               child: Text(
                 strings.welcomeBrand,
                 style: AppTypography.cardTitle.copyWith(
-                  color: AppColors.textPrimary,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),
@@ -221,7 +221,7 @@ class _LearningLanguageChips extends StatelessWidget {
       children: labels.map((label) {
         return DecoratedBox(
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: Theme.of(context).colorScheme.surface,
             border: Border.all(color: AppColors.border),
             borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
@@ -232,7 +232,9 @@ class _LearningLanguageChips extends StatelessWidget {
             ),
             child: Text(
               label,
-              style: AppTypography.label.copyWith(color: AppColors.textPrimary),
+              style: AppTypography.label.copyWith(
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
             ),
           ),
         );

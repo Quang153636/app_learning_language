@@ -133,7 +133,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                             labelStyle: AppTypography.label.copyWith(
                               color: topic == entry.$1
                                   ? AppColors.onPrimary
-                                  : AppColors.textPrimary,
+                                  : Theme.of(context).colorScheme.onSurface,
                             ),
                             onSelected: (_) => setState(() => topic = entry.$1),
                           ),

@@ -1,4 +1,3 @@
-import 'package:app_learning_language/core/design_system/tokens/app_colors.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_radius.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
 import 'package:app_learning_language/features/home/presentation/preview/home_preview_fixtures.dart';
@@ -53,7 +52,7 @@ class _SwitchEnvironmentPageState extends State<SwitchEnvironmentPage> {
     final isOtherSelected = _selectedLanguageCode == other.languageCode;
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [

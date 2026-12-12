@@ -36,8 +36,8 @@ class SwitchEnvironmentHeader extends StatelessWidget {
                 onPressed: onClose,
                 tooltip: strings.switchEnvironmentClose,
                 style: IconButton.styleFrom(
-                  backgroundColor: AppColors.surface,
-                  foregroundColor: AppColors.textPrimary,
+                  backgroundColor: Theme.of(context).colorScheme.surface,
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
                   side: const BorderSide(color: AppColors.border),
                 ),
                 icon: const Icon(Icons.close_rounded, size: 20),
@@ -108,7 +108,9 @@ class SwitchEnvironmentSectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       label,
-      style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+      style: AppTypography.label.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
     );
   }
 }
@@ -150,7 +152,9 @@ class SwitchEnvironmentCard extends StatelessWidget {
       selected: selected,
       label: semanticsLabel,
       child: Material(
-        color: AppColors.surface,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).colorScheme.surfaceContainerLow
+            : AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.control),
         child: InkWell(
           onTap: onTap,
@@ -186,7 +190,7 @@ class SwitchEnvironmentCard extends StatelessWidget {
                       Text(
                         summary,
                         style: AppTypography.caption.copyWith(
-                          color: AppColors.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -194,10 +198,10 @@ class SwitchEnvironmentCard extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 if (active)
-                  const Icon(
+                  Icon(
                     Icons.check_circle_rounded,
                     size: 20,
-                    color: AppColors.primary,
+                    color: Theme.of(context).colorScheme.primary,
                   )
                 else
                   EnvironmentActionPill(label: actionLabel),
@@ -231,7 +235,9 @@ class UnstartedEnvironmentCard extends StatelessWidget {
       label: strings.switchEnvironmentAddSemantics(languageName),
       hint: strings.switchEnvironmentAddPending(languageCode),
       child: Material(
-        color: AppColors.surface,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).colorScheme.surfaceContainerLow
+            : AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.control),
         child: InkWell(
           onTap: onTap,
@@ -250,8 +256,10 @@ class UnstartedEnvironmentCard extends StatelessWidget {
               children: [
                 EnvironmentLanguageBadge(
                   code: languageCode,
-                  backgroundColor: AppColors.surfaceSubtle,
-                  foregroundColor: AppColors.textPrimary,
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .surfaceContainerHigh,
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
@@ -263,16 +271,16 @@ class UnstartedEnvironmentCard extends StatelessWidget {
                       Text(
                         strings.switchEnvironmentNotStarted,
                         style: AppTypography.caption.copyWith(
-                          color: AppColors.textSecondary,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                const Icon(
+                Icon(
                   Icons.add_circle_outline_rounded,
-                  color: AppColors.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   size: 18,
                 ),
               ],

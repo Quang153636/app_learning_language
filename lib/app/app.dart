@@ -1,4 +1,5 @@
 import 'package:app_learning_language/app/router/app_router.dart';
+import 'package:app_learning_language/app/theme/app_theme_mode.dart';
 import 'package:app_learning_language/core/design_system/theme/app_theme.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +20,9 @@ class LingoLensApp extends ConsumerWidget {
         ...GlobalMaterialLocalizations.delegates,
       ],
       theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ref.watch(appThemeModeProvider),
+      themeAnimationDuration: Duration.zero,
       routerConfig: ref.watch(appRouterProvider),
     );
   }

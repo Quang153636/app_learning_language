@@ -54,7 +54,7 @@ class _FlashcardPageState extends State<FlashcardPage> {
         : strings.homeEnglish;
 
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Semantics(
         container: true,
         namesRoute: true,
@@ -91,8 +91,10 @@ class _FlashcardPageState extends State<FlashcardPage> {
                           child: LinearProgressIndicator(
                             value: (_currentIndex + 1) / cards.length,
                             minHeight: 6,
-                            backgroundColor: AppColors.progressTrack,
-                            color: AppColors.primary,
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHigh,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
                       ),
@@ -222,7 +224,7 @@ class _FlashcardHeader extends StatelessWidget {
       onPressed: onClose,
       icon: const Icon(Icons.close_rounded),
       style: IconButton.styleFrom(
-        foregroundColor: AppColors.textPrimary,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
         side: const BorderSide(color: AppColors.border),
         shape: const CircleBorder(),
       ),
@@ -350,17 +352,19 @@ class _FlashcardSurface extends StatelessWidget {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.touch_app_outlined,
                                   size: 16,
-                                  color: AppColors.primary,
+                                  color: Theme.of(context).colorScheme.primary,
                                 ),
                                 const SizedBox(width: AppSpacing.xxs),
                                 Flexible(
                                   child: Text(
                                     strings.flashcardFlipHint,
                                     style: AppTypography.caption.copyWith(
-                                      color: AppColors.primary,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                     ),
                                     textAlign: TextAlign.center,
                                   ),
@@ -401,7 +405,7 @@ class _FlashcardCardHeader extends StatelessWidget {
         vertical: AppSpacing.xxs,
       ),
       decoration: BoxDecoration(
-        color: AppColors.canvas,
+        color: Theme.of(context).colorScheme.surfaceContainerHigh,
         border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
@@ -445,7 +449,9 @@ class _FlashcardFront extends StatelessWidget {
       Text(
         data.word,
         textAlign: TextAlign.center,
-        style: AppTypography.display.copyWith(color: AppColors.textPrimary),
+        style: AppTypography.display.copyWith(
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
       ),
       const SizedBox(height: AppSpacing.xs),
       Wrap(
@@ -455,7 +461,9 @@ class _FlashcardFront extends StatelessWidget {
           Text(
             data.pronunciation,
             textAlign: TextAlign.center,
-            style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+            style: AppTypography.body.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           Text('·', style: AppTypography.body.copyWith(color: AppColors.xp)),
           Text(
@@ -485,14 +493,16 @@ class _FlashcardBack extends StatelessWidget {
         style: AppTypography.display.copyWith(
           color: data.languageCode == 'ZH'
               ? AppColors.infoForeground
-              : AppColors.textPrimary,
+              : Theme.of(context).colorScheme.onSurface,
         ),
       ),
       const SizedBox(height: AppSpacing.md),
       Text(
         strings.vocabularyExampleHeading,
         textAlign: TextAlign.center,
-        style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+        style: AppTypography.label.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
       const SizedBox(height: AppSpacing.xs),
       Text(
@@ -504,7 +514,9 @@ class _FlashcardBack extends StatelessWidget {
       Text(
         data.exampleTranslation,
         textAlign: TextAlign.center,
-        style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+        style: AppTypography.body.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
     ],
   );

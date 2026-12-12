@@ -64,7 +64,7 @@ class _JoinStudyGroupPageState extends State<JoinStudyGroupPage> {
     final s = AppLocalizations.of(context);
     final zh = widget.languageCode == 'ZH';
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -75,7 +75,7 @@ class _JoinStudyGroupPageState extends State<JoinStudyGroupPage> {
                   DecoratedBox(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.surface,
+                      color: Theme.of(context).colorScheme.surface,
                       border: Border.all(color: AppColors.border),
                     ),
                     child: IconButton(
@@ -109,7 +109,7 @@ class _JoinStudyGroupPageState extends State<JoinStudyGroupPage> {
                   DecoratedBox(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.surface,
+                      color: Theme.of(context).colorScheme.surface,
                       border: Border.all(color: AppColors.border),
                     ),
                     child: IconButton(
@@ -216,7 +216,11 @@ class _JoinStudyGroupPageState extends State<JoinStudyGroupPage> {
                       Container(
                         margin: const EdgeInsets.only(top: AppSpacing.xs),
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerLow
+                              : AppColors.surface,
                           border: Border.all(color: AppColors.primary),
                           borderRadius: BorderRadius.circular(AppRadius.card),
                         ),
@@ -245,7 +249,13 @@ class _JoinStudyGroupPageState extends State<JoinStudyGroupPage> {
                                       child: Text(
                                         s.joinStudyGroupFound,
                                         style: AppTypography.label.copyWith(
-                                          color: AppColors.successForeground,
+                                          color:
+                                              Theme.of(context).brightness ==
+                                                  Brightness.dark
+                                              ? Theme.of(context)
+                                                    .colorScheme
+                                                    .secondary
+                                              : AppColors.successForeground,
                                         ),
                                       ),
                                     ),
@@ -284,9 +294,11 @@ class _JoinStudyGroupPageState extends State<JoinStudyGroupPage> {
                                         AppRadius.control,
                                       ),
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.menu_book_outlined,
-                                      color: AppColors.textPrimary,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
                                     ),
                                   ),
                                   const SizedBox(width: AppSpacing.xs),
@@ -323,7 +335,7 @@ class _JoinStudyGroupPageState extends State<JoinStudyGroupPage> {
                               ? s.joinStudyGroupEmptyCode
                               : s.joinStudyGroupNotFound,
                           style: AppTypography.body.copyWith(
-                            color: AppColors.errorForeground,
+                            color: Theme.of(context).colorScheme.error,
                           ),
                         ),
                       ),

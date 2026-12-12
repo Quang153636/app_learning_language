@@ -76,7 +76,9 @@ class _LoginPageState extends State<LoginPage> {
                               Text(
                                 strings.loginDescription,
                                 style: AppTypography.caption.copyWith(
-                                  color: AppColors.textSecondary,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                               ),
                               const SizedBox(height: AppSpacing.md),
@@ -125,7 +127,9 @@ class _LoginPageState extends State<LoginPage> {
                                     Text(
                                       strings.loginNoAccount,
                                       style: AppTypography.caption.copyWith(
-                                        color: AppColors.textSecondary,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                       ),
                                     ),
                                     TextButton(
@@ -267,7 +271,9 @@ class _LoginPageState extends State<LoginPage> {
         onTap: () => setState(() => _rememberMe = !_rememberMe),
         child: Text(
           strings.loginRememberMe,
-          style: AppTypography.caption.copyWith(color: AppColors.textPrimary),
+          style: AppTypography.caption.copyWith(
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
         ),
       ),
     );
@@ -279,7 +285,9 @@ class _LoginPageState extends State<LoginPage> {
           _showMessage(context, strings.loginForgotPasswordPending),
       child: Text(
         strings.loginForgotPassword,
-        style: AppTypography.label.copyWith(color: AppColors.primary),
+        style: AppTypography.label.copyWith(
+          color: Theme.of(context).colorScheme.primary,
+        ),
       ),
     );
   }
@@ -296,7 +304,7 @@ class _LoginPageState extends State<LoginPage> {
               strings.loginSocialDivider,
               textAlign: TextAlign.center,
               style: AppTypography.caption.copyWith(
-                color: AppColors.textSecondary,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -326,8 +334,8 @@ class _LoginPageState extends State<LoginPage> {
       hintText: hint,
       prefixIcon: Icon(icon),
       suffixIcon: suffix,
-      prefixIconColor: AppColors.textSecondary,
-      suffixIconColor: AppColors.textSecondary,
+      prefixIconColor: Theme.of(context).colorScheme.onSurfaceVariant,
+      suffixIconColor: Theme.of(context).colorScheme.onSurfaceVariant,
     );
   }
 
@@ -364,7 +372,7 @@ class _LoginHeader extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: Theme.of(context).colorScheme.surface,
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.border),
               ),
@@ -377,7 +385,7 @@ class _LoginHeader extends StatelessWidget {
             strings.loginHeader,
             textAlign: TextAlign.center,
             style: AppTypography.bodyStrong.copyWith(
-              color: AppColors.textPrimary,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),

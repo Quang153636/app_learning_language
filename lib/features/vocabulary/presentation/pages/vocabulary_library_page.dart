@@ -58,7 +58,7 @@ class _VocabularyLibraryPageState extends State<VocabularyLibraryPage> {
         })
         .toList();
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -122,14 +122,22 @@ class _VocabularyLibraryPageState extends State<VocabularyLibraryPage> {
                             decoration: BoxDecoration(
                               color: zh
                                   ? AppColors.infoBackground
-                                  : AppColors.primarySoft,
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .primaryContainer,
                               borderRadius: BorderRadius.circular(
                                 AppRadius.pill,
                               ),
                             ),
                             child: Text(
                               '${widget.languageCode} ${zh ? s.homeChinese : s.homeEnglish}',
-                              style: AppTypography.caption,
+                              style: AppTypography.caption.copyWith(
+                                color: zh
+                                    ? AppColors.infoForeground
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .onPrimaryContainer,
+                              ),
                             ),
                           ),
                         ),
@@ -216,7 +224,7 @@ class _VocabularyLibraryPageState extends State<VocabularyLibraryPage> {
                         Text(
                           s.librarySetCount(data.collectionCount),
                           style: AppTypography.caption.copyWith(
-                            color: AppColors.primary,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
                       ],
@@ -237,8 +245,15 @@ class _VocabularyLibraryPageState extends State<VocabularyLibraryPage> {
                                       Icon(
                                         collection.icon,
                                         color: zh
-                                            ? AppColors.progressFill
-                                            : AppColors.primary,
+                                            ? (Theme.of(context).brightness ==
+                                                      Brightness.dark
+                                                  ? Theme.of(context)
+                                                        .colorScheme
+                                                        .secondary
+                                                  : AppColors.progressFill)
+                                            : Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
                                       ),
                                       Text(
                                         collection.name,
@@ -314,13 +329,29 @@ class _VocabularyLibraryPageState extends State<VocabularyLibraryPage> {
                                                   word.objectId,
                                                 )) {
                                                   LibraryPreviewStatus.review =>
-                                                    AppColors.warningForeground,
+                                                    Theme.of(context)
+                                                                .brightness ==
+                                                            Brightness.dark
+                                                        ? Theme.of(context)
+                                                              .colorScheme
+                                                              .tertiary
+                                                        : AppColors
+                                                              .warningForeground,
                                                   LibraryPreviewStatus
                                                       .learned =>
-                                                    AppColors.successForeground,
+                                                    Theme.of(context)
+                                                                .brightness ==
+                                                            Brightness.dark
+                                                        ? Theme.of(context)
+                                                              .colorScheme
+                                                              .secondary
+                                                        : AppColors
+                                                              .successForeground,
                                                   LibraryPreviewStatus
                                                       .learning =>
-                                                    AppColors.primary,
+                                                    Theme.of(context)
+                                                        .colorScheme
+                                                        .primary,
                                                 },
                                           ),
                                         ),
@@ -333,7 +364,13 @@ class _VocabularyLibraryPageState extends State<VocabularyLibraryPage> {
                                     Text(
                                       word.meaningVi,
                                       style: AppTypography.caption.copyWith(
-                                        color: AppColors.progressFill,
+                                        color:
+                                            Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? Theme.of(context)
+                                                  .colorScheme
+                                                  .secondary
+                                            : AppColors.progressFill,
                                       ),
                                     ),
                                   ],
@@ -355,7 +392,7 @@ class _VocabularyLibraryPageState extends State<VocabularyLibraryPage> {
             SafeArea(
               top: false,
               child: ColoredBox(
-                color: AppColors.surface,
+                color: Theme.of(context).colorScheme.surface,
                 child: SizedBox(
                   height: MediaQuery.textScalerOf(context).scale(12) >= 18
                       ? MediaQuery.textScalerOf(context).scale(12) * 8 + 32
@@ -375,6 +412,14 @@ class _VocabularyLibraryPageState extends State<VocabularyLibraryPage> {
                       SizedBox(
                         width: 56,
                         child: IconButton.filled(
+                          style: IconButton.styleFrom(
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .primary,
+                            foregroundColor: Theme.of(context)
+                                .colorScheme
+                                .onPrimary,
+                          ),
                           onPressed: widget.onCamera,
                           tooltip: s.homeCameraAction,
                           icon: const Icon(Icons.camera_alt_outlined),
@@ -477,13 +522,17 @@ class _Nav extends StatelessWidget {
         children: [
           Icon(
             icon,
-            color: selected ? AppColors.primary : AppColors.textSecondary,
+            color: selected
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           Text(
             label,
             textAlign: TextAlign.center,
             style: AppTypography.caption.copyWith(
-              color: selected ? AppColors.primary : AppColors.textSecondary,
+              color: selected
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ],
