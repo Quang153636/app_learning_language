@@ -1366,6 +1366,96 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chỉ hiển thị bài viết Tiếng Trung'**
   String get communityChineseOnly;
+
+  /// No description provided for @createPostTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo bài viết'**
+  String get createPostTitle;
+
+  /// No description provided for @createPostClose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng'**
+  String get createPostClose;
+
+  /// No description provided for @createPostDestination.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng vào:'**
+  String get createPostDestination;
+
+  /// No description provided for @createPostTopic.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chủ đề bài viết'**
+  String get createPostTopic;
+
+  /// No description provided for @createPostTopicMemory.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mẹo ghi nhớ'**
+  String get createPostTopicMemory;
+
+  /// No description provided for @createPostTopicPronunciation.
+  ///
+  /// In vi, this message translates to:
+  /// **'Luyện phát âm'**
+  String get createPostTopicPronunciation;
+
+  /// No description provided for @createPostTopicVocabulary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ từ vựng'**
+  String get createPostTopicVocabulary;
+
+  /// No description provided for @createPostFieldTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiêu đề'**
+  String get createPostFieldTitle;
+
+  /// No description provided for @createPostFieldContent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nội dung chia sẻ'**
+  String get createPostFieldContent;
+
+  /// No description provided for @createPostSubmit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng bài viết'**
+  String get createPostSubmit;
+
+  /// No description provided for @createPostAttachmentCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh đính kèm ({count}/4)'**
+  String createPostAttachmentCount(int count);
+
+  /// No description provided for @createPostRemoveImage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa ảnh'**
+  String get createPostRemoveImage;
+
+  /// No description provided for @createPostAddImage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm ảnh'**
+  String get createPostAddImage;
+
+  /// No description provided for @createPostTakePhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp ảnh'**
+  String get createPostTakePhoto;
+
+  /// No description provided for @createPostImageSemantics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh minh họa bài viết'**
+  String get createPostImageSemantics;
 }
 
 class _AppLocalizationsDelegate

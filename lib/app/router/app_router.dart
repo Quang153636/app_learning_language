@@ -1,4 +1,5 @@
 import 'package:app_learning_language/features/community/presentation/pages/community_page.dart';
+import 'package:app_learning_language/features/community/presentation/pages/create_post_page.dart';
 import 'package:app_learning_language/features/learning_environment/presentation/pages/choose_language_page.dart';
 import 'package:app_learning_language/features/onboarding/presentation/pages/welcome_page.dart';
 import 'package:app_learning_language/features/auth/presentation/pages/login_page.dart';
@@ -126,6 +127,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/__preview/community/$language',
             builder: (context, state) => CommunityPage(
               languageCode: language.toUpperCase(),
+              onCreatePost: (selectedLanguage) => context.push(
+                '/__preview/community/create/${selectedLanguage.toLowerCase()}',
+              ),
               onCamera: (selectedLanguage) {
                 final goals = _PreviewGoals.fromQuery(
                   state.uri.queryParameters,
@@ -149,6 +153,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               },
             ),
           ),
+      if (previewEnabled)
+        GoRoute(
+          path: '/__preview/community/create/:language',
+          builder: (context, state) => CreatePostPage(
+            languageCode: state.pathParameters['language']?.toUpperCase() ?? '',
+            onClose: () => context.pop(),
+          ),
+        ),
       if (previewEnabled)
         GoRoute(
           path: '/__preview/flashcard/:language/:objectId',

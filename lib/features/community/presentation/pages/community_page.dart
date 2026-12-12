@@ -12,10 +12,12 @@ class CommunityPage extends StatefulWidget {
     required this.languageCode,
     required this.onHome,
     required this.onCamera,
+    required this.onCreatePost,
   });
   final String languageCode;
   final ValueChanged<String> onHome;
   final ValueChanged<String> onCamera;
+  final ValueChanged<String> onCreatePost;
   @override
   State<CommunityPage> createState() => _CommunityPageState();
 }
@@ -157,7 +159,8 @@ class _CommunityPageState extends State<CommunityPage> {
                                 style: AppTypography.caption,
                               ),
                               TextButton.icon(
-                                onPressed: pending,
+                                onPressed: () =>
+                                    widget.onCreatePost(languageCode),
                                 icon: const Icon(Icons.post_add),
                                 label: Text(s.communityCreate),
                               ),

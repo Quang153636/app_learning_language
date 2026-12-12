@@ -458,5 +458,21 @@
   "communityMore": "Tùy chọn bài viết",
   "communityImage": "Ảnh minh họa góc học tập",
   "communityEnglishOnly": "Chỉ hiển thị bài viết Tiếng Anh",
-  "communityChineseOnly": "Chỉ hiển thị bài viết Tiếng Trung"
+  "communityChineseOnly": "Chỉ hiển thị bài viết Tiếng Trung",
+  "createPostTitle": "Tạo bài viết",
+  "createPostClose": "Đóng",
+  "createPostDestination": "Đăng vào:",
+  "createPostTopic": "Chủ đề bài viết",
+  "createPostTopicMemory": "Mẹo ghi nhớ",
+  "createPostTopicPronunciation": "Luyện phát âm",
+  "createPostTopicVocabulary": "Bộ từ vựng",
+  "createPostFieldTitle": "Tiêu đề",
+  "createPostFieldContent": "Nội dung chia sẻ",
+  "createPostSubmit": "Đăng bài viết",
+  "createPostAttachmentCount": "Ảnh đính kèm ({count}/4)",
+  "@createPostAttachmentCount": {"placeholders": {"count": {"type": "int"}}},
+  "createPostRemoveImage": "Xóa ảnh",
+  "createPostAddImage": "Thêm ảnh",
+  "createPostTakePhoto": "Chụp ảnh",
+  "createPostImageSemantics": "Ảnh minh họa bài viết"
 }

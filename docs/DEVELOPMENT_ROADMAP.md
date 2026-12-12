@@ -267,13 +267,15 @@ The confirmed rollout remains EN → Simplified Chinese (ZH) → JA → KO, usin
 
 Community extension approved 2026-12-12:
 
-- Stage 8.1: Figma19 Community Feed EN/ZH UI implemented in one presentation feature. Home opens opt-in debug routes `/__preview/community/en` and `/__preview/community/zh`; back retains Home goals. Feed language selection, newest/popular/image filters, likes and bookmarks are temporary page state isolated by language/post ID. Post fixtures and the reused temporary desk image are illustrative. Create Post, Post Detail, groups, leagues and sharing report pending feedback.
-- Stage 8.2: Figma20 UI Pending; requires its own approved scope and reference. Not started.
+- Stage 8.1: Figma19 Community Feed EN/ZH UI implemented in one presentation feature. Home opens opt-in debug routes `/__preview/community/en` and `/__preview/community/zh`; back retains Home goals. Feed language selection, newest/popular/image filters, likes and bookmarks are temporary page state isolated by language/post ID. Post fixtures and the reused temporary desk image are illustrative. Post Detail, groups, leagues and sharing report pending feedback.
+- Stage 8.2: Figma20 Create Post EN/ZH UI implemented in the Community presentation feature. Feed pushes `/__preview/community/create/:language` under the debug-plus-opt-in guard; close returns to the same feed state. Topic, editable draft and a zero-to-four illustrative attachment count are page-local. Both submit buttons and the camera control report pending integration; the add-image control only repeats the existing preview asset as thumbnails. No picker, capture, upload or post publication is implemented.
 - Stage 8.3: Figma21 UI Pending; requires its own approved scope and reference. Not started.
 - Phase A Quality Gate: **Pending**, postponed for this Community extension. Production integration remains deferred.
 
 Stage 8.1 verification: 19 preview widget checks passed, including EN/ZH at widths 320, 390 and 480 and text scale 100%/200%; default regression suite 36 passed. Navigation, image filter, reaction, language selector and Camera action checks have observed pre-implementation RED evidence; responsive checks are Test-after. Android 17/API 37 runtime captures are `build/screenshots/stage81_feed_en_final.png` and `build/screenshots/stage81_feed_zh_final.png`; iOS, screen readers and profile/release runtime remain unverified for this stage.
 
-Preview launch: `flutter run -d emulator-5554 --dart-define=LINGOLENS_ENABLE_UI_PREVIEW=true`, choose EN/ZH, continue to Home, then tap Community. No API/authentication/persistence or Figma20/21 screen is included.
+Stage 8.2 verification: focused RED/GREEN evidence covers Feed → Create/Close, topic and editable fields, attachment count/remove/add and thumbnails, two submit actions, camera-control pending feedback, and a 320×640/200% layout correction. Community preview widget checks cover widths 320, 390 and 480 at 100%/200% with a keyboard inset; 36 default regression tests and `flutter analyze` passed. Android debug captures are `build/screenshots/stage82_create_en.png` and `build/screenshots/stage82_create_zh.png`; the approved Figma20 photo asset is unavailable, so the existing temporary desk photo remains a visual substitute. iOS, screen readers and profile/release runtime are unverified.
+
+Preview launch: `flutter run -d emulator-5554 --dart-define=LINGOLENS_ENABLE_UI_PREVIEW=true`, choose EN/ZH, continue to Home, tap Community, then tap Đăng bài. No API/authentication/persistence or Figma21 screen is included.
 
 Run the Phase A Quality Gate after the remaining approved UI tasks and review their evidence. Stage 7.1 supplies the Flashcard UI; it does not mark Phase A complete or authorize integration work.

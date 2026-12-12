@@ -733,4 +733,51 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get communityChineseOnly => 'Chỉ hiển thị bài viết Tiếng Trung';
+
+  @override
+  String get createPostTitle => 'Tạo bài viết';
+
+  @override
+  String get createPostClose => 'Đóng';
+
+  @override
+  String get createPostDestination => 'Đăng vào:';
+
+  @override
+  String get createPostTopic => 'Chủ đề bài viết';
+
+  @override
+  String get createPostTopicMemory => 'Mẹo ghi nhớ';
+
+  @override
+  String get createPostTopicPronunciation => 'Luyện phát âm';
+
+  @override
+  String get createPostTopicVocabulary => 'Bộ từ vựng';
+
+  @override
+  String get createPostFieldTitle => 'Tiêu đề';
+
+  @override
+  String get createPostFieldContent => 'Nội dung chia sẻ';
+
+  @override
+  String get createPostSubmit => 'Đăng bài viết';
+
+  @override
+  String createPostAttachmentCount(int count) {
+    return 'Ảnh đính kèm ($count/4)';
+  }
+
+  @override
+  String get createPostRemoveImage => 'Xóa ảnh';
+
+  @override
+  String get createPostAddImage => 'Thêm ảnh';
+
+  @override
+  String get createPostTakePhoto => 'Chụp ảnh';
+
+  @override
+  String get createPostImageSemantics => 'Ảnh minh họa bài viết';
 }
