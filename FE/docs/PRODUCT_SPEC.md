@@ -1,6 +1,7 @@
 # LINGOLENS — Product discovery specification
 
-**Status:** Phase 0 product decisions and open questions, with a Phase A implementation snapshot below; not a final Backend/API contract. Phase A remains open until QG4.
+**Status:** Phase 0 product decisions and open questions, with a Phase A implementation snapshot below; not a final Backend/API contract. Phase A closed with Owner Accepted Conditional Pass on 2026-12-13. B1.1–B1.10 and Overall B1 closed with Owner Accepted Requirements Quality Gate Pass. B2 Functional Scope & Use Cases closed with Owner Accepted Quality Gate Pass in `PHASE_B2_FUNCTIONAL_SPEC.md`. B3 Backend Technology Selection is In Progress: Prisma ORM, Managed Authentication direction and Backend-owned opaque sessions are approved; the provider remains Open, and CG-B3-01 has limited isolated evidence in `PHASE_B3_TECHNOLOGY_EVALUATION.md`. Current approved product rules are in `PHASE_B1_DISCOVERY.md`; older open-question wording below is historical where those rules now resolve it.
+**Workspace paths:** This file is at `FE/docs/PRODUCT_SPEC.md`; `lib/` and `docs/` paths below are relative to `FE/`.
 **Evidence:** original product brief and nine Figma screenshots (2026-12-09), later references under `design-system/lingolens/references/`, current source, `docs/ARCHITECTURE.md`, and approved `design-system/lingolens/MASTER.md` v0.4.0.
 **Scope:** product decisions and unresolved behavior, with current Phase A UI status for context. No Backend/API behavior is asserted.
 
@@ -26,13 +27,13 @@ This table is the original Phase 0 nine-screen inventory. Later supplied referen
 | Ref | Screen and purpose | Visible content / actions | Evidence and unresolved behavior |
 |---|---|---|---|
 | 01 | Welcome — explain camera-based language learning and offer entry | Brand, four language chips, illustration, “Bắt đầu học”, login | Current UI uses informational chips and opens Register/Login. Production post-auth entry still awaits authentication integration. |
-| 02 | Register — create account | Name, email, password/confirmation, password hints, terms consent, Google registration, login link | Authentication is required (confirmed). Field validation, verification, provider integration, policy documents and supported methods are open. |
-| 05 | Choose language — establish initial study environment | EN/ZH/JA/KO single choice, daily goal 5/10/20 words, continue | Authentication is required before environment creation (confirmed). Default language/goal and what a daily “word” counts as remain open. |
-| 06 / 08 | Home — summarize the current environment and suggest a next action | Greeting, active-language switcher, streak/XP/rank, camera hero, daily goal, review card, league/community previews, bottom navigation | EN/ZH debug preview destinations now exist; production entry/navigation policy, data source and metric definitions remain open. |
-| 07 | Switch learning environment — choose another language without mixing its progress | Active environment, other environments and progress, add/switch action, isolation notice | Per-environment progress preservation is confirmed. Whether switching requires confirmation, how another environment is initialized, and failure behavior need confirmation. |
-| 10 | AI object detection — choose one recognized object from a captured image | In-app camera preview precedes capture; after capture show the still image, bounding boxes/labels/confidence, detected-object list, one selected item, retake and generate actions | Confirmed capture-first flow; no real-time detection or gallery input in MVP. Recognition provider, confidence policy, detection contract and retry policy remain open. |
-| 11 | Vocabulary result — inspect and act on a generated entry | Language, confidence, part of speech, word, pronunciation/audio, Vietnamese meaning, example/translation, edit, save, add to set, study, scan another | One EN example only. Multiple results, translations, audio source, editing limits, duplicate save handling, set behavior and persistence are open. |
-| 16 | Flashcard — practice recall and record self-assessment | Language, position/progress, front word/pronunciation/audio, flip hint, previous/next, “Chưa nhớ”/“Đã nhớ” | Back face content, session ordering, completion/empty states, assessment persistence and any scheduling algorithm are open. |
+| 02 | Register — create account | Name, email, password/confirmation, password hints, terms consent, Google registration, login link | Authentication and all three MVP methods are confirmed. Registration verification, password, account and completion rules are in `docs/PHASE_B1_DISCOVERY.md`; exact Terms/Privacy content is due before production. |
+| 05 | Choose language — establish initial study environment | EN/ZH/JA/KO single choice, daily goal 5/10/20 words, continue | B1.2-01 confirms explicit language and goal selection, at most one environment per language, and consistent first creation/activation. B1.2-02 separately confirms 5/10/20 as allowed goal values with no automatic 10 default; what earns daily progress belongs to B1.7. |
+| 06 / 08 | Home — summarize the current environment and suggest a next action | Greeting, active-language switcher, streak/XP/rank, camera hero, daily goal, review card, league/community previews, bottom navigation | EN/ZH debug preview destinations exist. B1.1/B1.2/B1.7 confirm entry, Goal/XP/Streak and environment rules; data integration remains pending. Rank/League fixtures are outside MVP. |
+| 07 | Switch learning environment — choose another language without mixing its progress | Active environment, other environments and progress, add/switch action, isolation notice | B1.2-03 confirms one Backend-authoritative account-level active environment, deliberate switching, unsaved-work protection and failure/concurrency behavior. B1.2-04 confirms add/delete and no separate reset; B1.2-05 confirms owner-only summaries and active-context writes. B1.2 Requirements Quality Gate Pass is Owner Accepted. |
+| 10 | AI object detection — choose one recognized object from a captured image | In-app camera preview precedes capture; after capture show the still image, bounding boxes/labels/confidence, detected-object list, one selected item, retake and generate actions | B1.3 confirms still capture, multi-object localization, uncertainty, retry and selection. Gallery/live detection are outside MVP; provider/contract and actual quality verification remain Deferred. Preview scores/counts are illustrative. |
+| 11 | Vocabulary result — inspect and act on a generated entry | Language, confidence, part of speech, word, pronunciation/audio, Vietnamese meaning, example/translation, edit, save, add to set, study, scan another | One EN preview example is illustrative. B1.4/B1.5 confirm four-language content, review/save, duplicate handling and private Collections; provider/audio implementation and persistence remain Deferred. Part of speech or reading is displayed only when grounded. |
+| 16 | Flashcard — practice recall and record self-assessment | Language, position/progress, front word/pronunciation/audio, flip hint, previous/next, “Chưa nhớ”/“Đã nhớ” | B1.6/B1.7 confirm content, source, session and result/progress rules; implementation remains pending. Adaptive Spaced Repetition is outside MVP. |
 
 ### Confirmed authentication and entry policy (Phase 0.1)
 
@@ -42,16 +43,17 @@ This table is the original Phase 0 nine-screen inventory. Later supplied referen
 - An authenticated user with at least one learning environment is routed to Home.
 - Vocabulary, XP, streak, daily goals and flashcard progress are scoped to the account and to each learning environment. Switching languages preserves the prior environment's data and progress.
 - Guest Mode may be reconsidered later; do not build guest-specific abstractions or behavior for MVP.
-- Authentication provider, token storage, API contract, XP/streak formulas and other learning rules remain **Open**.
+- MVP sign-in methods are Email/Password, Google Sign-In and Sign in with Apple. Implement in that order and verify all three before MVP acceptance. LINGOLENS account identity is independent of method; equal email alone never links accounts. Explicit linking rules are Confirmed in `docs/PHASE_B1_DISCOVERY.md`.
+- Managed Authentication direction and Backend-owned opaque LINGOLENS sessions were selected in B3; the provider, detailed session storage and API contract remain Open for the applicable design/gates. XP/Streak formulas and B1.2 learning-environment rules are Confirmed in `docs/PHASE_B1_DISCOVERY.md`.
 
 ### Design-derived primary journey
 
-Welcome → register/login → choose first language and goal → language-specific Home → Camera Preview → Capture Image → AI Object Detection → Detection Result → select one object → Generate Vocabulary → Vocabulary Result. From Detection Result, the learner may retake the image. Vocabulary save and subsequent flashcard rules remain owned by the Vocabulary/Flashcard decisions. This Camera-to-Vocabulary handoff is confirmed; later learning behavior remains open where not yet specified.
+Welcome → register/login → choose first language and goal → language-specific Home → Camera Preview → Capture Image → AI Object Detection → Detection Result → select one object → Generate Vocabulary → Vocabulary Result. From Detection Result, the learner may retake the image. B1.4–B1.7 confirm explicit vocabulary saving, Library/Collections, Flashcard/Quiz and progress rules after this handoff; the production integrations remain pending.
 
 ## 4. Candidate feature set and interactions
 
 1. **Onboarding:** welcome presentation and entry choices.
-2. **Authentication:** Register and Login presentation screens exist from later supplied references. Verification, recovery, provider integration and production session behavior remain open; social sign-up is a visible affordance only.
+2. **Authentication:** Register and Login presentation screens exist from later supplied references. B1.1 verification, recovery and session business rules are Confirmed; provider integration and production behavior remain pending implementation. Social sign-up is a visible affordance only.
 3. **Learning environment:** language and daily-goal setup, environment listing, add and switch. This is the owner of active-language context and per-language separation policy.
 4. **Home:** compose summaries from environment-scoped progress, goal, review and community/league information; provide bottom navigation destinations.
 5. **Camera/recognition:** in-app preview, still capture, post-capture recognition, multi-object result, single-object selection and retake. Gallery and real-time detection are excluded from MVP. Camera coordinates and overlays must correspond to the displayed captured image.
@@ -98,7 +100,7 @@ These are design-analysis notes from Phase 0. Dart now includes approved design 
 - Keep Object Detection (identify multiple objects and locations in the captured image) and Vocabulary Generation (create learning content for one selected object in the active environment) as distinct business responsibilities. They may share a provider, model or API; no technical split is assumed.
 - The backend authenticates and validates requests, orchestrates AI, and normalizes provider responses. The app will communicate through a LINGOLENS Backend API contract; its details, backend framework/deployment architecture and provider remain open.
 - Use HTTPS. Do not commit or log API keys, tokens, original images or other sensitive data. Validate image type, size and content before processing; remove unnecessary image metadata where appropriate; include duplicate-request controls, rate limiting and AI usage limits.
-- Tell users clearly why the captured image is sent to Cloud and do not use it for a purpose outside the disclosed and appropriately accepted scope. Data minimization is the confirmed direction: avoid long-term original-image storage by default and keep copies temporarily only as required for processing. Exact retention period, deletion mechanism and provider data-retention terms remain open.
+- Tell users clearly why the captured image is sent to Cloud and do not use it for a purpose outside the disclosed and appropriately accepted scope. B1.3 confirms active-image use and cleanup deadlines; deletion mechanisms, backup and provider data-retention terms remain Deferred to B7/B8 and Phase E verification.
 - No on-device, hybrid or offline AI detection is included in MVP. These are **Deferred**; the AI flow requires Internet.
 - Product concept: AI camera/object recognition → vocabulary → flashcards; learner-specific environments and progress per language.
 - Authentication gate, no-guest MVP, post-auth routing, and account-plus-environment-scoped learning data are confirmed in §3.
@@ -108,7 +110,7 @@ These are design-analysis notes from Phase 0. Dart now includes approved design 
 
 ### Design-derived, pending behavioral approval
 
-- Initial daily goal choices shown are 5, 10, 20 words; the mock marks 10 as recommended.
+- The mock shows 5/10/20 and marks 10 as recommended. B1.2-02 independently confirms those three goal values; the mock's recommended styling does not establish a default or a separate business rule.
 - Recognition result permits choosing detected objects before vocabulary generation.
 - Vocabulary actions include save, add to a set, start flashcards, and scan another object.
 - Flashcards expose both “not remembered” and “remembered” responses.
@@ -143,14 +145,15 @@ These are design-analysis notes from Phase 0. Dart now includes approved design 
 
 ### Open or deferred authentication details
 
-- **Open before real auth integration:** authentication provider, supported sign-in methods, verification/recovery behavior, API contract and token/session storage.
+- **Confirmed MVP methods:** Email/Password, Google Sign-In and Sign in with Apple; delivery order is Email/Password, Google, Apple. All three must be verified before MVP acceptance. Internal account identity is independent of method, and equal email alone never links accounts.
+- **Phase B1 decision source:** `docs/PHASE_B1_DISCOVERY.md` records B1.1–B1.10 Owner Accepted Requirements Quality Gate Pass. `docs/PHASE_B1_OVERALL_QUALITY_GATE.md` records the Owner Accepted overall verdict and D01–D11. B2 use cases are in `docs/PHASE_B2_FUNCTIONAL_SPEC.md`. B3 approves Managed Authentication direction and opaque Backend session class; provider selection, API contract and detailed session storage strategy remain for later gates.
 - **Deferred:** Guest Mode is not part of MVP; revisit only if product scope changes.
 - The confirmed routing conditions do not prescribe a router package or route-guard implementation.
 
 ### Required UI states for later implementation planning
 
 - **Auth:** idle, invalid fields, submitting, recoverable failure, success/next step; password visibility and consent state.
-- **Environment setup/switch:** no selection, selected, saving/switching, success, failure; preserve the prior active environment on a failed switch (recommended by architecture/master, pending product confirmation).
+- **Environment setup/switch:** no selection, selected, saving/switching, success, failure; preserve Backend active state and unsaved work on failed switch, with the B1.2-03 owner-confirmed rules in `docs/PHASE_B1_DISCOVERY.md`.
 - **Home:** loading, populated, zero/new learner, no due review, partial-data/error with retry.
 - **Camera:** initialization/permission/ready, capture in progress, AI processing, detection success/no objects/error, one object selected, retake. Prevent duplicate operations and invalidate previous detections when the image or active environment changes.
 - **Cloud AI:** offline/no connection, request in progress, backend/provider failure, timeout/retry (policy TBD); never show stale success after a failed or superseded request.
@@ -174,19 +177,21 @@ The original exports are portrait mobile mockups; their exact device logical siz
 
 Accessibility planning: semantic labels and states for icon controls, visible form labels/errors, large enough touch targets, focus visibility, text equivalents for detection boxes/progress, non-color-only selected/error/confidence communication, screen-reader order, dynamic text support, reduced-motion handling and safe-area-aware sticky controls. These are quality requirements for implementation; they have not been runtime-verified.
 
-## 7. Open decisions (resolve before dependent implementation)
+## 7. Decision register (historical questions with current status)
+
+The questions below originated in Phase 0. Confirmed B1 decisions supersede the original open wording where noted; unresolved items remain with their named discovery or design receiver. The current decision source is `docs/PHASE_B1_DISCOVERY.md`.
 
 ### Product-critical
 
-1. Which authentication methods, account recovery and verification flows are in scope? Is Google sign-up in the MVP, as the mockup suggests?
-2. What exactly is a learning environment: can an account have multiple environments for one language? Can learners remove/reset one? What default language/goal is selected?
-3. Does “words per day” count generated, saved, learned or reviewed vocabulary? What timezone/day-boundary and completion rules apply?
-4. What image-retention duration and deletion mechanism apply, and what provider data-retention terms are acceptable?
-5. What input/output contract, confidence display and failure behavior are expected from AI recognition and vocabulary generation for all four languages? Which Cloud AI provider owns the service contract?
-6. What does a vocabulary entry contain per language (script, romanization/pronunciation, POS, translations, examples, media)? Which fields can a learner edit?
-7. What are save/duplicate and collection semantics? Are collections in Phase 1? Can vocabulary be studied before being saved?
-8. What does a flashcard back show? How are cards selected/ordered, what happens at session end, and how are “remembered/not remembered” answers persisted? Is any spaced repetition explicitly required?
-9. What are definitions and sources for streak, XP, rank/league, due review and community counts? Are these in the first release?
+1. **Methods and B1.1 business rules confirmed:** Email/Password, Google Sign-In and Sign in with Apple; see `docs/PHASE_B1_DISCOVERY.md`. R1–R4 and B1.1 Requirements Quality Gate Pass are Owner Accepted. Provider and technical contracts remain open.
+2. B1.2-01–05, B1.3-01–20 and B1.4–B1.10 decisions, with their individual and Overall B1 Requirements Quality Gate Pass, are Owner Accepted. See `docs/PHASE_B1_DISCOVERY.md` and `docs/PHASE_B1_OVERALL_QUALITY_GATE.md`.
+3. **Resolved in B1.2/B1.7:** Daily Goal counts distinct vocabulary items with accepted learning results per learning day/environment; B1.7-01–16 and R1/R2 confirm timezone, day boundary and transition rules. Implementation mechanics remain for B2/B3.
+4. **Resolved for LINGOLENS active images in B1.3:** image-use and active-copy cleanup deadlines are Confirmed. Provider/backup retention, deletion proof and mechanisms remain Deferred to B7/B8 and Phase E.
+5. **Resolved for B1.3/B1.4 business behavior:** object detection, confidence/uncertainty presentation, failures and four-language vocabulary outcomes are Confirmed. AI contracts and provider selection remain Deferred to B7/system design.
+6. **Resolved for requirements in B1.4:** language-specific vocabulary content, editing, pronunciation and media boundaries are Confirmed; provider and exact contracts remain for later design.
+7. **Resolved for requirements in B1.4/B1.5/B1.6:** saving, duplicate handling, private Collections and study of saved items are Confirmed.
+8. **Resolved for requirements in B1.6/B1.7:** Flashcard/Quiz content, selection, session lifecycle and result semantics are Confirmed. Adaptive Spaced Repetition is outside MVP.
+9. **Resolved for learning progress and Community in B1.7/B1.8:** XP, Streak, due review, vocabulary states, Community feed and moderation business outcomes are Confirmed. Rank/League is outside the approved MVP; UGC operations and store review remain Deferred to B8/Phase E.
 
 ### Design/interaction
 

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1081774779648",
+    "project_id": "app-learning-language",
+    "storage_bucket": "app-learning-language.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1081774779648:android:83d1ff0899b060a62217e5",
+        "android_client_info": {
+          "package_name": "com.example.app_learning_language"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCpR0E2-l4Jpa2FTAE5YVI_EdnelRHU9ok"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

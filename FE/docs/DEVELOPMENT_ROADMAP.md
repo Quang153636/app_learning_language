@@ -1,6 +1,7 @@
 # LINGOLENS — Development roadmap
 
-**Status:** UI-First strategy approved on 2026-12-11. Phase A Stage 1–11.1 UI and QG3.1–QG3.4 remediation are recorded below. QG4 verification has a Conditional Pass verdict pending owner review; Phase A remains open. Phases B–E and Stage 2.4 remain deferred as described below.
+**Status:** UI-First strategy approved on 2026-12-11. Phase A Stage 1–11.1 UI and QG3.1–QG4 evidence are recorded below. Owner accepted the Conditional Pass and closed Phase A on 2026-12-13. B1.1–B1.10 and Overall B1 closed with Owner Accepted Requirements Quality Gate Pass. B2 Functional Scope & Use Cases closed with Owner Accepted Functional Specification Quality Gate Pass. B3 Backend Technology Selection is In Progress: the owner selected Prisma ORM, Managed Authentication direction and Backend-owned opaque sessions; the provider remains Open, with limited CG-B3-01 spike evidence. Later design, Phase C–E and Stage 2.4 implementation remain pending. See `docs/PHASE_B1_DISCOVERY.md` for product decisions, `docs/PHASE_B1_OVERALL_QUALITY_GATE.md` for D01–D11, `docs/PHASE_B2_FUNCTIONAL_SPEC.md` for functional scope and review, and `docs/PHASE_B3_TECHNOLOGY_EVALUATION.md` for B3 decisions and fit gaps.
+**Workspace paths:** This file is at `FE/docs/DEVELOPMENT_ROADMAP.md`; `lib/`, `docs/` and other project paths below are relative to `FE/`.
 **Architecture:** Feature-First + Clean Architecture (Data, Domain, Presentation) + Riverpod. Use vertical slices; add layers only where a slice needs them.
 
 ## Planning principles
@@ -209,7 +210,7 @@ flutter run -d 127.0.0.1:7555 --dart-define=LINGOLENS_ENABLE_UI_PREVIEW=true
 
 **Verification:** The final verification record and TDD evidence are included in the Stage 7.1 completion report. The debug preview was run on the Pixel 7 AVD (Android 17/API 37), at its recorded 1080×2400 physical size, density 420, font scale 1.0. A temporary 320×640 logical / 200% text check was performed and the original emulator configuration was restored. Runtime captures are `build/screenshots/flashcard_front_pixel7_android17.png`, `flashcard_back_pixel7_android17.png`, `flashcard_home_pixel7_android17.png` and `flashcard_200_pixel7_android17.png`. The EN Cup front/back captures were reviewed against Figma16 at a comparable 360×800 logical viewport. At 200%, action controls remain on screen and long card content is scrollable within the card; widget coverage includes 320×640 through 480×960 and 125–200% text. No release/profile, iOS, TalkBack/VoiceOver, or audio hardware check is claimed.
 
-## Phase A — UI & Interactive Prototype (current)
+## Phase A — UI & Interactive Prototype (closed with Owner Accepted Conditional Pass)
 
 **Goal:** Stage 1–11.1 Figma-backed UI and interactive previews are implemented; reconcile QG3.1–QG3.4 evidence and complete QG4 acceptance before production service integration.
 
@@ -229,19 +230,23 @@ Welcome (01), Register (02) and Login (03) are already UI Implemented and UI Ver
 
 **Acceptance:** Each supplied screen matches the current reference at a documented viewport, has localized and accessible controls, supports compact/large-text/keyboard states, and exposes only approved interactions. Widget tests cover important behavior; Android runtime/screenshots are compared with Figma. Report UI Implemented, UI Verified, Integration Pending and platform status separately. Do not mark product features fully implemented from prototype completion.
 
-## Phase B — Requirements & System Design (deferred)
+## Phase B — Requirements & System Design (B1 and B2 closed; B3 Backend Technology Selection in progress)
 
 **Goal:** Resolve only the requirements and contracts needed to build and integrate the approved product features.
 
-**Scope:** Carry forward unresolved items from the former Stage 0 and `docs/PRODUCT_SPEC.md`: Authentication provider and session/secure-storage contract; Terms/Privacy content; initial language and daily-goal defaults; vocabulary and pronunciation shape; account/environment data ownership; save/collection behavior; flashcard source/order/assessment; MVP metrics; image retention/deletion and cloud-provider privacy; Backend framework/deployment; API contracts; AI provider/model; and applicable platform/package requirements.
+**Scope:** Carry forward the technical and preproduction obligations in `docs/PHASE_B1_OVERALL_QUALITY_GATE.md` without reopening the approved B1 business rules. B1 has resolved language/goal choice, vocabulary/pronunciation content, ownership, Library/Collections, study results, progress formulas and the LINGOLENS active-image lifecycle. Later stages still need authentication/session design, published policy content, processor/backup retention, AI evaluation and provider selection, Backend/deployment/API design, and applicable platform verification.
 
 **Acceptance:** Mark decisions Confirmed, Open or Deferred; record owners and the phase/stage that needs each one. Keep the confirmed requirements intact and do not make UI implementation wait on unrelated Backend choices.
+
+**B1.1 owner decisions (2026-12-13):** MVP includes Email/Password, Google Sign-In and Sign in with Apple. Production implementation priority is Email/Password → Google → Apple; all three must be complete and verified before MVP acceptance. LINGOLENS account identity is independent of sign-in method. Equal email alone never links accounts; approved linking, verification, recovery, session, suspension and deletion business rules and Owner Accepted Requirements Quality Gate Pass are in `docs/PHASE_B1_DISCOVERY.md`. B1.2 Learning Environment is also Completed — Owner Accepted. No authentication provider, schema, token strategy or API contract has been selected.
+
+**Phase B status:** B1.1–B1.10 decisions and their individual and Overall Requirements Quality Gate Pass verdicts are Owner Accepted. B1.3-01–20 Camera decisions remain within MVP. B1 is closed at Requirements level. Decision source: `docs/PHASE_B1_DISCOVERY.md`; audit and consolidated Deferred register: `docs/PHASE_B1_OVERALL_QUALITY_GATE.md`. B2 functional scope, actors, 43 Use Cases, eight cross-feature flows and its Quality Gate Pass are Owner Accepted in `docs/PHASE_B2_FUNCTIONAL_SPEC.md`. B3 has owner-approved technology directions including Prisma and preferred Managed Authentication; its provider recommendation and compatibility evidence are in `docs/PHASE_B3_TECHNOLOGY_EVALUATION.md`. The provider remains Open; no B3 Quality Gate or B4 start is implied.
 
 ## Phase C — Backend Development (deferred)
 
 **Goal:** Implement the approved LINGOLENS Backend contracts and business rules.
 
-**Scope:** Select the Backend framework, database and deployment when authorized; implement authentication and account/session endpoints, environment/progress persistence, and Backend-mediated AI/object-detection and vocabulary endpoints as their approved contracts require. Keep provider secrets server-side and use the confirmed Flutter App → LINGOLENS Backend → Cloud AI topology.
+**Scope:** After owner approval of the relevant Phase B technology and design decisions, implement authentication and account/session endpoints, environment/progress persistence, and Backend-mediated AI/object-detection and vocabulary endpoints as their approved contracts require. Production deployment choices remain subject to their separate operations review. Keep provider secrets server-side and use the confirmed Flutter App → LINGOLENS Backend → Cloud AI topology.
 
 **Acceptance:** Contract tests cover validation, authorization, account/environment isolation, errors, idempotency and data retention. No provider credentials or unapproved contract are embedded in Flutter. Backend scope follows approved MVP requirements; no speculative services are added.
 

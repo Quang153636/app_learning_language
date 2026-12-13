@@ -1,5 +1,9 @@
 # LINGOLENS — Phase A Quality Gate 4: Final Verification
 
+**Owner disposition (2026-12-13, Asia/Saigon):** Owner Accepted Conditional Pass; Phase A is closed and Phase B1 discovery is in progress. This addendum supersedes the pending-owner status below, which remains as dated QG4 evidence. All verification limits and deferred findings remain unchanged. This report is at `FE/docs/PHASE_A_FINAL_VERIFICATION.md`; relative `docs/`, `lib/`, `assets/` and `artifacts/` paths refer to `FE/`.
+
+**Current phase pointer (2026-12-13):** B1.1–B1.10 and Overall B1 Requirements Quality Gate Pass are Owner Accepted; B2 Functional Scope & Use Cases closed with Owner Accepted Quality Gate Pass in `FE/docs/PHASE_B2_FUNCTIONAL_SPEC.md`. B3 Backend Technology Selection is In Progress with owner-approved directions, Prisma preference and Open compatibility/Authentication choices. This status update does not change QG4 evidence, limitations or deferred findings below.
+
 **Date:** 2026-12-12 (Asia/Saigon)  
 **Scope:** Verify the existing Phase A Stage 1–11.1 UI and QG3.1–QG3.4 remediation. This gate did not change production source, tests, dependencies, approved requirements or MASTER. Phase A remains open pending owner review.
 
