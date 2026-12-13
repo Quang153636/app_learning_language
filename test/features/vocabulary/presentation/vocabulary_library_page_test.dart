@@ -7,6 +7,153 @@ import 'package:material_ui/material_ui.dart';
 void main() {
   if (!const bool.fromEnvironment('LINGOLENS_ENABLE_UI_PREVIEW')) return;
 
+  testWidgets('Library header omits the theme shortcut', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold)))
+        .go('/__preview/library/en');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Từ vựng của tôi'), findsOneWidget);
+    expect(find.byIcon(Icons.dark_mode_outlined), findsNothing);
+    expect(find.byTooltip('Chọn ngôn ngữ học'), findsOneWidget);
+    expect(find.byTooltip('Thông báo'), findsOneWidget);
+  });
+
+  testWidgets('Library header has no avatar', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold)))
+        .go('/__preview/library/en');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CircleAvatar), findsNothing);
+  });
+
+  testWidgets('Library switch control uses the Home chevron pill', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold)))
+        .go('/__preview/library/en');
+    await tester.pumpAndSettle();
+
+    final control = find.byTooltip('Chọn ngôn ngữ học');
+    expect(
+      find.descendant(
+        of: control,
+        matching: find.byIcon(Icons.keyboard_arrow_down),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.getSize(control).height, greaterThanOrEqualTo(48));
+  });
+
+  testWidgets('Library header shows title without vocabulary summary', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold)))
+        .go('/__preview/library/en');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Từ vựng của tôi'), findsOneWidget);
+    expect(find.text('Tiếng Anh · 142 từ'), findsNothing);
+  });
+
+  testWidgets('Library shows the active environment below its title', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+
+    final router = GoRouter.of(tester.element(find.byType(Scaffold)));
+    for (final (route, title, subtitle) in [
+      ('/__preview/library/en', 'Từ vựng của tôi', 'Môi trường Tiếng Anh'),
+      ('/__preview/library/zh', 'Từ vựng của tôi', 'Môi trường Tiếng Trung'),
+    ]) {
+      router.go(route);
+      await tester.pumpAndSettle();
+      final titleRect = tester.getRect(find.text(title));
+      final subtitleRect = tester.getRect(find.text(subtitle));
+      expect(subtitleRect.top, greaterThanOrEqualTo(titleRect.bottom));
+      expect(subtitleRect.left, titleRect.left);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('Library header items share one spaced row on a phone', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold)))
+        .go('/__preview/library/en');
+    await tester.pumpAndSettle();
+
+    final title = tester.getRect(find.text('Từ vựng của tôi'));
+    final language = tester.getRect(find.text('EN Tiếng Anh'));
+    final bell = tester.getRect(find.byTooltip('Thông báo'));
+    expect((title.center.dy - bell.center.dy).abs(), lessThan(16));
+    expect((language.center.dy - bell.center.dy).abs(), lessThan(16));
+    expect(title.left, greaterThanOrEqualTo(16));
+    expect(language.left - title.right, greaterThanOrEqualTo(8));
+    expect(bell.left - language.right, greaterThanOrEqualTo(8));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Library title stays on one line beside header controls at 360', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold)))
+        .go('/__preview/library/en');
+    await tester.pumpAndSettle();
+
+    final title = tester.getRect(find.text('Từ vựng của tôi'));
+    final chip = tester.getRect(find.byTooltip('Chọn ngôn ngữ học'));
+    final bell = tester.getRect(find.byTooltip('Thông báo'));
+    expect(
+      title.height,
+      lessThan(25),
+      reason: 'title=$title chip=$chip bell=$bell',
+    );
+    expect(find.byType(CircleAvatar), findsNothing);
+    expect(chip.left, greaterThan(title.right));
+    expect(bell.left, greaterThanOrEqualTo(chip.right));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Library title stays readable at 320 and 200%', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(() {
+      tester.binding.setSurfaceSize(null);
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+    });
+    await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(Scaffold)))
+        .go('/__preview/library/en');
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getSize(find.text('Từ vựng của tôi')).height,
+      lessThanOrEqualTo(180),
+    );
+    expect(find.byTooltip('Thông báo'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Home learning tab opens EN vocabulary library', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
     await tester.pumpAndSettle();

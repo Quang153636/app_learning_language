@@ -238,7 +238,9 @@ void main() {
     final router = GoRouter.of(tester.element(find.byType(Scaffold)));
     router.go('/__preview/profile/en');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Giao diện Sáng / Tối'));
+    await tester.ensureVisible(find.text('Giao diện Sáng / Tối'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Giao diện Sáng / Tối'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Luôn dùng giao diện Tối'));
     await tester.tap(find.text('Áp dụng cho toàn bộ ứng dụng'));

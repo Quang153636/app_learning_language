@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:app_learning_language/core/design_system/components/app_bottom_navigation.dart';
+import 'package:app_learning_language/core/design_system/components/app_environment_switch_chip.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_colors.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
@@ -68,6 +69,29 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
             .where((p) => filter != 2 || p.image != null)
             .toList();
     if (filter == 1) posts.sort((a, b) => b.likes.compareTo(a.likes));
+    Widget communityTab(String label, bool selected, VoidCallback onPressed) {
+      final colors = Theme.of(context).colorScheme;
+      return Semantics(
+        selected: selected,
+        child: TextButton(
+          onPressed: onPressed,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, AppSpacing.controlMinHeight),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
+            backgroundColor: selected ? colors.surface : Colors.transparent,
+            foregroundColor: selected
+                ? colors.primary
+                : colors.onSurfaceVariant,
+            textStyle: AppTypography.label,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.control),
+            ),
+          ),
+          child: Text(label, textAlign: TextAlign.center),
+        ),
+      );
+    }
+
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -79,124 +103,161 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          const CircleAvatar(child: Icon(Icons.person_outline)),
-                          SizedBox(
-                            width: 110,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  tabIndex == 1
-                                      ? '${s.communityGroups} ${zh ? s.homeChinese : s.homeEnglish}'
-                                      : zh
-                                      ? s.communityChinese
-                                      : s.communityEnglish,
-                                  style: AppTypography.cardTitle,
-                                ),
-                                Text(
-                                  tabIndex == 1
-                                      ? s.studyGroupsHeaderSubtitle
-                                      : zh
-                                      ? s.communityChineseOnly
-                                      : s.communityEnglishOnly,
-                                  style: AppTypography.caption.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final availableTitleWidth =
+                              (constraints.maxWidth - 48 - 40 - AppSpacing.xs)
+                                  .clamp(80.0, 220.0)
+                                  .toDouble();
+                          final titleWidth =
+                              MediaQuery.textScalerOf(context).scale(1) >= 1.5
+                              ? availableTitleWidth
+                              : 110.0;
+                          final singleRow =
+                              constraints.maxWidth >= 280 &&
+                              MediaQuery.textScalerOf(context).scale(14) <= 18;
+                          final compactHeader =
+                              singleRow && constraints.maxWidth < 340;
+                          final titleLabel = tabIndex == 1
+                              ? '${s.communityGroups} ${zh ? s.homeChinese : s.homeEnglish}'
+                              : zh
+                              ? s.communityChinese
+                              : s.communityEnglish;
+                          final headerItems = <Widget>[
+                            SizedBox(
+                              width: singleRow ? null : titleWidth,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (singleRow)
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        titleLabel,
+                                        style: AppTypography.cardTitle,
+                                        maxLines: 1,
+                                        softWrap: false,
+                                      ),
+                                    )
+                                  else
+                                    Text(
+                                      titleLabel,
+                                      style: AppTypography.cardTitle,
+                                    ),
+                                  Text(
+                                    s.homeEnvironment(
+                                      zh ? s.homeChinese : s.homeEnglish,
+                                    ),
+                                    style: AppTypography.caption.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                                    maxLines: singleRow ? 1 : null,
+                                    overflow: singleRow
+                                        ? TextOverflow.ellipsis
+                                        : null,
                                   ),
+                                ],
+                              ),
+                            ),
+                            PopupMenuButton<String>(
+                              tooltip: s.communityLanguage,
+                              onSelected: (value) =>
+                                  setState(() => languageCode = value),
+                              itemBuilder: (_) => [
+                                PopupMenuItem(
+                                  value: 'EN',
+                                  child: Text('EN ${s.homeEnglish}'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'ZH',
+                                  child: Text('ZH ${s.homeChinese}'),
                                 ),
                               ],
-                            ),
-                          ),
-                          PopupMenuButton<String>(
-                            tooltip: s.communityLanguage,
-                            onSelected: (value) =>
-                                setState(() => languageCode = value),
-                            itemBuilder: (_) => [
-                              PopupMenuItem(
-                                value: 'EN',
-                                child: Text('EN ${s.homeEnglish}'),
-                              ),
-                              PopupMenuItem(
-                                value: 'ZH',
-                                child: Text('ZH ${s.homeChinese}'),
-                              ),
-                            ],
-                            child: Chip(
-                              backgroundColor: zh
-                                  ? AppColors.infoBackground
-                                  : Theme.of(context)
-                                        .colorScheme
-                                        .primaryContainer,
-                              label: Text(
-                                zh
-                                    ? 'ZH ${s.homeChinese}'
-                                    : 'EN ${s.homeEnglish}',
-                                style: AppTypography.caption.copyWith(
-                                  color: zh
-                                      ? AppColors.infoForeground
-                                      : Theme.of(context)
-                                            .colorScheme
-                                            .onPrimaryContainer,
+                              child: SizedBox(
+                                width: compactHeader ? 108 : null,
+                                child: AppEnvironmentSwitchChip(
+                                  label: zh
+                                      ? 'ZH ${s.homeChinese}'
+                                      : 'EN ${s.homeEnglish}',
+                                  isChinese: zh,
+                                  compact: compactHeader,
                                 ),
                               ),
                             ),
-                          ),
-                          NotificationBell(
+                          ];
+                          final bell = NotificationBell(
                             languageCode: languageCode,
                             onPressed: () =>
                                 widget.onNotifications(languageCode),
-                          ),
-                        ],
+                          );
+                          if (singleRow) {
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(child: headerItems[0]),
+                                const SizedBox(width: AppSpacing.xs),
+                                headerItems[1],
+                                bell,
+                              ],
+                            );
+                          }
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Wrap(
+                                  spacing: AppSpacing.xs,
+                                  runSpacing: AppSpacing.xs,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: headerItems,
+                                ),
+                              ),
+                              bell,
+                            ],
+                          );
+                        },
                       ),
                       const SizedBox(height: AppSpacing.sm),
-                      Card(
-                        child: Wrap(
-                          alignment: WrapAlignment.spaceAround,
-                          children: [
-                            Semantics(
-                              selected: tabIndex == 0,
-                              child: TextButton(
-                                onPressed: () => setState(() => tabIndex = 0),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: tabIndex == 0
-                                      ? Theme.of(context).colorScheme.primary
-                                      : Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerLow,
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outlineVariant,
+                          ),
+                          borderRadius: BorderRadius.circular(AppRadius.card),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.xxs),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: communityTab(
+                                  s.communityPosts,
+                                  tabIndex == 0,
+                                  () => setState(() => tabIndex = 0),
                                 ),
-                                child: Text(s.communityPosts),
                               ),
-                            ),
-                            Semantics(
-                              selected: tabIndex == 1,
-                              child: TextButton(
-                                onPressed: () => setState(() => tabIndex = 1),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: tabIndex == 1
-                                      ? Theme.of(context).colorScheme.primary
-                                      : Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
+                              Expanded(
+                                child: communityTab(
+                                  s.communityGroups,
+                                  tabIndex == 1,
+                                  () => setState(() => tabIndex = 1),
                                 ),
-                                child: Text(s.communityGroups),
                               ),
-                            ),
-                            TextButton(
-                              onPressed: pending,
-                              style: TextButton.styleFrom(
-                                foregroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                              Expanded(
+                                child: communityTab(
+                                  s.communityLeagues,
+                                  false,
+                                  pending,
+                                ),
                               ),
-                              child: Text(s.communityLeagues),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                       if (tabIndex == 1)
@@ -212,27 +273,86 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                           onPending: pending,
                         ),
                       if (tabIndex == 0) ...[
+                        const SizedBox(height: AppSpacing.xs),
                         Card(
                           child: Padding(
                             padding: const EdgeInsets.all(AppSpacing.sm),
-                            child: Wrap(
-                              spacing: AppSpacing.xs,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                const CircleAvatar(
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final avatar = const CircleAvatar(
                                   child: Icon(Icons.person_outline),
-                                ),
-                                Text(
+                                );
+                                final prompt = Text(
                                   s.communityCompose,
-                                  style: AppTypography.caption,
-                                ),
-                                TextButton.icon(
+                                  style: AppTypography.caption.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                );
+                                final action = TextButton(
                                   onPressed: () =>
                                       widget.onCreatePost(languageCode),
-                                  icon: const Icon(Icons.post_add),
-                                  label: Text(s.communityCreate),
-                                ),
-                              ],
+                                  style: TextButton.styleFrom(
+                                    backgroundColor: AppColors.primarySoft,
+                                    foregroundColor: AppColors.onPrimarySoft,
+                                    textStyle: AppTypography.label,
+                                    minimumSize: const Size(
+                                      0,
+                                      AppSpacing.controlMinHeight,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 2,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.control,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.post_add, size: 14),
+                                      const SizedBox(width: 2),
+                                      Text(s.communityCreate),
+                                    ],
+                                  ),
+                                );
+                                if (constraints.maxWidth < 260 ||
+                                    MediaQuery.textScalerOf(context).scale(14) >
+                                        18) {
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          avatar,
+                                          const SizedBox(width: AppSpacing.xs),
+                                          Expanded(child: prompt),
+                                        ],
+                                      ),
+                                      const SizedBox(height: AppSpacing.xs),
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: action,
+                                      ),
+                                    ],
+                                  );
+                                }
+                                return Row(
+                                  children: [
+                                    avatar,
+                                    const SizedBox(width: AppSpacing.xs),
+                                    Expanded(child: prompt),
+                                    const SizedBox(width: AppSpacing.xs),
+                                    action,
+                                  ],
+                                );
+                              },
                             ),
                           ),
                         ),

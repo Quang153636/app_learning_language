@@ -1,4 +1,5 @@
 import 'package:app_learning_language/core/design_system/components/app_bottom_navigation.dart';
+import 'package:app_learning_language/core/design_system/components/app_environment_switch_chip.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_colors.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_radius.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
@@ -74,82 +75,108 @@ class _VocabularyLibraryPageState extends State<VocabularyLibraryPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.xxs,
-                      runSpacing: AppSpacing.xxs,
-                      children: [
-                        const CircleAvatar(
-                          radius: 14,
-                          child: Icon(Icons.person_outline, size: 18),
-                        ),
-                        const SizedBox(width: AppSpacing.xxs),
-                        SizedBox(
-                          width: 96,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                s.libraryTitle,
-                                style: AppTypography.cardTitle,
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final availableTitleWidth =
+                            (constraints.maxWidth - 28 - AppSpacing.xxs * 2)
+                                .clamp(96.0, 220.0)
+                                .toDouble();
+                        final titleWidth =
+                            MediaQuery.textScalerOf(context).scale(1) >= 1.5
+                            ? availableTitleWidth
+                            : 96.0;
+                        final singleRow =
+                            constraints.maxWidth >= 280 &&
+                            MediaQuery.textScalerOf(context).scale(14) <= 18;
+                        final compactHeader =
+                            singleRow && constraints.maxWidth < 340;
+                        final headerGap = compactHeader
+                            ? AppSpacing.xxs
+                            : AppSpacing.xs;
+                        final headerItems = <Widget>[
+                          SizedBox(
+                            width: singleRow ? null : titleWidth,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (singleRow)
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      s.libraryTitle,
+                                      style: AppTypography.cardTitle,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                    ),
+                                  )
+                                else
+                                  Text(
+                                    s.libraryTitle,
+                                    style: AppTypography.cardTitle,
+                                  ),
+                                Text(
+                                  s.homeEnvironment(
+                                    zh ? s.homeChinese : s.homeEnglish,
+                                  ),
+                                  style: AppTypography.caption.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                  maxLines: singleRow ? 1 : null,
+                                  overflow: singleRow
+                                      ? TextOverflow.ellipsis
+                                      : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                          PopupMenuButton<String>(
+                            tooltip: s.librarySelectLanguage,
+                            onSelected: widget.onLanguageSelect,
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: 'EN',
+                                child: Text('EN ${s.homeEnglish}'),
                               ),
-                              Text(
-                                '${zh ? s.homeChinese : s.homeEnglish} · ${data.total} ${s.libraryWords}',
-                                style: AppTypography.caption,
+                              PopupMenuItem(
+                                value: 'ZH',
+                                child: Text('ZH ${s.homeChinese}'),
                               ),
                             ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: pending,
-                          tooltip: s.libraryTheme,
-                          icon: const Icon(Icons.dark_mode_outlined),
-                        ),
-                        PopupMenuButton<String>(
-                          tooltip: s.librarySelectLanguage,
-                          onSelected: widget.onLanguageSelect,
-                          itemBuilder: (_) => [
-                            PopupMenuItem(
-                              value: 'EN',
-                              child: Text('EN ${s.homeEnglish}'),
-                            ),
-                            PopupMenuItem(
-                              value: 'ZH',
-                              child: Text('ZH ${s.homeChinese}'),
-                            ),
-                          ],
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.xxs,
-                              vertical: AppSpacing.xs,
-                            ),
-                            decoration: BoxDecoration(
-                              color: zh
-                                  ? AppColors.infoBackground
-                                  : Theme.of(context)
-                                        .colorScheme
-                                        .primaryContainer,
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.pill,
-                              ),
-                            ),
-                            child: Text(
-                              '${widget.languageCode} ${zh ? s.homeChinese : s.homeEnglish}',
-                              style: AppTypography.caption.copyWith(
-                                color: zh
-                                    ? AppColors.infoForeground
-                                    : Theme.of(context)
-                                          .colorScheme
-                                          .onPrimaryContainer,
+                            child: SizedBox(
+                              width: compactHeader ? 108 : null,
+                              child: AppEnvironmentSwitchChip(
+                                label:
+                                    '${widget.languageCode} ${zh ? s.homeChinese : s.homeEnglish}',
+                                isChinese: zh,
+                                compact: compactHeader,
                               ),
                             ),
                           ),
-                        ),
-                        NotificationBell(
-                          languageCode: widget.languageCode,
-                          onPressed: widget.onNotifications,
-                        ),
-                      ],
+                          NotificationBell(
+                            languageCode: widget.languageCode,
+                            onPressed: widget.onNotifications,
+                          ),
+                        ];
+                        if (singleRow) {
+                          return Row(
+                            children: [
+                              Expanded(child: headerItems[0]),
+                              SizedBox(width: headerGap),
+                              headerItems[1],
+                              headerItems[2],
+                            ],
+                          );
+                        }
+                        return Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: AppSpacing.xxs,
+                          runSpacing: AppSpacing.xxs,
+                          children: headerItems,
+                        );
+                      },
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Row(

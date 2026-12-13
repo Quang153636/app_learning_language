@@ -1,4 +1,5 @@
 import 'package:app_learning_language/core/design_system/tokens/app_colors.dart';
+import 'package:app_learning_language/core/design_system/components/app_environment_switch_chip.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_radius.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_typography.dart';
@@ -25,13 +26,6 @@ class HomeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final chipColor = isChinese
-        ? AppColors.infoBackground
-        : AppColors.primarySoft;
-    final chipText = isChinese
-        ? AppColors.infoForeground
-        : AppColors.onPrimarySoft;
-
     final avatar = Semantics(
       image: true,
       label: strings.homeAvatarSemantics(data.displayName),
@@ -64,43 +58,6 @@ class HomeHeader extends StatelessWidget {
         ),
       ],
     );
-    final languageChip = Semantics(
-      button: true,
-      label: strings.homeEnvironment(data.languageName),
-      hint: strings.homeSwitchLanguageHint,
-      child: Material(
-        color: chipColor,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        child: InkWell(
-          onTap: onLanguageTap,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.xs,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    '${data.languageCode} ${data.languageName}',
-                    style: AppTypography.caption.copyWith(
-                      color: chipText,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xxs),
-                Icon(Icons.keyboard_arrow_down, size: 16, color: chipText),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
     final notifications = NotificationBell(
       languageCode: data.languageCode,
       onPressed: onNotificationsTap,
@@ -108,6 +65,23 @@ class HomeHeader extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final compactHeader =
+            constraints.maxWidth < 340 &&
+            MediaQuery.textScalerOf(context).scale(14) <= 18;
+        final languageChip = Semantics(
+          button: true,
+          label: strings.homeEnvironment(data.languageName),
+          hint: strings.homeSwitchLanguageHint,
+          child: SizedBox(
+            width: compactHeader ? 108 : null,
+            child: AppEnvironmentSwitchChip(
+              label: '${data.languageCode} ${data.languageName}',
+              isChinese: isChinese,
+              onPressed: onLanguageTap,
+              compact: compactHeader,
+            ),
+          ),
+        );
         if (constraints.maxWidth < 300 ||
             MediaQuery.textScalerOf(context).scale(14) > 18) {
           return Column(
@@ -133,7 +107,6 @@ class HomeHeader extends StatelessWidget {
             Expanded(child: greeting),
             const SizedBox(width: AppSpacing.xxs),
             languageChip,
-            const SizedBox(width: AppSpacing.xxs),
             notifications,
           ],
         );

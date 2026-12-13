@@ -1,4 +1,5 @@
 import 'package:app_learning_language/core/design_system/components/app_bottom_navigation.dart';
+import 'package:app_learning_language/core/design_system/components/app_environment_switch_chip.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_colors.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_radius.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
@@ -49,72 +50,102 @@ class ProfilePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.xxs,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        const CircleAvatar(
-                          radius: 14,
-                          child: Icon(Icons.person_outline, size: 18),
-                        ),
-                        SizedBox(
-                          width: 72,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                s.profileTitle,
-                                style: AppTypography.bodyStrong,
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final availableTitleWidth =
+                            (constraints.maxWidth - 48 - AppSpacing.xxs)
+                                .clamp(72.0, 240.0)
+                                .toDouble();
+                        final titleWidth =
+                            MediaQuery.textScalerOf(context).scale(1) >= 1.5
+                            ? availableTitleWidth
+                            : 72.0;
+                        final singleRow =
+                            constraints.maxWidth >= 288 &&
+                            MediaQuery.textScalerOf(context).scale(14) <= 18;
+                        final compactHeader =
+                            singleRow && constraints.maxWidth < 340;
+                        final headerItems = <Widget>[
+                          SizedBox(
+                            width: singleRow ? null : titleWidth,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  s.profileTitle,
+                                  style: AppTypography.cardTitle,
+                                ),
+                                Text(
+                                  s.homeEnvironment(
+                                    zh ? s.homeChinese : s.homeEnglish,
+                                  ),
+                                  style: AppTypography.caption.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                  maxLines: singleRow ? 1 : null,
+                                  overflow: singleRow
+                                      ? TextOverflow.ellipsis
+                                      : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                          PopupMenuButton<String>(
+                            tooltip: s.librarySelectLanguage,
+                            onSelected: onSwitchEnvironment,
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: 'EN',
+                                child: Text('EN ${s.homeEnglish}'),
                               ),
-                              Text(
-                                s.profileGlobal,
-                                style: AppTypography.caption,
+                              PopupMenuItem(
+                                value: 'ZH',
+                                child: Text('ZH ${s.homeChinese}'),
                               ),
                             ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: onThemeSettings,
-                          tooltip: s.profileTheme,
-                          icon: const Icon(Icons.dark_mode_outlined),
-                        ),
-                        PopupMenuButton<String>(
-                          tooltip: s.librarySelectLanguage,
-                          onSelected: onSwitchEnvironment,
-                          itemBuilder: (_) => [
-                            PopupMenuItem(
-                              value: 'EN',
-                              child: Text('EN ${s.homeEnglish}'),
-                            ),
-                            PopupMenuItem(
-                              value: 'ZH',
-                              child: Text('ZH ${s.homeChinese}'),
-                            ),
-                          ],
-                          child: Chip(
-                            backgroundColor: zh
-                                ? AppColors.infoBackground
-                                : Theme.of(context)
-                                      .colorScheme
-                                      .primaryContainer,
-                            label: Text(
-                              '$languageCode ${zh ? s.homeChinese : s.homeEnglish}',
-                              style: TextStyle(
-                                color: zh
-                                    ? AppColors.infoForeground
-                                    : Theme.of(context)
-                                          .colorScheme
-                                          .onPrimaryContainer,
+                            child: SizedBox(
+                              width: compactHeader ? 108 : null,
+                              child: AppEnvironmentSwitchChip(
+                                label:
+                                    '$languageCode ${zh ? s.homeChinese : s.homeEnglish}',
+                                isChinese: zh,
+                                compact: compactHeader,
                               ),
                             ),
                           ),
-                        ),
-                        NotificationBell(
+                        ];
+                        final bell = NotificationBell(
                           languageCode: languageCode,
                           onPressed: onNotifications,
-                        ),
-                      ],
+                        );
+                        if (singleRow) {
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(child: headerItems[0]),
+                              const SizedBox(width: AppSpacing.xs),
+                              headerItems[1],
+                              bell,
+                            ],
+                          );
+                        }
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: AppSpacing.xxs,
+                                runSpacing: AppSpacing.xs,
+                                children: headerItems,
+                              ),
+                            ),
+                            bell,
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Card(

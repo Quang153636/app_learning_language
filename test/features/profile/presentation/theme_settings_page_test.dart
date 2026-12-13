@@ -16,7 +16,7 @@ void main() {
     GoRouter.of(tester.element(find.byType(Scaffold)))
         .go('/__preview/profile/zh?goalEn=20&goalZh=5');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Giao diện Sáng / Tối'));
+    await openThemeSettings(tester);
     await tester.pumpAndSettle();
     expect(find.text('Luôn dùng giao diện Sáng'), findsOneWidget);
     expect(find.byType(ThemeSettingsPage), findsOneWidget);
@@ -30,7 +30,7 @@ void main() {
     GoRouter.of(tester.element(find.byType(Scaffold)))
         .go('/__preview/profile/en');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Giao diện Sáng / Tối'));
+    await openThemeSettings(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Luôn dùng giao diện Tối'));
     await tester.pumpAndSettle();
@@ -38,7 +38,7 @@ void main() {
     await tester.tap(find.byTooltip('Quay lại'));
     await tester.pumpAndSettle();
     expect(find.byType(ThemeSettingsPage), findsNothing);
-    await tester.tap(find.byTooltip('Giao diện Sáng / Tối'));
+    await openThemeSettings(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('theme-selected-light')), findsOneWidget);
   });
@@ -51,7 +51,7 @@ void main() {
     GoRouter.of(tester.element(find.byType(Scaffold)))
         .go('/__preview/profile/zh?goalEn=20&goalZh=5');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Giao diện Sáng / Tối'));
+    await openThemeSettings(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Luôn dùng giao diện Tối'));
     await tester.pumpAndSettle();
@@ -88,7 +88,7 @@ void main() {
     GoRouter.of(tester.element(find.byType(Scaffold)))
         .go('/__preview/profile/en');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Giao diện Sáng / Tối'));
+    await openThemeSettings(tester);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Theo cài đặt hệ thống'));
     await tester.pumpAndSettle();
@@ -107,7 +107,7 @@ void main() {
     final router = GoRouter.of(tester.element(find.byType(Scaffold)));
     router.go('/__preview/profile/zh?goalEn=20&goalZh=5');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Giao diện Sáng / Tối'));
+    await openThemeSettings(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Luôn dùng giao diện Tối'));
     await tester.tap(find.text('Áp dụng cho toàn bộ ứng dụng'));
@@ -128,7 +128,7 @@ void main() {
     GoRouter.of(tester.element(find.byType(Scaffold)))
         .go('/__preview/profile/en?goalEn=20&goalZh=5');
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Giao diện Sáng / Tối'));
+    await openThemeSettings(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Theo cài đặt hệ thống'));
     await tester.tap(find.text('Áp dụng cho toàn bộ ứng dụng'));
@@ -144,7 +144,7 @@ void main() {
       Brightness.dark,
     );
     tester.platformDispatcher.clearPlatformBrightnessTestValue();
-    await tester.tap(find.byTooltip('Giao diện Sáng / Tối'));
+    await openThemeSettings(tester);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('theme-selected-system')), findsOneWidget);
     await tester.tap(find.text('Luôn dùng giao diện Sáng'));
@@ -159,4 +159,11 @@ void main() {
       findsOneWidget,
     );
   });
+}
+
+Future<void> openThemeSettings(WidgetTester tester) async {
+  final settings = find.text('Giao diện Sáng / Tối');
+  await tester.ensureVisible(settings);
+  await tester.pumpAndSettle();
+  await tester.tap(settings);
 }

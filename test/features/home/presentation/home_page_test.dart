@@ -1,4 +1,6 @@
 import 'package:app_learning_language/app/app.dart';
+import 'package:app_learning_language/core/design_system/components/app_environment_switch_chip.dart';
+import 'package:app_learning_language/features/notifications/presentation/widgets/notification_bell.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +28,38 @@ void main() {
     });
     return;
   }
+
+  testWidgets(
+    'environment switch shares size and sits near bell on four headers',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
+      await tester.pumpAndSettle();
+
+      final router = GoRouter.of(tester.element(find.byType(Scaffold)));
+      final sizes = <Size>[];
+      final gaps = <double>[];
+      for (final route in [
+        '/__preview/home/en',
+        '/__preview/library/en',
+        '/__preview/community/en',
+        '/__preview/profile/en',
+      ]) {
+        router.go(route);
+        await tester.pumpAndSettle();
+        sizes.add(tester.getSize(find.byType(AppEnvironmentSwitchChip)));
+        final chip = tester.getRect(find.byType(AppEnvironmentSwitchChip));
+        final bell = tester.getRect(find.byType(NotificationBell));
+        gaps.add(bell.left - chip.right);
+      }
+
+      expect(sizes.map((size) => size.width), everyElement(108));
+      expect(sizes.map((size) => size.height), everyElement(48));
+      expect(gaps, everyElement(0));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('continuing with English opens the EN home preview', (
     tester,
