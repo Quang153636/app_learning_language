@@ -1,5 +1,7 @@
 # B3 Backend Technology Research — source note
 
+**Current disposition (2026-12-14, Asia/Saigon):** B3 is Partially Completed — Owner-approved Deferral. The technical source findings and CG-B3-01 Owner Accepted Limited Pass below remain evidence; Firebase Authentication is preferred but not Confirmed. P1/I1/D1, incomplete F01–F07 and the final B3 gate are paused. B4 provider-independent architecture is [proposed here](PHASE_B4_BACKEND_ARCHITECTURE.md), without resolving provider compatibility.
+
 **Status:** Research evidence plus a separate owner-accepted **CG-B3-01 Limited Pass**. The owner selected Prisma ORM and Managed Authentication, prioritized **Firebase Authentication for validation**, and approved the F01–F07 three-wave gate plan; final provider selection and real Cloud setup remain Open as recorded in `PHASE_B3_TECHNOLOGY_EVALUATION.md` and the [Firebase fit/gate plan](PHASE_B3_MANAGED_AUTH_RESEARCH.md). **Checked:** 2026-12-13 (Asia/Saigon). B4 owns detailed architecture, B5 schema, B6 API contracts, B7 AI/provider/model decisions and benchmarks, B8 security/privacy/infrastructure detail. Documentation shows published capability; CG-B3-01 and the separate L-FB-01 local Auth Emulator check record only what was actually executed, not product behavior or provider fit. CG-B3-01 is not rerun without a stack-relevant change.
 
 ## Local evidence and requirement pressure

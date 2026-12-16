@@ -1,0 +1,198 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/platform/persistence/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Platform-owned durable intent. Business tables are added by Phase C slice.
+model DurableJob {
+  id             String    @id @default(uuid()) @db.Uuid
+  jobKind        String    @map("job_kind")
+  sourceKind     String    @map("source_kind")
+  sourceRef      String    @map("source_ref")
+  dedupeKey      String    @unique @map("dedupe_key")
+  dueAt          DateTime  @map("due_at") @db.Timestamptz(6)
+  expiresAt      DateTime? @map("expires_at") @db.Timestamptz(6)
+  status         String
+  leaseOwner     String?   @map("lease_owner")
+  leaseUntil     DateTime? @map("lease_until") @db.Timestamptz(6)
+  attemptCount   Int       @default(0) @map("attempt_count")
+  payloadMinimal Json?     @map("payload_minimal")
+  lastErrorCode  String?   @map("last_error_code")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("durable_job")
+}
+
+model Account {
+  id                     String                @id @default(uuid()) @db.Uuid
+  contactEmail           String                @map("contact_email")
+  contactEmailVerifiedAt DateTime              @map("contact_email_verified_at") @db.Timestamptz(6)
+  status                 String
+  version                Int                   @default(1)
+  createdAt              DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  inaccessibleAt         DateTime?             @map("inaccessible_at") @db.Timestamptz(6)
+  environments           LearningEnvironment[]
+  activeEnvironment      ActiveEnvironment?
+  learningCalendar       LearningCalendar?
+  learningDays           LearningDay[]
+  vocabularyItems        VocabularyItem[]
+  collections            Collection[]
+
+  @@map("account")
+}
+
+model LearningEnvironment {
+  id              String                 @id @default(uuid()) @db.Uuid
+  accountId       String                 @map("account_id") @db.Uuid
+  languageCode    String                 @map("language_code")
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  inaccessibleAt  DateTime?              @map("inaccessible_at") @db.Timestamptz(6)
+  version         Int                    @default(1)
+  account         Account                @relation(fields: [accountId], references: [id])
+  activeChoices   ActiveEnvironment[]    @relation("ActiveSelection")
+  goal            EnvironmentGoal?
+  vocabularyItems VocabularyItem[]
+  collections     Collection[]
+  memberships     CollectionMembership[]
+
+  @@unique([accountId, id])
+  @@index([accountId, createdAt])
+  @@map("learning_environment")
+}
+
+model ActiveEnvironment {
+  accountId      String               @id @map("account_id") @db.Uuid
+  environmentId  String?              @map("environment_id") @db.Uuid
+  contextVersion BigInt               @default(0) @map("context_version")
+  selectedAt     DateTime?            @map("selected_at") @db.Timestamptz(6)
+  account        Account              @relation(fields: [accountId], references: [id])
+  environment    LearningEnvironment? @relation("ActiveSelection", fields: [accountId, environmentId], references: [accountId, id])
+
+  @@map("active_environment")
+}
+
+model EnvironmentGoal {
+  environmentId      String              @id @map("environment_id") @db.Uuid
+  currentGoal        Int                 @map("current_goal")
+  pendingGoal        Int?                @map("pending_goal")
+  pendingFromOrdinal BigInt?             @map("pending_from_ordinal")
+  version            Int                 @default(1)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  environment        LearningEnvironment @relation(fields: [environmentId], references: [id])
+
+  @@map("environment_goal")
+}
+
+model LearningCalendar {
+  accountId           String    @id @map("account_id") @db.Uuid
+  currentZone         String    @map("current_zone")
+  pendingZone         String?   @map("pending_zone")
+  transitionStartedAt DateTime? @map("transition_started_at") @db.Timestamptz(6)
+  version             Int       @default(1)
+  account             Account   @relation(fields: [accountId], references: [id])
+
+  @@map("learning_calendar")
+}
+
+model LearningDay {
+  id            String   @id @default(uuid()) @db.Uuid
+  accountId     String   @map("account_id") @db.Uuid
+  ordinal       BigInt
+  startsAt      DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt        DateTime @map("ends_at") @db.Timestamptz(6)
+  zoneName      String   @map("zone_name")
+  isTransition  Boolean  @default(false) @map("is_transition")
+  calendarLabel String   @map("calendar_label")
+  account       Account  @relation(fields: [accountId], references: [id])
+
+  @@unique([accountId, ordinal])
+  @@unique([accountId, startsAt])
+  @@index([accountId, endsAt])
+  @@map("learning_day")
+}
+
+model OperationReceipt {
+  id            String   @id @default(uuid()) @db.Uuid
+  scopeKind     String   @map("scope_kind")
+  scopeId       String   @map("scope_id")
+  operationKind String   @map("operation_kind")
+  requestKey    String   @map("request_key")
+  requestDigest String   @map("request_digest")
+  outcomeRef    String?  @map("outcome_ref")
+  status        String
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt     DateTime @map("expires_at") @db.Timestamptz(6)
+
+  @@unique([scopeKind, scopeId, operationKind, requestKey])
+  @@map("operation_receipt")
+}
+
+// A saved item identity only. C2 has no production creation path until Camera provenance exists.
+model VocabularyItem {
+  id                  String                 @id @default(uuid()) @db.Uuid
+  accountId           String                 @map("account_id") @db.Uuid
+  environmentId       String                 @map("environment_id") @db.Uuid
+  term                String?
+  termKey             String?                @map("term_key")
+  readingText         String?                @map("reading_text")
+  readingKind         String?                @map("reading_kind")
+  partOfSpeech        String?                @map("part_of_speech")
+  meaningVi           String?                @map("meaning_vi")
+  exampleTarget       String?                @map("example_target")
+  exampleVi           String?                @map("example_vi")
+  audioObjectKey      String?                @map("audio_object_key")
+  audioContentVersion Int?                   @map("audio_content_version")
+  sourceLabel         String?                @map("source_label")
+  contentVersion      Int                    @default(1) @map("content_version")
+  materialVersion     Int                    @default(1) @map("material_version")
+  savedAt             DateTime               @default(now()) @map("saved_at") @db.Timestamptz(6)
+  updatedAt           DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime?              @map("deleted_at") @db.Timestamptz(6)
+  account             Account                @relation(fields: [accountId], references: [id])
+  environment         LearningEnvironment    @relation(fields: [accountId, environmentId], references: [accountId, id])
+  memberships         CollectionMembership[]
+
+  @@unique([environmentId, id])
+  @@index([environmentId, savedAt, id])
+  @@index([environmentId, termKey])
+  @@map("vocabulary_item")
+}
+
+model Collection {
+  id            String                 @id @default(uuid()) @db.Uuid
+  accountId     String                 @map("account_id") @db.Uuid
+  environmentId String                 @map("environment_id") @db.Uuid
+  name          String?
+  nameKey       String?                @map("name_key")
+  createdAt     DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?              @map("deleted_at") @db.Timestamptz(6)
+  version       Int                    @default(1)
+  account       Account                @relation(fields: [accountId], references: [id])
+  environment   LearningEnvironment    @relation(fields: [accountId, environmentId], references: [accountId, id])
+  memberships   CollectionMembership[]
+
+  @@unique([environmentId, id])
+  @@index([environmentId, createdAt, id])
+  @@map("collection")
+}
+
+model CollectionMembership {
+  collectionId     String              @map("collection_id") @db.Uuid
+  vocabularyItemId String              @map("vocabulary_item_id") @db.Uuid
+  environmentId    String              @map("environment_id") @db.Uuid
+  addedAt          DateTime            @default(now()) @map("added_at") @db.Timestamptz(6)
+  collection       Collection          @relation(fields: [environmentId, collectionId], references: [environmentId, id])
+  vocabularyItem   VocabularyItem      @relation(fields: [environmentId, vocabularyItemId], references: [environmentId, id])
+  environment      LearningEnvironment @relation(fields: [environmentId], references: [id])
+
+  @@id([collectionId, vocabularyItemId])
+  @@index([vocabularyItemId, collectionId])
+  @@map("collection_membership")
+}

@@ -1,0 +1,14 @@
+{
+  "name": "lingolens-firebase-auth-gate-local",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:local": "firebase emulators:exec --only auth --project demo-lingolens-auth-gate --config firebase.json \"node local-check.mjs\"",
+    "check:cloud:preflight": "node --env-file=.env.local cloud-preflight.mjs",
+    "check:cloud:f02": "node --env-file=.env.local cloud-f02.mjs"
+  },
+  "dependencies": {
+    "firebase": "13.5.0",
+    "firebase-admin": "14.6.0"
+  }
+}

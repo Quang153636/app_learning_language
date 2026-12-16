@@ -1,0 +1,17 @@
+import { Module } from '@nestjs/common';
+import { AppConfigModule } from './platform/config/config.module';
+import { PersistenceModule } from './platform/persistence/persistence.module';
+import { HealthModule } from './platform/health/health.module';
+import { EnvironmentLifecycleModule } from './flows/environment-lifecycle/environment-lifecycle.module';
+import { LibraryModule } from './modules/library/library.module';
+
+@Module({
+  imports: [
+    AppConfigModule,
+    PersistenceModule,
+    HealthModule,
+    EnvironmentLifecycleModule,
+    LibraryModule,
+  ],
+})
+export class AppModule {}

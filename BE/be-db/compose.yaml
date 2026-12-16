@@ -1,0 +1,38 @@
+name: lingolens-c0
+
+services:
+  postgres-dev:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: lingolens_dev
+      POSTGRES_USER: dev_user
+      POSTGRES_PASSWORD: ${DEV_DB_PASSWORD:?Set DEV_DB_PASSWORD in .env}
+    ports:
+      - '127.0.0.1:55432:5432'
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U dev_user -d lingolens_dev']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  postgres-test:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: lingolens_test
+      POSTGRES_USER: test_user
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:?Set TEST_DB_PASSWORD in .env}
+    ports:
+      - '127.0.0.1:55433:5432'
+    volumes:
+      - postgres_test_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U test_user -d lingolens_test']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  postgres_dev_data:
+  postgres_test_data:
