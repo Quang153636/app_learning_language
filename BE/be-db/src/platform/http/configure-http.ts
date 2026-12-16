@@ -18,6 +18,7 @@ export function configureHttp(app: INestApplication): void {
           : randomUUID();
       request.correlationId = correlationId;
       response.setHeader('x-correlation-id', correlationId);
+      response.setHeader('Cache-Control', 'no-store');
       next();
     },
   );

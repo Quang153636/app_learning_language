@@ -4,6 +4,7 @@ import { PersistenceModule } from './platform/persistence/persistence.module';
 import { HealthModule } from './platform/health/health.module';
 import { EnvironmentLifecycleModule } from './flows/environment-lifecycle/environment-lifecycle.module';
 import { LibraryModule } from './modules/library/library.module';
+import { IdentityAccessModule } from './modules/identity-access/identity-access.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { LibraryModule } from './modules/library/library.module';
     HealthModule,
     EnvironmentLifecycleModule,
     LibraryModule,
+    IdentityAccessModule,
   ],
 })
 export class AppModule {}

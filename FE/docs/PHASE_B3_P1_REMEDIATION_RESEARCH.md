@@ -1,5 +1,7 @@
 # B3 P1 — Firebase password policy remediation research
 
+**Disposition (2026-12-16):** Owner approved Backend-owned Authentication in O-C-AUTH-01–03, superseding Firebase Managed as the proposed login authority. This research, Cloud F02 and CG-B3-P1-02 retain their original historical outcomes and are not reclassified. See [the first Phase C Authentication slice](PHASE_C_AUTHENTICATION_FOUNDATION.md). B3 is not closed.
+
 **Current disposition (2026-12-14, Asia/Saigon):** Owner paused Firebase Authentication research and compatibility testing. CG-B3-P1-02 remains **Fail** and P1 remains unresolved; this note's findings and alternatives are retained for the deferred B3 decision. B4 may develop provider-independent boundaries only, as proposed in [PHASE_B4_BACKEND_ARCHITECTURE.md](PHASE_B4_BACKEND_ARCHITECTURE.md).
 
 **Status (2026-12-13, Asia/Saigon):** CG-B3-P1-02 documentation gate completed; **Admin SDK + Client Permissions does not resolve P1** on the supported controls documented below. Firebase Authentication remains the preferred candidate, not the confirmed provider. P1 remains **Blocking** after Cloud F02 subset (6 Pass, 2 Fail). No Cloud configuration, service, credential or product source was changed by this research. See [B3 managed authentication research](PHASE_B3_MANAGED_AUTH_RESEARCH.md) for the test evidence and F01–F07 plan.

@@ -33,6 +33,7 @@ model Account {
   id                     String                @id @default(uuid()) @db.Uuid
   contactEmail           String                @map("contact_email")
   contactEmailVerifiedAt DateTime              @map("contact_email_verified_at") @db.Timestamptz(6)
+  displayName            String?               @map("display_name")
   status                 String
   version                Int                   @default(1)
   createdAt              DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -43,8 +44,146 @@ model Account {
   learningDays           LearningDay[]
   vocabularyItems        VocabularyItem[]
   collections            Collection[]
+  emailClaim             EmailClaim?
+  passwordCredential     PasswordCredential?
+  authSessions           AuthSession[]
+  reauthGrants           ReauthGrant[]
 
   @@map("account")
+}
+
+// Identity-owned local slice. Social method mapping and account recovery follow later.
+model EmailClaim {
+  emailKey       String               @id @map("email_key")
+  claimKind      String               @map("claim_kind")
+  registrationId String?              @unique @map("registration_id") @db.Uuid
+  accountId      String?              @unique @map("account_id") @db.Uuid
+  claimedAt      DateTime             @default(now()) @map("claimed_at") @db.Timestamptz(6)
+  registration   RegistrationAttempt? @relation(fields: [registrationId], references: [id], onDelete: Restrict)
+  account        Account?             @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@map("email_claim")
+}
+
+model RegistrationAttempt {
+  id                String                     @id @default(uuid()) @db.Uuid
+  email             String
+  emailKey          String                     @map("email_key")
+  displayName       String                     @map("display_name")
+  passwordHash      String?                    @map("password_hash")
+  flowSecretDigest  String                     @unique @map("flow_secret_digest")
+  termsVersion      String                     @map("terms_version")
+  privacyVersion    String                     @map("privacy_version")
+  createdAt         DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt         DateTime                   @map("expires_at") @db.Timestamptz(6)
+  emailVerifiedAt   DateTime?                  @map("email_verified_at") @db.Timestamptz(6)
+  status            String
+  claim             EmailClaim?
+  otpChallenges     OtpChallenge[]
+  proofs            VerificationProof[]
+  policyActions     RegistrationPolicyAction[]
+
+  @@index([emailKey, status])
+  @@map("registration_attempt")
+}
+
+model PasswordCredential {
+  accountId    String   @id @map("account_id") @db.Uuid
+  passwordHash String   @map("password_hash")
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  account      Account  @relation(fields: [accountId], references: [id])
+
+  @@map("password_credential")
+}
+
+model OtpChallenge {
+  id            String              @id @default(uuid()) @db.Uuid
+  emailKey      String              @map("email_key")
+  purpose       String
+  flowId        String              @map("flow_id") @db.Uuid
+  codeDigest    String              @map("code_digest")
+  issuedAt      DateTime            @default(now()) @map("issued_at") @db.Timestamptz(6)
+  expiresAt     DateTime            @map("expires_at") @db.Timestamptz(6)
+  failedAttempts Int                @default(0) @map("failed_attempts")
+  usedAt        DateTime?           @map("used_at") @db.Timestamptz(6)
+  invalidatedAt DateTime?           @map("invalidated_at") @db.Timestamptz(6)
+  registration  RegistrationAttempt @relation(fields: [flowId], references: [id])
+
+  @@index([emailKey, purpose, issuedAt])
+  @@index([flowId, purpose, issuedAt])
+  @@map("otp_challenge")
+}
+
+model OtpRateState {
+  emailKey        String    @map("email_key")
+  purpose         String
+  failedTotal     Int       @default(0) @map("failed_total")
+  restrictedUntil DateTime? @map("restricted_until") @db.Timestamptz(6)
+
+  @@id([emailKey, purpose])
+  @@map("otp_rate_state")
+}
+
+model VerificationProof {
+  id           String              @id @default(uuid()) @db.Uuid
+  emailKey     String              @map("email_key")
+  purpose      String
+  flowId       String              @map("flow_id") @db.Uuid
+  proofDigest  String              @unique @map("proof_digest")
+  issuedAt     DateTime            @default(now()) @map("issued_at") @db.Timestamptz(6)
+  expiresAt    DateTime            @map("expires_at") @db.Timestamptz(6)
+  consumedAt   DateTime?           @map("consumed_at") @db.Timestamptz(6)
+  registration RegistrationAttempt @relation(fields: [flowId], references: [id])
+
+  @@index([flowId, purpose])
+  @@map("verification_proof")
+}
+
+model RegistrationPolicyAction {
+  id              BigInt              @id @default(autoincrement())
+  registrationId  String              @map("registration_id") @db.Uuid
+  documentKind    String              @map("document_kind")
+  documentVersion String              @map("document_version")
+  actionKind      String              @map("action_kind")
+  actedAt         DateTime            @default(now()) @map("acted_at") @db.Timestamptz(6)
+  registration    RegistrationAttempt @relation(fields: [registrationId], references: [id])
+
+  @@map("registration_policy_action")
+}
+
+model AuthSession {
+  id                 String    @id @default(uuid()) @db.Uuid
+  accountId          String    @map("account_id") @db.Uuid
+  secretDigest       String    @unique @map("secret_digest")
+  issuedAt           DateTime  @default(now()) @map("issued_at") @db.Timestamptz(6)
+  lastUserActivityAt DateTime  @map("last_user_activity_at") @db.Timestamptz(6)
+  absoluteExpiresAt  DateTime  @map("absolute_expires_at") @db.Timestamptz(6)
+  idleSeconds        Int       @map("idle_seconds")
+  rememberMe         Boolean   @map("remember_me")
+  revokedAt          DateTime? @map("revoked_at") @db.Timestamptz(6)
+  account            Account   @relation(fields: [accountId], references: [id])
+  reauthGrants       ReauthGrant[]
+
+  @@unique([accountId, id])
+  @@index([accountId, revokedAt])
+  @@map("auth_session")
+}
+
+model ReauthGrant {
+  id             String    @id @default(uuid()) @db.Uuid
+  accountId      String    @map("account_id") @db.Uuid
+  sessionId      String    @map("session_id") @db.Uuid
+  secretDigest   String    @unique @map("secret_digest")
+  operationScope String    @map("operation_scope")
+  issuedAt       DateTime  @map("issued_at") @db.Timestamptz(6)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt     DateTime? @map("consumed_at") @db.Timestamptz(6)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(6)
+  account        Account   @relation(fields: [accountId], references: [id])
+  session        AuthSession @relation(fields: [accountId, sessionId], references: [accountId, id])
+
+  @@index([accountId, sessionId])
+  @@map("reauth_grant")
 }
 
 model LearningEnvironment {

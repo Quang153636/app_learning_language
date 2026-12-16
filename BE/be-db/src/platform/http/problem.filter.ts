@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { SafeLogger } from '../observability/safe-logger';
+import { AuthHttpError } from '../../modules/identity-access/auth-http.error';
 
 @Catch()
 export class ProblemFilter implements ExceptionFilter {
@@ -21,21 +22,23 @@ export class ProblemFilter implements ExceptionFilter {
         ? exception.getStatus()
         : HttpStatus.INTERNAL_SERVER_ERROR;
     const code =
-      status === 404
-        ? 'NOT_FOUND'
-        : status === 400
-          ? 'VALIDATION'
-          : status === 401
-            ? 'UNAUTHENTICATED'
-            : status === 403
-              ? 'FORBIDDEN'
-              : status === 409
-                ? 'CONFLICT'
-                : status === 503
-                  ? 'DEPENDENCY_UNAVAILABLE'
-                  : status === 429
-                    ? 'RATE_LIMITED'
-                    : 'INTERNAL_ERROR';
+      exception instanceof AuthHttpError
+        ? exception.publicCode
+        : status === 404
+          ? 'NOT_FOUND'
+          : status === 400
+            ? 'VALIDATION'
+            : status === 401
+              ? 'UNAUTHENTICATED'
+              : status === 403
+                ? 'FORBIDDEN'
+                : status === 409
+                  ? 'CONFLICT'
+                  : status === 503
+                    ? 'DEPENDENCY_UNAVAILABLE'
+                    : status === 429
+                      ? 'RATE_LIMITED'
+                      : 'INTERNAL_ERROR';
     const title =
       status === 404
         ? 'Not Found'

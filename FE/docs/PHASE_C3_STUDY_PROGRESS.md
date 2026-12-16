@@ -1,6 +1,8 @@
 # Phase C3 — Study & Progress scoped implementation
 
-**Status (2026-12-15): In Progress — scoped local verification; Owner Acceptance pending.** C2's verified subset is Owner Accepted while C2 remains In Progress. C0/C1 remain Completed — Owner Accepted (Local Verified). B3 Authentication and the final provider gate remain unresolved. This file records implementation evidence, not a claim that Study/Progress or C3 is complete.
+**Later Authentication update (2026-12-16):** O-C-AUTH-01–03 approved Backend-owned Authentication, and the [first local Auth slice](PHASE_C_AUTHENTICATION_FOUNDATION.md) now supplies an `auth_session` table and a runtime guard for Auth routes. The earlier statements below about an absent Authentication session describe the C3 test snapshot at its acceptance date. Study persistence, assessment/credit and C3 business routes still have no end-to-end original-session binding and remain Blocked; C3 stays In Progress.
+
+**Status (2026-12-16): Scoped Local Verified — Owner Accepted; C3 In Progress.** The owner accepted only the verified subset and its 19/19 unit, 28/28 real PostgreSQL integration and 3/3 HTTP E2E evidence. C2's verified subset is Owner Accepted while C2 remains In Progress. C0/C1 remain Completed — Owner Accepted (Local Verified). B3 Authentication and the final provider gate remain unresolved. This file records implementation evidence, not a claim that Study/Progress or C3 is complete. The [Authentication dependency review](PHASE_C_AUTHENTICATION_DEPENDENCY_REVIEW.md) proposes an owner decision and implementation order; no Authentication option is approved by that review.
 
 ## Dependency decision
 
@@ -43,4 +45,4 @@ Final checks: `npx prisma validate` passed; Prisma Client generation passed; the
 | L01 state/`reviewDue` filters; V07/V08 material edit/delete; L07 Collection deletion | **Blocked** | Durable Progress/Study invalidation and B8 D04 history/redaction/deletion policy; current C2 membership removal remains locally verified. |
 | V01–V05 production draft/generation/save | **Blocked** | C4 Camera provenance, real session/context and B7 provider/free-tier gate. |
 
-**C3 verdict:** Scoped Local Verified, **C3 In Progress**, not full Local Verified or Completed. No full Study–Progress acceptance transaction, Quiz, persisted assessment, actual daily credit, cross-device session behavior, deletion/history or production Authorization has been verified. Keep C2 In Progress; pass the exact blockers to the next authorized C3 continuation. C4 may be planned using this handoff, but no C4 work begins under this task.
+**C3 verdict:** Scoped Local Verified — Owner Accepted, **C3 In Progress**, not full Local Verified or Completed. No full Study–Progress acceptance transaction, Quiz, persisted assessment, actual daily credit, cross-device session behavior, deletion/history or production Authorization has been verified. Keep C2 In Progress; pass the exact blockers to the next authorized C3 continuation. C4 may be planned using this handoff, but no C4 work begins under this task.
