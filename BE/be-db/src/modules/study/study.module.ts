@@ -5,6 +5,9 @@ import { IdentityAccessModule } from '../identity-access/identity-access.module'
 import { StudyService } from './study.service';
 import { StudyController, StartStudyController } from './study.controller';
 import { ProgressModule } from '../progress/progress.module';
+import { PracticeHistoryService } from './practice-history.service';
+import { PracticeHistoryController } from './practice-history.controller';
+import { StudyAssessmentService } from './study-assessment.service';
 
 @Module({
   imports: [
@@ -13,8 +16,12 @@ import { ProgressModule } from '../progress/progress.module';
     IdentityAccessModule,
     ProgressModule,
   ],
-  providers: [StudyService],
-  controllers: [StartStudyController, StudyController],
+  providers: [StudyService, StudyAssessmentService, PracticeHistoryService],
+  controllers: [
+    StartStudyController,
+    StudyController,
+    PracticeHistoryController,
+  ],
   exports: [StudyService],
 })
 export class StudyModule {}

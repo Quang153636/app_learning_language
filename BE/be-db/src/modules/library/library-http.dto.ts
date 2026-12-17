@@ -58,6 +58,8 @@ export interface VocabularyResponse {
   savedAt: string;
   contentVersion: number;
   materialVersion: number;
+  status: 'NOT_STUDIED' | 'LEARNING' | 'NEEDS_REVIEW' | 'MASTERED';
+  reviewDue: boolean;
 }
 
 export interface VocabularyPageResponse {

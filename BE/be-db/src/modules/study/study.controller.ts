@@ -29,6 +29,7 @@ import {
   type StudyQuestionResponse,
 } from './study-http.dto';
 import { StudyService } from './study.service';
+import { StudyAssessmentService } from './study-assessment.service';
 import { StudyError } from './study.error';
 
 function contextVersion(value: string | undefined): bigint {
@@ -90,7 +91,10 @@ export class StartStudyController {
 
 @Controller('study-sessions')
 export class StudyController {
-  constructor(private readonly study: StudyService) {}
+  constructor(
+    private readonly study: StudyService,
+    private readonly assessments: StudyAssessmentService,
+  ) {}
   @Get(':studySessionId')
   @UseGuards(AuthSessionGuard)
   async read(
@@ -140,13 +144,23 @@ export class StudyController {
     @Body() body: AssessFlashcardBody,
   ): Promise<AssessmentResponse> {
     try {
-      return await this.study.assessFlashcard(
-        request.authContext.actor,
-        id,
-        questionId,
-        contextVersion(version),
-        body,
-      );
+      if (Number(!!body.rating) + Number(!!body.optionId) !== 1)
+        throw new StudyError('ASSESSMENT_INVALID');
+      return body.optionId
+        ? await this.assessments.assessQuiz(
+            request.authContext.actor,
+            id,
+            questionId,
+            contextVersion(version),
+            { optionId: body.optionId, expectedVersion: body.expectedVersion },
+          )
+        : await this.assessments.assessFlashcard(
+            request.authContext.actor,
+            id,
+            questionId,
+            contextVersion(version),
+            { rating: body.rating!, expectedVersion: body.expectedVersion },
+          );
     } catch (error) {
       mapError(error);
     }
@@ -168,6 +182,26 @@ export class StudyController {
         contextVersion(version),
         body.expectedVersion,
         'PAUSE',
+      );
+    } catch (error) {
+      mapError(error);
+    }
+  }
+  @Post(':studySessionId/resume')
+  @UseGuards(AuthSessionGuard)
+  @HttpCode(200)
+  async resume(
+    @Req() request: AuthenticatedRequest,
+    @Param('studySessionId', new ParseUUIDPipe()) id: string,
+    @Headers('x-environment-context-version') version: string | undefined,
+    @Body() body: StudyVersionBody,
+  ): Promise<StudySessionResponse> {
+    try {
+      return await this.study.resume(
+        request.authContext.actor,
+        id,
+        contextVersion(version),
+        body.expectedVersion,
       );
     } catch (error) {
       mapError(error);

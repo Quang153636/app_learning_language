@@ -32,13 +32,21 @@ export class PracticeProgressService {
       tx,
       input.accountId,
     );
+    const original = input.replacement
+      ? await tx.studyAssessment.findUnique({
+          where: { id: input.assessmentId },
+          select: { learningDayId: true },
+        })
+      : null;
+    if (input.replacement && !original)
+      throw new ProgressError('ASSESSMENT_UNAVAILABLE');
     const goal = await tx.environmentGoal.findUnique({
       where: { environmentId: input.environmentId },
     });
     if (!goal) throw new ProgressError('GOAL_UNAVAILABLE');
     const dayKey = {
       environmentId: input.environmentId,
-      learningDayId: day.id,
+      learningDayId: original?.learningDayId ?? day.id,
     };
     const environmentDay = input.replacement
       ? await tx.environmentDay.findUnique({
@@ -135,7 +143,7 @@ export class PracticeProgressService {
       },
     });
     return {
-      learningDayId: day.id,
+      learningDayId: original?.learningDayId ?? day.id,
       distinctItemsToday: distinct,
       xpToday: xp,
       goalCompleted:

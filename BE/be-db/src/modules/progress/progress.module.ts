@@ -11,6 +11,9 @@ import { PracticeProgressService } from './practice-progress.service';
 import { ProgressOverviewService } from './progress-overview.service';
 import { ProgressOverviewController } from './progress-overview.controller';
 import { LearningEnvironmentModule } from '../learning-environment/learning-environment.module';
+import { OwnedEnvironmentController } from '../learning-environment/environment.controller';
+import { ProgressStatisticsService } from './progress-statistics.service';
+import { ProgressStatisticsController } from './progress-statistics.controller';
 
 @Module({
   imports: [PersistenceModule, IdentityAccessModule, LearningEnvironmentModule],
@@ -20,8 +23,14 @@ import { LearningEnvironmentModule } from '../learning-environment/learning-envi
     LearningCalendarService,
     PracticeProgressService,
     ProgressOverviewService,
+    ProgressStatisticsService,
   ],
-  controllers: [GoalController, ProgressOverviewController],
+  controllers: [
+    GoalController,
+    ProgressOverviewController,
+    ProgressStatisticsController,
+    OwnedEnvironmentController,
+  ],
   exports: [GoalService, LearningCalendarService, PracticeProgressService],
 })
 export class ProgressModule {}

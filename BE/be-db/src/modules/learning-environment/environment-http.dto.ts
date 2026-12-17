@@ -1,4 +1,5 @@
 import type { LearningLanguage } from './environment.service';
+import type { ProgressOverview } from '../progress/progress-overview.service';
 
 export interface EnvironmentSummaryResponse {
   id: string;
@@ -9,6 +10,7 @@ export interface EnvironmentSummaryResponse {
   pendingFromOrdinal: string | null;
   goalVersion: number;
   goalEtag: string;
+  progress?: ProgressOverview;
 }
 
 export interface ActiveEnvironmentResponse {

@@ -44,30 +44,37 @@ export class EnvironmentService {
   async listOwned(
     _actor: AuthorizedAccountActor,
   ): Promise<EnvironmentSummary[]> {
-    return this.prisma.$transaction(async (tx) => {
-      await this.access.requireActive(tx, _actor);
-      const [items, selection] = await Promise.all([
-        tx.learningEnvironment.findMany({
-          where: { accountId: _actor.accountId, inaccessibleAt: null },
-          include: { goal: true },
-          orderBy: [{ languageCode: 'asc' }, { id: 'asc' }],
-        }),
-        tx.activeEnvironment.findUnique({
-          where: { accountId: _actor.accountId },
-        }),
-      ]);
-      return items.map((item) => {
-        if (!item.goal) throw new EnvironmentError('GOAL_MISSING');
-        return {
-          id: item.id,
-          language: item.languageCode as LearningLanguage,
-          currentGoal: item.goal.currentGoal,
-          pendingGoal: item.goal.pendingGoal,
-          pendingFromOrdinal: item.goal.pendingFromOrdinal?.toString() ?? null,
-          goalVersion: item.goal.version,
-          active: selection?.environmentId === item.id,
-        };
-      });
+    return this.prisma.$transaction((tx) =>
+      this.listOwnedInTransaction(tx, _actor),
+    );
+  }
+
+  async listOwnedInTransaction(
+    tx: Prisma.TransactionClient,
+    _actor: AuthorizedAccountActor,
+  ): Promise<EnvironmentSummary[]> {
+    await this.access.requireActive(tx, _actor);
+    const [items, selection] = await Promise.all([
+      tx.learningEnvironment.findMany({
+        where: { accountId: _actor.accountId, inaccessibleAt: null },
+        include: { goal: true },
+        orderBy: [{ languageCode: 'asc' }, { id: 'asc' }],
+      }),
+      tx.activeEnvironment.findUnique({
+        where: { accountId: _actor.accountId },
+      }),
+    ]);
+    return items.map((item) => {
+      if (!item.goal) throw new EnvironmentError('GOAL_MISSING');
+      return {
+        id: item.id,
+        language: item.languageCode as LearningLanguage,
+        currentGoal: item.goal.currentGoal,
+        pendingGoal: item.goal.pendingGoal,
+        pendingFromOrdinal: item.goal.pendingFromOrdinal?.toString() ?? null,
+        goalVersion: item.goal.version,
+        active: selection?.environmentId === item.id,
+      };
     });
   }
 

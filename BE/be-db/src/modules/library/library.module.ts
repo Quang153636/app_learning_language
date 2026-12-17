@@ -4,6 +4,7 @@ import { LearningEnvironmentModule } from '../learning-environment/learning-envi
 import { VocabularyModule } from '../vocabulary/vocabulary.module';
 import { LibraryService } from './library.service';
 import { IdentityAccessModule } from '../identity-access/identity-access.module';
+import { ProgressModule } from '../progress/progress.module';
 import {
   CollectionController,
   CollectionMembershipController,
@@ -17,6 +18,7 @@ import {
     LearningEnvironmentModule,
     VocabularyModule,
     IdentityAccessModule,
+    ProgressModule,
   ],
   providers: [LibraryService],
   controllers: [

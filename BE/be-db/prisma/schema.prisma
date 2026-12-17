@@ -310,6 +310,7 @@ model VocabularyItem {
   environment         LearningEnvironment    @relation(fields: [accountId, environmentId], references: [accountId, id])
   memberships         CollectionMembership[]
   studyQuestions      StudyQuestion[]
+  studyOptions        StudyOption[]
   credits DailyItemCredit[]
   progress VocabularyProgress?
 
@@ -392,6 +393,8 @@ model StudyQuestion {
   revealedAt          DateTime?      @map("revealed_at") @db.Timestamptz(6)
   status              String         @default("FROZEN")
   version             Int            @default(1)
+  quizDirection       String?        @map("quiz_direction")
+  options             StudyOption[]
   session             StudySession   @relation(fields: [environmentId, sessionId], references: [environmentId, id])
   vocabularyItem      VocabularyItem @relation(fields: [environmentId, vocabularyItemId], references: [environmentId, id])
   assessment StudyAssessment?
@@ -400,6 +403,23 @@ model StudyQuestion {
   @@unique([sessionId, vocabularyItemId])
   @@unique([sessionId, sequence])
   @@map("study_question")
+}
+
+model StudyOption {
+  id                    String         @id @default(uuid()) @db.Uuid
+  environmentId         String         @map("environment_id") @db.Uuid
+  questionId            String         @map("question_id") @db.Uuid
+  sourceItemId          String         @map("source_item_id") @db.Uuid
+  sourceMaterialVersion Int            @map("source_material_version")
+  position              Int
+  text                  String
+  isCorrect             Boolean        @map("is_correct")
+  question              StudyQuestion  @relation(fields: [environmentId, questionId], references: [environmentId, id])
+  sourceItem            VocabularyItem @relation(fields: [environmentId, sourceItemId], references: [environmentId, id])
+
+  @@unique([questionId, position])
+  @@index([environmentId, sourceItemId])
+  @@map("study_option")
 }
 
 model StudyAssessment {
@@ -412,6 +432,7 @@ model StudyAssessment {
   originalAcceptedAt DateTime @default(now()) @map("original_accepted_at") @db.Timestamptz(6)
   effectiveKind String @map("effective_kind")
   rating String?
+  selectedOptionId String? @map("selected_option_id") @db.Uuid
   version Int @default(1)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
   question StudyQuestion @relation(fields: [environmentId, questionId], references: [environmentId, id])

@@ -10,12 +10,14 @@ import {
 } from '../src/modules/identity-access/identity-access.module';
 import { PrismaService } from '../src/platform/persistence/prisma.service';
 import { PracticeProgressService } from '../src/modules/progress/practice-progress.service';
+import { PROGRESS_CLOCK } from '../src/modules/progress/learning-calendar.service';
 
 describe('Authentication HTTP slice', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   const sent: { email: string; code: string }[] = [];
   const emails: string[] = [];
+  let logicalNow: Date | null = null;
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
@@ -27,6 +29,8 @@ describe('Authentication HTTP slice', () => {
       })
       .overrideProvider(AUTH_SCREEN)
       .useValue({ isCompromised: async () => false })
+      .overrideProvider(PROGRESS_CLOCK)
+      .useValue(() => logicalNow ?? new Date())
       .compile();
     app = module.createNestApplication();
     configureHttp(app);
@@ -64,6 +68,9 @@ describe('Authentication HTTP slice', () => {
         });
         await prisma.environmentDay.deleteMany({
           where: { accountId: claim.accountId },
+        });
+        await prisma.studyOption.deleteMany({
+          where: { question: { session: { accountId: claim.accountId } } },
         });
         await prisma.studyQuestion.deleteMany({
           where: { session: { accountId: claim.accountId } },
@@ -362,11 +369,91 @@ describe('Authentication HTTP slice', () => {
       .query({ collectionId })
       .expect(200);
     expect(filtered.body.items).toHaveLength(2);
+    const combined = await request(app.getHttpServer())
+      .get(vocabularyPath)
+      .set(headers)
+      .query({
+        collectionId,
+        q: 'g',
+        status: 'NOT_STUDIED',
+        reviewDue: 'false',
+        limit: 1,
+      })
+      .expect(200);
+    expect(combined.body.items).toHaveLength(1);
+    expect(combined.body.hasMore).toBe(true);
+    const combinedNext = await request(app.getHttpServer())
+      .get(vocabularyPath)
+      .set(headers)
+      .query({
+        collectionId,
+        q: 'g',
+        status: 'NOT_STUDIED',
+        reviewDue: 'false',
+        limit: 1,
+        cursor: combined.body.nextCursor,
+      })
+      .expect(200);
+    expect(combinedNext.body.items).toHaveLength(1);
+    await request(app.getHttpServer())
+      .get(vocabularyPath)
+      .set(headers)
+      .query({
+        collectionId,
+        q: 'g',
+        status: 'LEARNING',
+        reviewDue: 'false',
+        limit: 1,
+        cursor: combined.body.nextCursor,
+      })
+      .expect(400);
+    const study = await request(app.getHttpServer())
+      .post(`/api/v1/environments/${environmentId}/study-sessions`)
+      .set(headers)
+      .set('Idempotency-Key', randomUUID())
+      .send({ mode: 'FLASHCARD', sourceKind: 'COLLECTION', collectionId })
+      .expect(201);
+    expect(study.body.questions).toHaveLength(2);
     await request(app.getHttpServer())
       .delete(`/api/v1/collections/${collectionId}/items/${items[0].id}`)
       .set(headers)
       .set('If-Match', '"collection-3"')
       .expect(204);
+    const changedStudy = await request(app.getHttpServer())
+      .get(`/api/v1/study-sessions/${study.body.id}`)
+      .set(headers)
+      .expect(200);
+    const skipped = changedStudy.body.questions.find(
+      (question: { itemId: string }) => question.itemId === items[0].id,
+    );
+    const valid = changedStudy.body.questions.find(
+      (question: { itemId: string }) => question.itemId === items[1].id,
+    );
+    expect(skipped.status).toBe('INVALID');
+    expect(valid.status).toBe('FROZEN');
+    await request(app.getHttpServer())
+      .post(
+        `/api/v1/study-sessions/${study.body.id}/questions/${valid.id}/reveal`,
+      )
+      .set(headers)
+      .send({ expectedVersion: 1 })
+      .expect(200);
+    await request(app.getHttpServer())
+      .put(
+        `/api/v1/study-sessions/${study.body.id}/questions/${valid.id}/assessment`,
+      )
+      .set(headers)
+      .send({ rating: 'REMEMBERED', expectedVersion: 1 })
+      .expect(200);
+    const completedStudy = await request(app.getHttpServer())
+      .post(`/api/v1/study-sessions/${study.body.id}/completion`)
+      .set(headers)
+      .send({ expectedVersion: 1 })
+      .expect(200);
+    expect(completedStudy.body).toMatchObject({
+      assessedCount: 1,
+      skippedCount: 1,
+    });
     const after = await request(app.getHttpServer())
       .get(vocabularyPath)
       .set(headers)
@@ -446,6 +533,12 @@ describe('Authentication HTTP slice', () => {
       Authorization: `Bearer ${token}`,
       'X-Environment-Context-Version': '1',
     };
+    await request(app.getHttpServer())
+      .post(path)
+      .set(headers)
+      .set('Idempotency-Key', randomUUID())
+      .send({ mode: 'QUIZ', sourceKind: 'ALL' })
+      .expect(404);
     const key = randomUUID();
     const started = await request(app.getHttpServer())
       .post(path)
@@ -461,11 +554,24 @@ describe('Authentication HTTP slice', () => {
       .send({ mode: 'FLASHCARD', sourceKind: 'ALL' })
       .expect(201);
     expect(same.body.id).toBe(started.body.id);
-    const account = await prisma.account.findUniqueOrThrow({ where: { id: session.body.accountId } });
-    const otherLogin = await request(app.getHttpServer()).post('/api/v1/sessions')
-      .send({ email: account.contactEmail, password: 'A long safe password 2026!', rememberMe: false }).expect(201);
-    await request(app.getHttpServer()).get(`/api/v1/study-sessions/${started.body.id}`)
-      .set({ Authorization: `Bearer ${otherLogin.body.token}`, 'X-Environment-Context-Version': '1' }).expect(404);
+    const account = await prisma.account.findUniqueOrThrow({
+      where: { id: session.body.accountId },
+    });
+    const otherLogin = await request(app.getHttpServer())
+      .post('/api/v1/sessions')
+      .send({
+        email: account.contactEmail,
+        password: 'A long safe password 2026!',
+        rememberMe: false,
+      })
+      .expect(201);
+    await request(app.getHttpServer())
+      .get(`/api/v1/study-sessions/${started.body.id}`)
+      .set({
+        Authorization: `Bearer ${otherLogin.body.token}`,
+        'X-Environment-Context-Version': '1',
+      })
+      .expect(404);
     const read = await request(app.getHttpServer())
       .get(`/api/v1/study-sessions/${started.body.id}`)
       .set(headers)
@@ -596,10 +702,16 @@ describe('Authentication HTTP slice', () => {
       version: 2,
       assessedCount: 1,
     });
+    const resumed = await request(app.getHttpServer())
+      .post(`/api/v1/study-sessions/${secondSession.body.id}/resume`)
+      .set(headers)
+      .send({ expectedVersion: 2 })
+      .expect(200);
+    expect(resumed.body).toMatchObject({ status: 'ACTIVE', version: 3 });
     await request(app.getHttpServer())
       .delete(`/api/v1/study-sessions/${secondSession.body.id}`)
       .set(headers)
-      .set('If-Match', '"study-2"')
+      .set('If-Match', '"study-3"')
       .expect(204);
     expect(
       await prisma.studyAssessment.count({
@@ -676,6 +788,15 @@ describe('Authentication HTTP slice', () => {
       .get(`/api/v1/study-sessions/${started.body.id}`)
       .set(headers)
       .expect(409);
+    const ownedAfterSwitch = await request(app.getHttpServer())
+      .get('/api/v1/me/environments')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    expect(
+      ownedAfterSwitch.body.find(
+        (entry: { id: string }) => entry.id === environmentId,
+      ).progress,
+    ).toMatchObject({ distinctItemsToday: 1, xpToday: 5 });
     await request(app.getHttpServer())
       .delete('/api/v1/me/session')
       .set('Authorization', `Bearer ${token}`)
@@ -685,6 +806,602 @@ describe('Authentication HTTP slice', () => {
       .set(headers)
       .expect(401);
   }, 30000);
+
+  it('keeps Quiz answers hidden, freezes options and credits one accepted answer', async () => {
+    const token = await registeredSession();
+    const session = await request(app.getHttpServer())
+      .get('/api/v1/me/session')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    const env = await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set('Authorization', `Bearer ${token}`)
+      .set('Idempotency-Key', randomUUID())
+      .send({ language: 'ZH', goal: 5, confirmedLearningZone: 'UTC' })
+      .expect(201);
+    const environmentId = env.body.id as string;
+    for (const [term, meaningVi] of [
+      ['苹果', 'táo'],
+      ['书', 'sách'],
+      ['椅子', 'ghế'],
+      ['门', 'cửa'],
+    ]) {
+      await prisma.vocabularyItem.create({
+        data: {
+          accountId: session.body.accountId,
+          environmentId,
+          term,
+          termKey: term,
+          meaningVi,
+          exampleTarget: `${term}。`,
+          exampleVi: `Một ${meaningVi}.`,
+        },
+      });
+    }
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      'X-Environment-Context-Version': '1',
+    };
+    const started = await request(app.getHttpServer())
+      .post(`/api/v1/environments/${environmentId}/study-sessions`)
+      .set(headers)
+      .set('Idempotency-Key', randomUUID())
+      .send({ mode: 'QUIZ', sourceKind: 'ALL' })
+      .expect(201);
+    expect(started.body.questions).toHaveLength(4);
+    const first = started.body.questions[0];
+    expect(first.options).toHaveLength(4);
+    expect(first).not.toHaveProperty('correctOptionId');
+    expect(first).not.toHaveProperty('correctAnswer');
+    expect(first).not.toHaveProperty('itemId');
+    expect(JSON.stringify(started.body)).not.toContain('isCorrect');
+    const read = await request(app.getHttpServer())
+      .get(`/api/v1/study-sessions/${started.body.id}`)
+      .set(headers)
+      .expect(200);
+    expect(read.body.questions[0].options).toEqual(first.options);
+    const assessedSource = await prisma.studyQuestion.findUniqueOrThrow({
+      where: { id: first.id },
+    });
+    const group = await request(app.getHttpServer())
+      .post(`/api/v1/environments/${environmentId}/collections`)
+      .set(headers)
+      .send({ name: 'Quiz source' })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post(`/api/v1/environments/${environmentId}/collection-memberships`)
+      .set(headers)
+      .send({
+        pairs: [
+          {
+            collectionId: group.body.id,
+            itemId: assessedSource.vocabularyItemId,
+            expectedVersion: 1,
+          },
+        ],
+      })
+      .expect(200);
+    const collectionQuiz = await request(app.getHttpServer())
+      .post(`/api/v1/environments/${environmentId}/study-sessions`)
+      .set(headers)
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        mode: 'QUIZ',
+        sourceKind: 'COLLECTION',
+        collectionId: group.body.id,
+      })
+      .expect(201);
+    expect(collectionQuiz.body.questions).toHaveLength(1);
+    expect(collectionQuiz.body.questions[0].options).toHaveLength(4);
+    await request(app.getHttpServer())
+      .post(`/api/v1/study-sessions/${started.body.id}/pause`)
+      .set(headers)
+      .send({ expectedVersion: 1 })
+      .expect(200);
+    const resumed = await request(app.getHttpServer())
+      .post(`/api/v1/study-sessions/${started.body.id}/resume`)
+      .set(headers)
+      .send({ expectedVersion: 2 })
+      .expect(200);
+    expect(resumed.body.questions[0].options).toEqual(first.options);
+    const accepted = await request(app.getHttpServer())
+      .put(
+        `/api/v1/study-sessions/${started.body.id}/questions/${first.id}/assessment`,
+      )
+      .set(headers)
+      .send({ optionId: first.options[1].id, expectedVersion: 1 })
+      .expect(200);
+    expect(accepted.body).toMatchObject({
+      questionId: first.id,
+      effectiveResult: 'NEGATIVE',
+      progress: { xpToday: 5, distinctItemsToday: 1 },
+    });
+    expect(accepted.body.correctOptionId).toEqual(expect.any(String));
+    const retry = await request(app.getHttpServer())
+      .put(
+        `/api/v1/study-sessions/${started.body.id}/questions/${first.id}/assessment`,
+      )
+      .set(headers)
+      .send({ optionId: first.options[1].id, expectedVersion: 1 })
+      .expect(200);
+    expect(retry.body.assessmentId).toBe(accepted.body.assessmentId);
+    expect(
+      await prisma.studyAssessment.count({ where: { questionId: first.id } }),
+    ).toBe(1);
+    const stats = await request(app.getHttpServer())
+      .get(
+        `/api/v1/environments/${environmentId}/progress/statistics?range=day`,
+      )
+      .set(headers)
+      .expect(200);
+    expect(stats.body).toMatchObject({
+      range: 'day',
+      savedItems: 4,
+      distinctPracticedItems: 1,
+      totalAttempts: 1,
+      xpEarned: 5,
+      quiz: { correct: 0, incorrect: 1 },
+    });
+    expect(
+      Object.values(stats.body.vocabularyStates).reduce(
+        (sum: number, count) => sum + Number(count),
+        0,
+      ),
+    ).toBe(stats.body.savedItems);
+    const environments = await request(app.getHttpServer())
+      .get('/api/v1/me/environments')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    expect(environments.body[0].progress).toMatchObject({
+      environmentId,
+      distinctItemsToday: 1,
+      xpToday: 5,
+    });
+    const filtered = await request(app.getHttpServer())
+      .get(
+        `/api/v1/environments/${environmentId}/vocabulary?status=${accepted.body.progress.vocabularyStatus}&q=${encodeURIComponent(first.front)}&limit=1`,
+      )
+      .set(headers)
+      .expect(200);
+    expect(filtered.body.items).toHaveLength(1);
+    expect(filtered.body.items[0]).toMatchObject({
+      status: accepted.body.progress.vocabularyStatus,
+      reviewDue: false,
+    });
+    const due = await request(app.getHttpServer())
+      .get(`/api/v1/environments/${environmentId}/vocabulary?reviewDue=true`)
+      .set(headers)
+      .expect(200);
+    expect(due.body.items).toHaveLength(0);
+    const history = await request(app.getHttpServer())
+      .get(`/api/v1/environments/${environmentId}/practice-history?limit=1`)
+      .set(headers)
+      .expect(200);
+    expect(history.body.items).toEqual([
+      expect.objectContaining({
+        assessmentId: accepted.body.assessmentId,
+        learningDayId: accepted.body.learningDayId,
+        effectiveResult: accepted.body.effectiveResult,
+        mode: 'QUIZ',
+      }),
+    ]);
+    const distractor = await prisma.studyOption.findFirstOrThrow({
+      where: {
+        questionId: first.id,
+        isCorrect: false,
+      },
+    });
+    await prisma.vocabularyItem.update({
+      where: { id: distractor.sourceItemId },
+      data: { materialVersion: { increment: 1 } },
+    });
+    const afterEdit = await request(app.getHttpServer())
+      .get(`/api/v1/study-sessions/${started.body.id}`)
+      .set(headers)
+      .expect(200);
+    expect(
+      afterEdit.body.questions.filter(
+        (question: { status: string }) => question.status === 'INVALID',
+      ),
+    ).toHaveLength(3);
+    const completed = await request(app.getHttpServer())
+      .post(`/api/v1/study-sessions/${started.body.id}/completion`)
+      .set(headers)
+      .send({ expectedVersion: 3 })
+      .expect(200);
+    expect(completed.body).toMatchObject({
+      status: 'COMPLETED',
+      assessedCount: 1,
+      skippedCount: 3,
+    });
+    const assessedItem = await prisma.studyQuestion.findUniqueOrThrow({
+      where: { id: first.id },
+    });
+    await prisma.vocabularyItem.update({
+      where: { id: assessedItem.vocabularyItemId },
+      data: { deletedAt: new Date() },
+    });
+    const redactedHistory = await request(app.getHttpServer())
+      .get(`/api/v1/environments/${environmentId}/practice-history`)
+      .set(headers)
+      .expect(200);
+    expect(redactedHistory.body.items[0]).toMatchObject({
+      assessmentId: accepted.body.assessmentId,
+      itemId: null,
+      redacted: true,
+    });
+    expect(redactedHistory.text).not.toContain(assessedItem.vocabularyItemId);
+  }, 30000);
+
+  it('caps XP at 100 while counting a 21st distinct item across sessions', async () => {
+    const token = await registeredSession();
+    const account = await request(app.getHttpServer())
+      .get('/api/v1/me/session')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    const created = await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set('Authorization', `Bearer ${token}`)
+      .set('Idempotency-Key', randomUUID())
+      .send({ language: 'EN', goal: 20, confirmedLearningZone: 'UTC' })
+      .expect(201);
+    const environmentId = created.body.id as string;
+    await prisma.vocabularyItem.createMany({
+      data: Array.from({ length: 21 }, (_, index) => ({
+        id: randomUUID(),
+        accountId: account.body.accountId,
+        environmentId,
+        term: `word-${index}`,
+        termKey: `word-${index}`,
+        meaningVi: `nghĩa-${index}`,
+        exampleTarget: `This is word-${index}.`,
+        exampleVi: `Đây là nghĩa-${index}.`,
+      })),
+    });
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      'X-Environment-Context-Version': '1',
+    };
+    const start = async () =>
+      (
+        await request(app.getHttpServer())
+          .post(`/api/v1/environments/${environmentId}/study-sessions`)
+          .set(headers)
+          .set('Idempotency-Key', randomUUID())
+          .send({ mode: 'FLASHCARD', sourceKind: 'ALL' })
+          .expect(201)
+      ).body;
+    const first = await start();
+    expect(first.questions).toHaveLength(20);
+    for (const question of first.questions) {
+      await request(app.getHttpServer())
+        .post(
+          `/api/v1/study-sessions/${first.id}/questions/${question.id}/reveal`,
+        )
+        .set(headers)
+        .send({ expectedVersion: 1 })
+        .expect(200);
+      await request(app.getHttpServer())
+        .put(
+          `/api/v1/study-sessions/${first.id}/questions/${question.id}/assessment`,
+        )
+        .set(headers)
+        .send({ rating: 'NOT_REMEMBERED', expectedVersion: 1 })
+        .expect(200);
+    }
+    const second = await start();
+    const remaining = second.questions.find(
+      (question: { itemId: string }) =>
+        !first.questions.some(
+          (prior: { itemId: string }) => prior.itemId === question.itemId,
+        ),
+    );
+    expect(remaining).toBeDefined();
+    await request(app.getHttpServer())
+      .post(
+        `/api/v1/study-sessions/${second.id}/questions/${remaining.id}/reveal`,
+      )
+      .set(headers)
+      .send({ expectedVersion: 1 })
+      .expect(200);
+    const credited = await request(app.getHttpServer())
+      .put(
+        `/api/v1/study-sessions/${second.id}/questions/${remaining.id}/assessment`,
+      )
+      .set(headers)
+      .send({ rating: 'REMEMBERED', expectedVersion: 1 })
+      .expect(200);
+    expect(credited.body.progress).toMatchObject({
+      distinctItemsToday: 21,
+      xpToday: 100,
+      goalCompleted: true,
+    });
+    const stats = await request(app.getHttpServer())
+      .get(
+        `/api/v1/environments/${environmentId}/progress/statistics?range=day`,
+      )
+      .set(headers)
+      .expect(200);
+    expect(stats.body).toMatchObject({
+      distinctPracticedItems: 21,
+      totalAttempts: 21,
+      xpEarned: 100,
+      completedGoalDays: 1,
+    });
+  }, 90000);
+
+  it('replaces an old Flashcard result after midnight without moving its day or overtaking a later result', async () => {
+    logicalNow = new Date('2026-12-20T23:59:00Z');
+    try {
+      const token = await registeredSession();
+      const account = await request(app.getHttpServer())
+        .get('/api/v1/me/session')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      const env = await request(app.getHttpServer())
+        .post('/api/v1/me/environments')
+        .set('Authorization', `Bearer ${token}`)
+        .set('Idempotency-Key', randomUUID())
+        .send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' })
+        .expect(201);
+      const environmentId = env.body.id as string;
+      await prisma.vocabularyItem.create({
+        data: {
+          accountId: account.body.accountId,
+          environmentId,
+          term: 'apple',
+          termKey: 'apple',
+          meaningVi: 'táo',
+          exampleTarget: 'An apple.',
+          exampleVi: 'Một quả táo.',
+        },
+      });
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        'X-Environment-Context-Version': '1',
+      };
+      const start = async () =>
+        (
+          await request(app.getHttpServer())
+            .post(`/api/v1/environments/${environmentId}/study-sessions`)
+            .set(headers)
+            .set('Idempotency-Key', randomUUID())
+            .send({ mode: 'FLASHCARD', sourceKind: 'ALL' })
+            .expect(201)
+        ).body;
+      const rate = async (
+        session: { id: string; questions: Array<{ id: string }> },
+        rating: string,
+      ) => {
+        const questionId = session.questions[0].id;
+        await request(app.getHttpServer())
+          .post(
+            `/api/v1/study-sessions/${session.id}/questions/${questionId}/reveal`,
+          )
+          .set(headers)
+          .send({ expectedVersion: 1 })
+          .expect(200);
+        return (
+          await request(app.getHttpServer())
+            .put(
+              `/api/v1/study-sessions/${session.id}/questions/${questionId}/assessment`,
+            )
+            .set(headers)
+            .send({ rating, expectedVersion: 1 })
+            .expect(200)
+        ).body;
+      };
+      const earlier = await start();
+      const original = await rate(earlier, 'REMEMBERED');
+      logicalNow = new Date('2026-12-21T00:01:00Z');
+      const later = await start();
+      const newer = await rate(later, 'REMEMBERED');
+      expect(newer.learningDayId).not.toBe(original.learningDayId);
+      const replacement = await request(app.getHttpServer())
+        .put(
+          `/api/v1/study-sessions/${earlier.id}/questions/${earlier.questions[0].id}/assessment`,
+        )
+        .set(headers)
+        .send({ rating: 'NOT_REMEMBERED', expectedVersion: 1 })
+        .expect(200);
+      expect(replacement.body).toMatchObject({
+        assessmentId: original.assessmentId,
+        learningDayId: original.learningDayId,
+        originalOrder: original.originalOrder,
+        effectiveResult: 'NEGATIVE',
+        progress: {
+          distinctItemsToday: 1,
+          xpToday: 5,
+          vocabularyStatus: 'LEARNING',
+        },
+      });
+      const overview = await request(app.getHttpServer())
+        .get(`/api/v1/environments/${environmentId}/progress/overview`)
+        .set(headers)
+        .expect(200);
+      expect(overview.body).toMatchObject({
+        learningDayId: newer.learningDayId,
+        distinctItemsToday: 1,
+        xpToday: 5,
+        vocabularyStates: { LEARNING: 1 },
+      });
+      const daily = await request(app.getHttpServer())
+        .get(
+          `/api/v1/environments/${environmentId}/progress/statistics?range=day`,
+        )
+        .set(headers)
+        .expect(200);
+      expect(daily.body).toMatchObject({
+        totalAttempts: 1,
+        xpEarned: 5,
+        flashcard: { remembered: 1, notRemembered: 0 },
+      });
+      const weekly = await request(app.getHttpServer())
+        .get(
+          `/api/v1/environments/${environmentId}/progress/statistics?range=week`,
+        )
+        .set(headers)
+        .expect(200);
+      expect(weekly.body).toMatchObject({
+        totalAttempts: 1,
+        distinctPracticedItems: 1,
+        xpEarned: 5,
+        flashcard: { remembered: 1, notRemembered: 0 },
+      });
+      const overall = await request(app.getHttpServer())
+        .get(
+          `/api/v1/environments/${environmentId}/progress/statistics?range=overall`,
+        )
+        .set(headers)
+        .expect(200);
+      expect(overall.body).toMatchObject({
+        totalAttempts: 2,
+        distinctPracticedItems: 1,
+        xpEarned: 10,
+        flashcard: { remembered: 1, notRemembered: 1 },
+      });
+      const history = await request(app.getHttpServer())
+        .get(`/api/v1/environments/${environmentId}/practice-history?limit=1`)
+        .set(headers)
+        .expect(200);
+      expect(history.body.items[0].assessmentId).toBe(newer.assessmentId);
+      expect(history.body.hasMore).toBe(true);
+      const olderPage = await request(app.getHttpServer())
+        .get(
+          `/api/v1/environments/${environmentId}/practice-history?limit=1&cursor=${encodeURIComponent(history.body.nextCursor)}`,
+        )
+        .set(headers)
+        .expect(200);
+      expect(olderPage.body.items[0]).toMatchObject({
+        assessmentId: original.assessmentId,
+        effectiveResult: 'NEGATIVE',
+        learningDayId: original.learningDayId,
+      });
+      logicalNow = new Date('2026-12-23T00:01:00Z');
+      const due = await request(app.getHttpServer())
+        .get(`/api/v1/environments/${environmentId}/vocabulary?reviewDue=true`)
+        .set(headers)
+        .expect(200);
+      expect(due.body.items).toEqual([
+        expect.objectContaining({ status: 'NEEDS_REVIEW', reviewDue: true }),
+      ]);
+      const dueOverview = await request(app.getHttpServer())
+        .get(`/api/v1/environments/${environmentId}/progress/overview`)
+        .set(headers)
+        .expect(200);
+      expect(dueOverview.body.dueCount).toBe(1);
+    } finally {
+      logicalNow = null;
+    }
+  }, 30000);
+
+  it.each([
+    ['EN', 'apple', 'book'],
+    ['JA', 'りんご', '本'],
+    ['KO', '사과', '책'],
+  ])(
+    'starts and grades a two-option %s Quiz through the real guard',
+    async (language, firstTerm, secondTerm) => {
+      const token = await registeredSession();
+      const account = await request(app.getHttpServer())
+        .get('/api/v1/me/session')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      const env = await request(app.getHttpServer())
+        .post('/api/v1/me/environments')
+        .set('Authorization', `Bearer ${token}`)
+        .set('Idempotency-Key', randomUUID())
+        .send({ language, goal: 5, confirmedLearningZone: 'UTC' })
+        .expect(201);
+      const environmentId = env.body.id as string;
+      for (const [term, meaningVi] of [
+        [firstTerm, 'táo'],
+        [secondTerm, 'sách'],
+      ]) {
+        await prisma.vocabularyItem.create({
+          data: {
+            accountId: account.body.accountId,
+            environmentId,
+            term,
+            termKey: term,
+            meaningVi,
+            exampleTarget: `Example ${term}`,
+            exampleVi: `Ví dụ ${meaningVi}`,
+          },
+        });
+      }
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        'X-Environment-Context-Version': '1',
+      };
+      const started = await request(app.getHttpServer())
+        .post(`/api/v1/environments/${environmentId}/study-sessions`)
+        .set(headers)
+        .set('Idempotency-Key', randomUUID())
+        .send({ mode: 'QUIZ', sourceKind: 'ALL' })
+        .expect(201);
+      expect(started.body.questions).toHaveLength(2);
+      expect(started.body.questions[0].options).toHaveLength(2);
+      expect(started.body.questions[1].direction).toBe('MEANING_TO_TERM');
+      const q = started.body.questions[0];
+      const answer = () =>
+        request(app.getHttpServer())
+          .put(
+            `/api/v1/study-sessions/${started.body.id}/questions/${q.id}/assessment`,
+          )
+          .set(headers)
+          .send({ optionId: q.options[0].id, expectedVersion: 1 });
+      const concurrent =
+        language === 'EN' ? await Promise.all([answer(), answer()]) : null;
+      const response = concurrent ? concurrent[0] : await answer();
+      expect(response.status).toBe(200);
+      if (concurrent) {
+        expect(concurrent[1].status).toBe(200);
+        expect(concurrent[1].body.assessmentId).toBe(
+          response.body.assessmentId,
+        );
+        expect(
+          await prisma.studyAssessment.count({ where: { questionId: q.id } }),
+        ).toBe(1);
+      }
+      expect(response.body.correctOptionId).toEqual(expect.any(String));
+      expect(response.body.progress.xpToday).toBe(5);
+      if (language === 'KO') {
+        const unfinished = await request(app.getHttpServer())
+          .post(`/api/v1/environments/${environmentId}/study-sessions`)
+          .set(headers)
+          .set('Idempotency-Key', randomUUID())
+          .send({ mode: 'QUIZ', sourceKind: 'ALL' })
+          .expect(201);
+        const changed = await prisma.vocabularyItem.findFirstOrThrow({
+          where: {
+            accountId: account.body.accountId,
+            environmentId,
+          },
+        });
+        await prisma.vocabularyItem.update({
+          where: { id: changed.id },
+          data: { materialVersion: { increment: 1 } },
+        });
+        const invalid = await request(app.getHttpServer())
+          .get(`/api/v1/study-sessions/${unfinished.body.id}`)
+          .set(headers)
+          .expect(200);
+        expect(invalid.body.status).toBe('INVALID');
+        expect(
+          invalid.body.questions.every(
+            (question: { status: string }) => question.status === 'INVALID',
+          ),
+        ).toBe(true);
+        await request(app.getHttpServer())
+          .post(`/api/v1/study-sessions/${unfinished.body.id}/completion`)
+          .set(headers)
+          .send({ expectedVersion: 1 })
+          .expect(409);
+      }
+    },
+    30000,
+  );
 
   it('starts a restricted registration with B6 I01 and never returns credential material', async () => {
     const email = `${randomUUID()}@example.test`;

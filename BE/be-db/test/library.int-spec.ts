@@ -8,6 +8,7 @@ import { GoalService } from '../src/modules/progress/goal.service';
 import { CreateEnvironmentFlow } from '../src/flows/environment-lifecycle/create-environment.flow';
 import { VocabularyReadService } from '../src/modules/vocabulary/vocabulary-read.service';
 import { LibraryService } from '../src/modules/library/library.service';
+import { LearningCalendarService } from '../src/modules/progress/learning-calendar.service';
 
 describe('C2 Library application interface with real PostgreSQL', () => {
   let prisma: PrismaService;
@@ -75,6 +76,7 @@ describe('C2 Library application interface with real PostgreSQL', () => {
       prisma,
       environments,
       new VocabularyReadService(prisma, environments),
+      new LearningCalendarService(prisma, access, () => new Date()),
     );
   });
 
@@ -92,6 +94,7 @@ describe('C2 Library application interface with real PostgreSQL', () => {
         where: { environment: { accountId } },
       });
       await prisma.activeEnvironment.deleteMany({ where: { accountId } });
+      await prisma.learningDay.deleteMany({ where: { accountId } });
       await prisma.learningCalendar.deleteMany({ where: { accountId } });
       await prisma.learningEnvironment.deleteMany({ where: { accountId } });
       await prisma.account.deleteMany({ where: { id: accountId } });

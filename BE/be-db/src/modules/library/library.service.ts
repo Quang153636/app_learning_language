@@ -8,6 +8,15 @@ import { collectionName } from './domain/collection-name';
 import type { VocabularyLibrarySnapshot } from '../vocabulary/vocabulary-read.service';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { foldText17 } from '../../platform/text/unicode17';
+import { LearningCalendarService } from '../progress/learning-calendar.service';
+
+export type LibraryVocabularyStatus =
+  'NOT_STUDIED' | 'LEARNING' | 'NEEDS_REVIEW' | 'MASTERED';
+export interface ProgressVocabularySnapshot extends VocabularyLibrarySnapshot {
+  status: LibraryVocabularyStatus;
+  reviewDue: boolean;
+  dueOrdinal: bigint | null;
+}
 
 export interface CollectionSummary {
   id: string;
@@ -21,9 +30,11 @@ export interface VocabularyBrowseOptions {
   sort?: 'newest' | 'oldest';
   limit?: number;
   cursor?: string;
+  status?: LibraryVocabularyStatus;
+  reviewDue?: boolean;
 }
 export interface VocabularyBrowsePage {
-  items: VocabularyLibrarySnapshot[];
+  items: ProgressVocabularySnapshot[];
   nextCursor: string | null;
   hasMore: boolean;
 }
@@ -48,6 +59,7 @@ export class LibraryService {
     private readonly prisma: PrismaService,
     private readonly environments: EnvironmentService,
     private readonly vocabulary: VocabularyReadService,
+    private readonly calendar: LearningCalendarService,
   ) {}
 
   async createCollection(
@@ -370,7 +382,12 @@ export class LibraryService {
       limit < 1 ||
       limit > 50 ||
       (options.query?.length ?? 0) > 200 ||
-      (options.cursor?.length ?? 0) > 2048
+      (options.cursor?.length ?? 0) > 2048 ||
+      (options.status !== undefined &&
+        !['NOT_STUDIED', 'LEARNING', 'NEEDS_REVIEW', 'MASTERED'].includes(
+          options.status,
+        )) ||
+      (options.reviewDue === true && options.sort !== undefined)
     )
       throw new LibraryError('QUERY_INVALID');
     const query = foldText17((options.query ?? '').trim());
@@ -381,6 +398,8 @@ export class LibraryService {
       sort,
       query,
       collectionId: options.collectionId ?? null,
+      status: options.status ?? null,
+      reviewDue: options.reviewDue ?? null,
     });
     const cursor = options.cursor
       ? this.readCursor(options.cursor, scope)
@@ -417,20 +436,75 @@ export class LibraryService {
         5001,
       );
       if (all.length > 5000) throw new LibraryError('QUERY_TOO_BROAD');
-      const filtered = all.filter((item) => {
+      const day = await this.calendar.currentDayInTransaction(
+        tx,
+        actor.accountId,
+      );
+      const progressRows = await tx.vocabularyProgress.findMany({
+        where: {
+          environmentId,
+          vocabularyItemId: { in: all.map((item) => item.id) },
+        },
+      });
+      const progressByItem = new Map(
+        progressRows.map((row) => [row.vocabularyItemId, row]),
+      );
+      const enriched: ProgressVocabularySnapshot[] = all.map((item) => {
+        const progress = progressByItem.get(item.id);
+        const materialChanged =
+          progress !== undefined &&
+          progress.materialVersion !== item.materialVersion;
+        const reviewDue =
+          materialChanged ||
+          !!(
+            progress?.nextDueOrdinal !== null &&
+            progress?.nextDueOrdinal !== undefined &&
+            progress.nextDueOrdinal <= day.ordinal
+          );
+        const status: LibraryVocabularyStatus =
+          materialChanged || reviewDue
+            ? 'NEEDS_REVIEW'
+            : ((progress?.status as LibraryVocabularyStatus | undefined) ??
+              'NOT_STUDIED');
+        return {
+          ...item,
+          status,
+          reviewDue,
+          dueOrdinal: materialChanged
+            ? day.ordinal
+            : (progress?.nextDueOrdinal ?? null),
+        };
+      });
+      const filtered = enriched.filter((item) => {
         if (memberIds && !memberIds.has(item.id)) return false;
+        if (options.status && options.status !== item.status) return false;
+        if (
+          options.reviewDue !== undefined &&
+          options.reviewDue !== item.reviewDue
+        )
+          return false;
         if (!query) return true;
         return [item.term, item.meaningVi, item.readingText].some(
           (part) => part && foldText17(part).includes(query),
         );
       });
       filtered.sort((a, b) => {
+        if (options.reviewDue === true) {
+          const due = (a.dueOrdinal ?? 0n) - (b.dueOrdinal ?? 0n);
+          return due < 0n ? -1 : due > 0n ? 1 : a.id.localeCompare(b.id);
+        }
         const time = a.savedAt.getTime() - b.savedAt.getTime();
         const tie = a.id.localeCompare(b.id);
         return sort === 'oldest' ? time || tie : -(time || tie);
       });
       const after = cursor
         ? filtered.filter((item) => {
+            if (options.reviewDue === true) {
+              const due = (item.dueOrdinal ?? 0n) - BigInt(cursor.dueOrdinal!);
+              return (
+                due > 0n || (due === 0n && item.id.localeCompare(cursor.id) > 0)
+              );
+            }
             const time = item.savedAt.getTime() - cursor.savedAt;
             const tie = item.id.localeCompare(cursor.id);
             return sort === 'oldest'
@@ -444,14 +518,26 @@ export class LibraryService {
       return {
         items,
         hasMore,
-        nextCursor: hasMore && last ? this.writeCursor(scope, last) : null,
+        nextCursor:
+          hasMore && last
+            ? this.writeCursor(scope, last, options.reviewDue === true)
+            : null,
       };
     });
   }
 
-  private writeCursor(scope: string, last: VocabularyLibrarySnapshot): string {
+  private writeCursor(
+    scope: string,
+    last: ProgressVocabularySnapshot,
+    dueSort: boolean,
+  ): string {
     const payload = Buffer.from(
-      JSON.stringify({ scope, savedAt: last.savedAt.getTime(), id: last.id }),
+      JSON.stringify({
+        scope,
+        savedAt: last.savedAt.getTime(),
+        dueOrdinal: dueSort ? last.dueOrdinal?.toString() : null,
+        id: last.id,
+      }),
     ).toString('base64url');
     const signature = createHmac('sha256', this.cursorKey)
       .update(payload)
@@ -462,7 +548,7 @@ export class LibraryService {
   private readCursor(
     value: string,
     scope: string,
-  ): { savedAt: number; id: string } {
+  ): { savedAt: number; dueOrdinal: string | null; id: string } {
     const parts = value.split('.');
     if (parts.length !== 2 || !parts[0] || !parts[1])
       throw new LibraryError('CURSOR_INVALID');
@@ -480,14 +566,26 @@ export class LibraryService {
     try {
       const payload = JSON.parse(
         Buffer.from(parts[0], 'base64url').toString('utf8'),
-      ) as { scope: string; savedAt: number; id: string };
+      ) as {
+        scope: string;
+        savedAt: number;
+        dueOrdinal: string | null;
+        id: string;
+      };
       if (
         payload.scope !== scope ||
         !Number.isFinite(payload.savedAt) ||
+        (payload.dueOrdinal !== null &&
+          (typeof payload.dueOrdinal !== 'string' ||
+            !/^[0-9]+$/u.test(payload.dueOrdinal))) ||
         typeof payload.id !== 'string'
       )
         throw new Error();
-      return { savedAt: payload.savedAt, id: payload.id };
+      return {
+        savedAt: payload.savedAt,
+        dueOrdinal: payload.dueOrdinal,
+        id: payload.id,
+      };
     } catch {
       throw new LibraryError('CURSOR_INVALID');
     }

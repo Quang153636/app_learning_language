@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "LINGOLENS C3 Protected Flashcard Local APIs",
-    "description": "Thunder Client-compatible Postman 2.1 collection. Local test data only. Use a real local Auth Foundation session and an active Environment. S01 requires saved items; production Camera provenance is not implemented, so empty real accounts receive SOURCE_EMPTY. No secret or real token is included.",
+    "name": "LINGOLENS C3 Protected Study and Progress Local APIs",
+    "description": "Thunder Client-compatible Postman 2.1 collection. Manual Verification Pending. Use a real local Auth Foundation session and active Environment. S01 requires saved items; production Camera provenance is not implemented, so empty real accounts receive SOURCE_EMPTY. Quiz requires at least two suitable saved items. No secret or real token is included.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -13,7 +13,10 @@
     { "key": "questionId", "value": "00000000-0000-4000-8000-000000000003" },
     { "key": "collectionId", "value": "00000000-0000-4000-8000-000000000004" },
     { "key": "startKey", "value": "00000000-0000-4000-8000-000000000005" },
-    { "key": "studyVersion", "value": "1" }
+    { "key": "studyVersion", "value": "1" },
+    { "key": "quizStartKey", "value": "00000000-0000-4000-8000-000000000006" },
+    { "key": "quizCollectionStartKey", "value": "00000000-0000-4000-8000-000000000008" },
+    { "key": "optionId", "value": "00000000-0000-4000-8000-000000000007" }
   ],
   "item": [
     { "name": "01 S01 Start Flashcard ALL", "request": { "method": "POST", "header": [
@@ -55,6 +58,38 @@
     { "name": "09 S06 Abandon", "request": { "method": "DELETE", "header": [
       { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
       { "key": "If-Match", "value": "\"study-{{studyVersion}}\"" }
-    ], "url": "{{baseUrl}}/api/v1/study-sessions/{{studyId}}" } }
+    ], "url": "{{baseUrl}}/api/v1/study-sessions/{{studyId}}" } },
+    { "name": "10 Resume Paused Study", "request": { "method": "POST", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+      { "key": "Content-Type", "value": "application/json" }
+    ], "body": { "mode": "raw", "raw": "{\"expectedVersion\":{{studyVersion}}}" },
+      "url": "{{baseUrl}}/api/v1/study-sessions/{{studyId}}/resume" } },
+    { "name": "11 S01 Start Quiz ALL", "request": { "method": "POST", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+      { "key": "Idempotency-Key", "value": "{{quizStartKey}}" }, { "key": "Content-Type", "value": "application/json" }
+    ], "body": { "mode": "raw", "raw": "{\"mode\":\"QUIZ\",\"sourceKind\":\"ALL\"}" },
+      "url": "{{baseUrl}}/api/v1/environments/{{environmentId}}/study-sessions" } },
+    { "name": "11b S01 Start Quiz Collection", "request": { "method": "POST", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+      { "key": "Idempotency-Key", "value": "{{quizCollectionStartKey}}" }, { "key": "Content-Type", "value": "application/json" }
+    ], "body": { "mode": "raw", "raw": "{\"mode\":\"QUIZ\",\"sourceKind\":\"COLLECTION\",\"collectionId\":\"{{collectionId}}\"}" },
+      "url": "{{baseUrl}}/api/v1/environments/{{environmentId}}/study-sessions" } },
+    { "name": "12 S03 Answer Quiz Option", "request": { "method": "PUT", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+      { "key": "Content-Type", "value": "application/json" }
+    ], "body": { "mode": "raw", "raw": "{\"optionId\":\"{{optionId}}\",\"expectedVersion\":1}" },
+      "url": "{{baseUrl}}/api/v1/study-sessions/{{studyId}}/questions/{{questionId}}/assessment" } },
+    { "name": "13 S07 Practice History", "request": { "method": "GET", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" }
+    ], "url": "{{baseUrl}}/api/v1/environments/{{environmentId}}/practice-history?limit=20" } },
+    { "name": "14 P02 Day Statistics", "request": { "method": "GET", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" }
+    ], "url": "{{baseUrl}}/api/v1/environments/{{environmentId}}/progress/statistics?range=day" } },
+    { "name": "15 E01 Environment Summaries", "request": { "method": "GET", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }
+    ], "url": "{{baseUrl}}/api/v1/me/environments" } },
+    { "name": "16 L01 Learning Status Filter", "request": { "method": "GET", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" }
+    ], "url": "{{baseUrl}}/api/v1/environments/{{environmentId}}/vocabulary?status=NEEDS_REVIEW&reviewDue=true" } }
   ]
 }

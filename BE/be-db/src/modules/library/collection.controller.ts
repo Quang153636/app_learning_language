@@ -217,7 +217,15 @@ export class VocabularyBrowseController {
     if (
       Object.keys(query).some(
         (key) =>
-          !['q', 'sort', 'limit', 'cursor', 'collectionId'].includes(key),
+          ![
+            'q',
+            'sort',
+            'limit',
+            'cursor',
+            'collectionId',
+            'status',
+            'reviewDue',
+          ].includes(key),
       )
     )
       throw new AuthHttpError('QUERY_INVALID', 400);
@@ -232,6 +240,11 @@ export class VocabularyBrowseController {
       throw new AuthHttpError('QUERY_INVALID', 400);
     if (query.limit && !/^[1-9][0-9]{0,2}$/u.test(query.limit))
       throw new AuthHttpError('QUERY_INVALID', 400);
+    if (
+      query.reviewDue !== undefined &&
+      !['true', 'false'].includes(query.reviewDue)
+    )
+      throw new AuthHttpError('QUERY_INVALID', 400);
     try {
       const page = await this.library.browseVocabulary(
         request.authContext.actor,
@@ -243,6 +256,16 @@ export class VocabularyBrowseController {
           limit: query.limit ? Number(query.limit) : undefined,
           cursor: query.cursor,
           collectionId: query.collectionId,
+          status: query.status as
+            | 'NOT_STUDIED'
+            | 'LEARNING'
+            | 'NEEDS_REVIEW'
+            | 'MASTERED'
+            | undefined,
+          reviewDue:
+            query.reviewDue === undefined
+              ? undefined
+              : query.reviewDue === 'true',
         },
       );
       return {
@@ -258,6 +281,8 @@ export class VocabularyBrowseController {
           savedAt: item.savedAt.toISOString(),
           contentVersion: item.contentVersion,
           materialVersion: item.materialVersion,
+          status: item.status,
+          reviewDue: item.reviewDue,
         })),
         nextCursor: page.nextCursor,
         hasMore: page.hasMore,

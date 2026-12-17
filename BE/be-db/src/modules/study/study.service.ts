@@ -5,22 +5,18 @@ import type { Prisma } from '../../platform/persistence/generated/client';
 import { EnvironmentService } from '../learning-environment/environment.service';
 import type { AuthorizedAccountActor } from '../identity-access/actor-context';
 import { planFlashcards, type StudyCandidate } from './domain/flashcard-plan';
+import { planQuiz } from './domain/quiz-plan';
 import { StudyError } from './study.error';
 import type {
-  AssessmentResponse,
   StudyQuestionResponse,
   StudySessionResponse,
 } from './study-http.dto';
-import { PracticeProgressService } from '../progress/practice-progress.service';
-import { LearningCalendarService } from '../progress/learning-calendar.service';
 
 @Injectable()
 export class StudyService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly environments: EnvironmentService,
-    private readonly practice: PracticeProgressService,
-    private readonly calendar: LearningCalendarService,
   ) {}
 
   async start(
@@ -49,8 +45,6 @@ export class StudyService {
       (input.sourceKind === 'COLLECTION' && !input.collectionId)
     )
       throw new StudyError('SOURCE_INVALID');
-    if (input.mode !== 'FLASHCARD')
-      throw new StudyError('QUESTION_UNAVAILABLE');
     const digest = createHash('sha256')
       .update(
         JSON.stringify({
@@ -128,22 +122,56 @@ export class StudyService {
         take: 5001,
       });
       if (rows.length > 5000) throw new StudyError('SOURCE_TOO_BROAD');
-      const cards = planFlashcards(
-        environmentId,
-        rows.map((row): StudyCandidate => ({
-          id: row.id,
-          environmentId: row.environmentId,
-          term: row.term,
-          meaningVi: row.meaningVi,
-          readingText: row.readingText,
-          exampleTarget: row.exampleTarget,
-          exampleVi: row.exampleVi,
-          materialVersion: row.materialVersion,
-          savedAt: row.savedAt,
-          lastReviewedAt: row.progress?.lastResult?.originalAcceptedAt ?? null,
-        })),
-      );
-      if (!cards.length) throw new StudyError('SOURCE_EMPTY');
+      const candidates = rows.map((row): StudyCandidate => ({
+        id: row.id,
+        environmentId: row.environmentId,
+        term: row.term,
+        meaningVi: row.meaningVi,
+        readingText: row.readingText,
+        exampleTarget: row.exampleTarget,
+        exampleVi: row.exampleVi,
+        materialVersion: row.materialVersion,
+        savedAt: row.savedAt,
+        lastReviewedAt: row.progress?.lastResult?.originalAcceptedAt ?? null,
+      }));
+      const quizPool =
+        input.mode === 'QUIZ' && input.collectionId
+          ? await tx.vocabularyItem.findMany({
+              where: {
+                accountId: actor.accountId,
+                environmentId,
+                deletedAt: null,
+              },
+              select: {
+                id: true,
+                environmentId: true,
+                term: true,
+                meaningVi: true,
+                readingText: true,
+                exampleTarget: true,
+                exampleVi: true,
+                materialVersion: true,
+                savedAt: true,
+              },
+              take: 5001,
+            })
+          : candidates;
+      if (quizPool.length > 5000) throw new StudyError('SOURCE_TOO_BROAD');
+      const cards =
+        input.mode === 'QUIZ'
+          ? planQuiz(
+              environmentId,
+              candidates,
+              quizPool.map((row) => ({
+                ...row,
+                lastReviewedAt: null,
+              })),
+            )
+          : planFlashcards(environmentId, candidates);
+      if (!cards.length)
+        throw new StudyError(
+          input.mode === 'QUIZ' ? 'QUESTION_UNAVAILABLE' : 'SOURCE_EMPTY',
+        );
       const created = await tx.studySession.create({
         data: {
           accountId: actor.accountId,
@@ -165,13 +193,42 @@ export class StudyService {
               sequence: index + 1,
               front: card.front,
               back: card.back,
-              readingText: card.readingText,
-              exampleTarget: card.exampleTarget,
-              exampleVi: card.exampleVi,
+              readingText: 'direction' in card ? null : card.readingText,
+              exampleTarget: 'direction' in card ? null : card.exampleTarget,
+              exampleVi: 'direction' in card ? null : card.exampleVi,
+              quizDirection: 'direction' in card ? card.direction : null,
+              ...('direction' in card
+                ? {
+                    options: {
+                      create: card.options.map((option) => ({
+                        sourceItem: {
+                          connect: {
+                            environmentId_id: {
+                              environmentId,
+                              id: option.sourceItemId,
+                            },
+                          },
+                        },
+                        sourceMaterialVersion: option.sourceMaterialVersion,
+                        position: option.position,
+                        text: option.text,
+                        isCorrect: option.correct,
+                      })),
+                    },
+                  }
+                : {}),
             })),
           },
         },
-        include: { questions: { orderBy: { sequence: 'asc' } } },
+        include: {
+          questions: {
+            include: {
+              options: { orderBy: { position: 'asc' } },
+              assessment: true,
+            },
+            orderBy: { sequence: 'asc' },
+          },
+        },
       });
       await tx.operationReceipt.create({
         data: {
@@ -205,14 +262,18 @@ export class StudyService {
   ): Promise<StudyQuestionResponse> {
     return this.prisma.$transaction(async (tx) => {
       const study = await this.readInTransaction(tx, actor, id, contextVersion);
-      if (study.status !== 'ACTIVE') throw new StudyError('STUDY_INVALIDATED');
+      if (study.status !== 'ACTIVE' || study.mode !== 'FLASHCARD')
+        throw new StudyError('STUDY_INVALIDATED');
       const question = await tx.studyQuestion.findFirst({
         where: { id: questionId, sessionId: id },
       });
       if (!question) throw new StudyError('QUESTION_UNAVAILABLE');
+      if (question.status === 'INVALID')
+        throw new StudyError('QUESTION_INVALIDATED');
       if (question.version !== expectedVersion)
         throw new StudyError('VERSION_CONFLICT');
-      if (question.revealedAt) return this.mapQuestion(question);
+      if (question.revealedAt)
+        return this.mapQuestion({ ...question, options: [], assessment: null });
       const source = await tx.vocabularyItem.findFirst({
         where: {
           id: question.vocabularyItemId,
@@ -242,145 +303,7 @@ export class StudyService {
           version: { increment: 1 },
         },
       });
-      return this.mapQuestion(updated);
-    });
-  }
-
-  async assessFlashcard(
-    actor: AuthorizedAccountActor,
-    id: string,
-    questionId: string,
-    contextVersion: bigint,
-    input: { rating: 'REMEMBERED' | 'NOT_REMEMBERED'; expectedVersion: number },
-  ): Promise<AssessmentResponse> {
-    return this.prisma.$transaction(async (tx) => {
-      const session = await this.readInTransaction(
-        tx,
-        actor,
-        id,
-        contextVersion,
-      );
-      if (session.status !== 'ACTIVE' || session.mode !== 'FLASHCARD')
-        throw new StudyError('STUDY_INVALIDATED');
-      const question = await tx.studyQuestion.findFirst({
-        where: { id: questionId, sessionId: id },
-        include: { assessment: true },
-      });
-      if (!question) throw new StudyError('QUESTION_UNAVAILABLE');
-      if (!question.revealedAt) throw new StudyError('REVEAL_REQUIRED');
-      const source = await tx.vocabularyItem.findFirst({
-        where: {
-          id: question.vocabularyItemId,
-          environmentId: session.environmentId,
-          deletedAt: null,
-          materialVersion: question.itemMaterialVersion,
-        },
-      });
-      if (!source) throw new StudyError('QUESTION_INVALIDATED');
-      if (
-        session.sourceCollectionId &&
-        !(await tx.collectionMembership.findUnique({
-          where: {
-            collectionId_vocabularyItemId: {
-              collectionId: session.sourceCollectionId,
-              vocabularyItemId: question.vocabularyItemId,
-            },
-          },
-        }))
-      )
-        throw new StudyError('QUESTION_INVALIDATED');
-      const kind = input.rating === 'REMEMBERED' ? 'POSITIVE' : 'NEGATIVE';
-      const existing = question.assessment;
-      if (existing && existing.version !== input.expectedVersion)
-        throw new StudyError('VERSION_CONFLICT');
-      if (existing && existing.rating === input.rating) {
-        const state = await tx.environmentDay.findUnique({
-          where: {
-            environmentId_learningDayId: {
-              environmentId: session.environmentId,
-              learningDayId: existing.learningDayId,
-            },
-          },
-        });
-        const projection = await tx.vocabularyProgress.findUnique({
-          where: { vocabularyItemId: question.vocabularyItemId },
-        });
-        if (!state || !projection) throw new StudyError('PROGRESS_UNAVAILABLE');
-        return {
-          assessmentId: existing.id,
-          questionId,
-          learningDayId: existing.learningDayId,
-          originalOrder: existing.originalSequence.toString(),
-          effectiveResult: kind,
-          version: existing.version,
-          progress: {
-            distinctItemsToday: state.distinctPracticedCount,
-            xpToday: state.xpTotal,
-            goalCompleted: state.goalCompletedAt !== null,
-            vocabularyStatus: projection.status,
-            nextDueOrdinal: projection.nextDueOrdinal?.toString() ?? null,
-          },
-        };
-      }
-      let assessment;
-      if (existing) {
-        assessment = await tx.studyAssessment.update({
-          where: { id: existing.id },
-          data: {
-            effectiveKind: kind,
-            rating: input.rating,
-            version: { increment: 1 },
-          },
-        });
-      } else {
-        if (input.expectedVersion !== 1)
-          throw new StudyError('VERSION_CONFLICT');
-        const day = await this.calendar.currentDayInTransaction(
-          tx,
-          actor.accountId,
-        );
-        const previous = await tx.studyAssessment.count({
-          where: { accountId: actor.accountId },
-        });
-        assessment = await tx.studyAssessment.create({
-          data: {
-            questionId,
-            accountId: actor.accountId,
-            environmentId: session.environmentId,
-            learningDayId: day.id,
-            originalSequence: BigInt(previous + 1),
-            effectiveKind: kind,
-            rating: input.rating,
-          },
-        });
-        await tx.studyQuestion.update({
-          where: { id: questionId },
-          data: { status: 'ANSWERED', version: { increment: 1 } },
-        });
-      }
-      const progress = await this.practice.acceptInTransaction(tx, {
-        accountId: actor.accountId,
-        environmentId: session.environmentId,
-        itemId: question.vocabularyItemId,
-        assessmentId: assessment.id,
-        materialVersion: question.itemMaterialVersion,
-        replacement: !!existing,
-      });
-      return {
-        assessmentId: assessment.id,
-        questionId,
-        learningDayId: assessment.learningDayId,
-        originalOrder: assessment.originalSequence.toString(),
-        effectiveResult: kind,
-        version: assessment.version,
-        progress: {
-          distinctItemsToday: progress.distinctItemsToday,
-          xpToday: progress.xpToday,
-          goalCompleted: progress.goalCompleted,
-          vocabularyStatus: progress.vocabularyStatus,
-          nextDueOrdinal: progress.nextDueOrdinal,
-        },
-      };
+      return this.mapQuestion({ ...updated, options: [], assessment: null });
     });
   }
 
@@ -417,6 +340,27 @@ export class StudyService {
       const assessedCount = study.questions.filter(
         (question) => question.assessment !== null,
       ).length;
+      const rememberedCount = study.questions.filter(
+        (question) => question.assessment?.rating === 'REMEMBERED',
+      ).length;
+      const notRememberedCount = study.questions.filter(
+        (question) => question.assessment?.rating === 'NOT_REMEMBERED',
+      ).length;
+      const correctCount =
+        study.mode === 'QUIZ'
+          ? study.questions.filter(
+              (question) => question.assessment?.effectiveKind === 'POSITIVE',
+            ).length
+          : 0;
+      const incorrectCount =
+        study.mode === 'QUIZ'
+          ? study.questions.filter(
+              (question) => question.assessment?.effectiveKind === 'NEGATIVE',
+            ).length
+          : 0;
+      const skippedCount = study.questions.filter(
+        (question) => question.status === 'INVALID',
+      ).length;
       if (
         action === 'COMPLETE' &&
         (!assessedCount ||
@@ -445,11 +389,47 @@ export class StudyService {
         status: updated.status,
         version: updated.version,
         assessedCount,
+        rememberedCount,
+        notRememberedCount,
+        correctCount,
+        incorrectCount,
+        skippedCount,
       };
     });
   }
 
-  private async readInTransaction(
+  async resume(
+    actor: AuthorizedAccountActor,
+    id: string,
+    contextVersion: bigint,
+    expectedVersion: number,
+  ): Promise<StudySessionResponse> {
+    return this.prisma.$transaction(async (tx) => {
+      const projection = await this.readInTransaction(
+        tx,
+        actor,
+        id,
+        contextVersion,
+      );
+      if (projection.status !== 'PAUSED')
+        throw new StudyError('STUDY_INVALIDATED');
+      const changed = await tx.studySession.updateMany({
+        where: {
+          id,
+          accountId: actor.accountId,
+          originSessionId: actor.sessionId,
+          contextVersion,
+          status: 'PAUSED',
+          version: expectedVersion,
+        },
+        data: { status: 'ACTIVE', version: { increment: 1 } },
+      });
+      if (changed.count !== 1) throw new StudyError('VERSION_CONFLICT');
+      return { ...projection, status: 'ACTIVE', version: expectedVersion + 1 };
+    });
+  }
+
+  async readInTransaction(
     tx: Prisma.TransactionClient,
     actor: AuthorizedAccountActor,
     id: string,
@@ -462,7 +442,15 @@ export class StudyService {
         accountId: actor.accountId,
         originSessionId: actor.sessionId,
       },
-      include: { questions: { orderBy: { sequence: 'asc' } } },
+      include: {
+        questions: {
+          include: {
+            options: { orderBy: { position: 'asc' } },
+            assessment: true,
+          },
+          orderBy: { sequence: 'asc' },
+        },
+      },
     });
     if (!study) throw new StudyError('STUDY_UNAVAILABLE');
     await this.environments.assertActiveContextInTransaction(
@@ -473,7 +461,10 @@ export class StudyService {
     );
     if (study.contextVersion !== contextVersion)
       throw new StudyError('STUDY_INVALIDATED');
-    if (study.sourceCollectionId) {
+    if (
+      study.sourceCollectionId &&
+      (study.status === 'ACTIVE' || study.status === 'PAUSED')
+    ) {
       const source = await tx.collection.findFirst({
         where: {
           id: study.sourceCollectionId,
@@ -486,9 +477,17 @@ export class StudyService {
     const itemIds = study.questions.map(
       (question) => question.vocabularyItemId,
     );
+    const allItemIds = [
+      ...new Set([
+        ...itemIds,
+        ...study.questions.flatMap((question) =>
+          question.options.map((option) => option.sourceItemId),
+        ),
+      ]),
+    ];
     const liveItems = await tx.vocabularyItem.findMany({
       where: {
-        id: { in: itemIds },
+        id: { in: allItemIds },
         accountId: actor.accountId,
         environmentId: study.environmentId,
         deletedAt: null,
@@ -498,14 +497,7 @@ export class StudyService {
     const liveVersions = new Map(
       liveItems.map((item) => [item.id, item.materialVersion]),
     );
-    if (
-      study.questions.some(
-        (question) =>
-          liveVersions.get(question.vocabularyItemId) !==
-          question.itemMaterialVersion,
-      )
-    )
-      throw new StudyError('STUDY_INVALIDATED');
+    let membershipIds: Set<string> | null = null;
     if (study.sourceCollectionId) {
       const memberships = await tx.collectionMembership.findMany({
         where: {
@@ -514,8 +506,45 @@ export class StudyService {
         },
         select: { vocabularyItemId: true },
       });
-      if (memberships.length !== itemIds.length)
-        throw new StudyError('STUDY_INVALIDATED');
+      membershipIds = new Set(memberships.map((row) => row.vocabularyItemId));
+    }
+    for (const question of study.questions) {
+      if (study.status !== 'ACTIVE' && study.status !== 'PAUSED') break;
+      if (question.status === 'ANSWERED' || question.status === 'INVALID')
+        continue;
+      if (
+        liveVersions.get(question.vocabularyItemId) !==
+          question.itemMaterialVersion ||
+        question.options.some(
+          (option) =>
+            liveVersions.get(option.sourceItemId) !==
+            option.sourceMaterialVersion,
+        ) ||
+        (membershipIds !== null &&
+          !membershipIds.has(question.vocabularyItemId))
+      ) {
+        await tx.studyQuestion.updateMany({
+          where: { id: question.id, status: { in: ['FROZEN', 'REVEALED'] } },
+          data: { status: 'INVALID', version: { increment: 1 } },
+        });
+        question.status = 'INVALID';
+        question.version++;
+      }
+    }
+    if (
+      (study.status === 'ACTIVE' || study.status === 'PAUSED') &&
+      study.questions.every((question) => question.status === 'INVALID')
+    ) {
+      await tx.studySession.update({
+        where: { id: study.id },
+        data: {
+          status: 'INVALID',
+          endedAt: new Date(),
+          version: { increment: 1 },
+        },
+      });
+      study.status = 'INVALID';
+      study.version++;
     }
     return this.mapSession(study);
   }
@@ -539,6 +568,18 @@ export class StudyService {
       exampleVi: string | null;
       revealedAt: Date | null;
       version: number;
+      status: string;
+      quizDirection: string | null;
+      options: Array<{
+        id: string;
+        text: string;
+        isCorrect: boolean;
+        position: number;
+      }>;
+      assessment: {
+        selectedOptionId: string | null;
+        effectiveKind: string;
+      } | null;
     }>;
   }): StudySessionResponse {
     return {
@@ -564,7 +605,42 @@ export class StudyService {
     exampleVi: string | null;
     revealedAt: Date | null;
     version: number;
+    status: string;
+    quizDirection: string | null;
+    options: Array<{
+      id: string;
+      text: string;
+      isCorrect: boolean;
+      position: number;
+    }>;
+    assessment: {
+      selectedOptionId: string | null;
+      effectiveKind: string;
+    } | null;
   }): StudyQuestionResponse {
+    if (question.quizDirection) {
+      const answered = question.status === 'ANSWERED' && !!question.assessment;
+      const correct = question.options.find((option) => option.isCorrect);
+      return {
+        id: question.id,
+        sequence: question.sequence,
+        front: question.front,
+        revealed: answered,
+        version: question.version,
+        status: question.status,
+        direction: question.quizDirection as
+          'TERM_TO_MEANING' | 'MEANING_TO_TERM',
+        options: question.options.map(({ id, text }) => ({ id, text })),
+        ...(answered && correct
+          ? {
+              selectedOptionId: question.assessment!.selectedOptionId,
+              correctOptionId: correct.id,
+              correctAnswer: question.back,
+              isCorrect: question.assessment!.effectiveKind === 'POSITIVE',
+            }
+          : {}),
+      };
+    }
     return {
       id: question.id,
       itemId: question.vocabularyItemId,
@@ -572,6 +648,7 @@ export class StudyService {
       front: question.front,
       revealed: question.revealedAt !== null,
       version: question.version,
+      status: question.status,
       ...(question.revealedAt
         ? {
             back: question.back,

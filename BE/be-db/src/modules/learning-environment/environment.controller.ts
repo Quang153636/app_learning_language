@@ -12,27 +12,45 @@ import type {
   ActiveEnvironmentResponse,
   EnvironmentSummaryResponse,
 } from './environment-http.dto';
+import { ProgressOverviewService } from '../progress/progress-overview.service';
+import { ProgressError } from '../progress/progress.error';
 
 @Controller('me/environments')
 export class OwnedEnvironmentController {
-  constructor(private readonly environments: EnvironmentService) {}
+  constructor(private readonly overview: ProgressOverviewService) {}
 
   @Get()
   @UseGuards(AuthSessionGuard)
   async list(
     @Req() request: AuthenticatedRequest,
   ): Promise<EnvironmentSummaryResponse[]> {
-    const items = await this.environments.listOwned(request.authContext.actor);
-    return items.map((item) => ({
-      id: item.id,
-      language: item.language,
-      active: item.active,
-      currentGoal: item.currentGoal,
-      pendingGoal: item.pendingGoal ?? null,
-      pendingFromOrdinal: item.pendingFromOrdinal ?? null,
-      goalVersion: item.goalVersion,
-      goalEtag: `"goal-${item.goalVersion}"`,
-    }));
+    try {
+      const items = await this.overview.ownedSummaries(
+        request.authContext.actor,
+      );
+      return items.map((item) => ({
+        id: item.id,
+        language: item.language,
+        active: item.active,
+        currentGoal: item.currentGoal,
+        pendingGoal: item.pendingGoal ?? null,
+        pendingFromOrdinal: item.pendingFromOrdinal ?? null,
+        goalVersion: item.goalVersion,
+        goalEtag: `"goal-${item.goalVersion}"`,
+        progress: item.progress,
+      }));
+    } catch (error) {
+      if (error instanceof AccountAccessError)
+        throw new AuthHttpError('UNAUTHENTICATED', 401);
+      if (error instanceof ProgressError)
+        throw new AuthHttpError(
+          error.code,
+          error.code === 'QUERY_TOO_BROAD' ? 422 : 400,
+        );
+      if (error instanceof EnvironmentError)
+        throw new AuthHttpError('ENVIRONMENT_UNAVAILABLE', 404);
+      throw error;
+    }
   }
 }
 
