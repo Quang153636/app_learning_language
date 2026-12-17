@@ -6,6 +6,7 @@ import { EnvironmentLifecycleModule } from './flows/environment-lifecycle/enviro
 import { LibraryModule } from './modules/library/library.module';
 import { IdentityAccessModule } from './modules/identity-access/identity-access.module';
 import { StudyModule } from './modules/study/study.module';
+import { CameraModule } from './modules/camera/camera.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { StudyModule } from './modules/study/study.module';
     LibraryModule,
     IdentityAccessModule,
     StudyModule,
+    CameraModule,
   ],
 })
 export class AppModule {}

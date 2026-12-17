@@ -51,6 +51,7 @@ model Account {
   studySessions          StudySession[]
   studyAssessments       StudyAssessment[]
   environmentDays        EnvironmentDay[]
+  cameraRequests          CameraRequest[]
 
   @@map("account")
 }
@@ -167,6 +168,7 @@ model AuthSession {
   account            Account   @relation(fields: [accountId], references: [id])
   reauthGrants       ReauthGrant[]
   studySessions      StudySession[]
+  cameraRequests     CameraRequest[]
 
   @@unique([accountId, id])
   @@index([accountId, revokedAt])
@@ -208,10 +210,76 @@ model LearningEnvironment {
   environmentDays EnvironmentDay[]
   credits DailyItemCredit[]
   vocabularyProgress VocabularyProgress[]
+  cameraRequests CameraRequest[]
 
   @@unique([accountId, id])
   @@index([accountId, createdAt])
   @@map("learning_environment")
+}
+
+model CameraRequest {
+  id                  String   @id @default(uuid()) @db.Uuid
+  accountId           String   @map("account_id") @db.Uuid
+  environmentId       String   @map("environment_id") @db.Uuid
+  originSessionId     String   @map("origin_session_id") @db.Uuid
+  contextVersion      BigInt   @map("context_version")
+  imageDigest         String   @map("image_digest")
+  width               Int
+  height              Int
+  status              String
+  version             Int      @default(1)
+  generation          Int      @default(1)
+  selectedCandidateId String?  @map("selected_candidate_id")
+  failureCode         String?  @map("failure_code")
+  receivedAt          DateTime @default(now()) @map("received_at") @db.Timestamptz(6)
+  useExpiresAt        DateTime @map("use_expires_at") @db.Timestamptz(6)
+  cleanupDueAt        DateTime @map("cleanup_due_at") @db.Timestamptz(6)
+  processingStartedAt DateTime? @map("processing_started_at") @db.Timestamptz(6)
+  media               CameraMedia[]
+  detectionCandidates DetectionCandidate[]
+  account             Account @relation(fields: [accountId], references: [id])
+  environment         LearningEnvironment @relation(fields: [accountId, environmentId], references: [accountId, id])
+  originSession       AuthSession @relation(fields: [accountId, originSessionId], references: [accountId, id])
+
+  @@index([status, receivedAt])
+  @@index([cleanupDueAt])
+  @@index([accountId, environmentId])
+  @@map("camera_request")
+}
+
+model CameraMedia {
+  id               String @id @default(uuid()) @db.Uuid
+  requestId        String @map("request_id") @db.Uuid
+  variant          String
+  privateObjectKey String @unique @map("private_object_key")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  deleteDueAt      DateTime @map("delete_due_at") @db.Timestamptz(6)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(6)
+  request          CameraRequest @relation(fields: [requestId], references: [id])
+
+  @@unique([requestId, variant])
+  @@index([deleteDueAt, deletedAt])
+  @@map("camera_media")
+}
+
+model DetectionCandidate {
+  id            String @id @default(uuid()) @db.Uuid
+  requestId     String @map("request_id") @db.Uuid
+  instanceOrder Int @map("instance_order")
+  instanceKey   String @map("instance_key")
+  label         String
+  boxX1         Float @map("box_x1")
+  boxY1         Float @map("box_y1")
+  boxX2         Float @map("box_x2")
+  boxY2         Float @map("box_y2")
+  uncertainty   String
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  request       CameraRequest @relation(fields: [requestId], references: [id])
+
+  @@unique([requestId, instanceOrder])
+  @@unique([requestId, instanceKey])
+  @@index([requestId])
+  @@map("detection_candidate")
 }
 
 model ActiveEnvironment {

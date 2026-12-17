@@ -1,0 +1,69 @@
+{
+  "info": {
+    "name": "LINGOLENS C4.1 Camera Foundation Local APIs",
+    "description": "Thunder Client-compatible Postman 2.1 collection. Manual Verification Pending. Use a local real opaque session and active Environment. Select only a synthetic image on your machine. Default development detection adapter has no public fixture mapping: C01 is accepted, then C02 reports PROVIDER_UNAVAILABLE. Successful multi-object C05 is verified by automated fixture tests only. No cloud AI request, real token or secret is included.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:3000" },
+    { "key": "token", "value": "REPLACE_WITH_LOCAL_TEST_TOKEN" },
+    { "key": "environmentId", "value": "00000000-0000-4000-8000-000000000001" },
+    { "key": "contextVersion", "value": "1" },
+    { "key": "requestId", "value": "00000000-0000-4000-8000-000000000002" },
+    { "key": "requestVersion", "value": "1" },
+    { "key": "candidateId", "value": "00000000-0000-4000-8000-000000000003" },
+    { "key": "captureKey", "value": "00000000-0000-4000-8000-000000000004" }
+  ],
+  "item": [
+    {
+      "name": "01 C01 Submit synthetic still (choose a local file)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+          { "key": "Idempotency-Key", "value": "{{captureKey}}" }
+        ],
+        "body": { "mode": "formdata", "formdata": [
+          { "key": "cloudPurposeAccepted", "value": "true", "type": "text" },
+          { "key": "image", "type": "file", "src": "" }
+        ] },
+        "url": "{{baseUrl}}/api/v1/environments/{{environmentId}}/camera-requests"
+      }
+    },
+    {
+      "name": "02 C02 Read request/status",
+      "request": { "method": "GET", "header": [
+        { "key": "Authorization", "value": "Bearer {{token}}" },
+        { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" }
+      ], "url": "{{baseUrl}}/api/v1/camera-requests/{{requestId}}" }
+    },
+    {
+      "name": "03 C03 Retry known failure while image is valid",
+      "request": { "method": "POST", "header": [
+        { "key": "Authorization", "value": "Bearer {{token}}" },
+        { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+        { "key": "Content-Type", "value": "application/json" }
+      ], "body": { "mode": "raw", "raw": "{\"expectedVersion\":{{requestVersion}}}" },
+        "url": "{{baseUrl}}/api/v1/camera-requests/{{requestId}}/detection-retries" }
+    },
+    {
+      "name": "04 C05 Select exact candidate (automated fixture only at C4.1)",
+      "request": { "method": "POST", "header": [
+        { "key": "Authorization", "value": "Bearer {{token}}" },
+        { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+        { "key": "Content-Type", "value": "application/json" }
+      ], "body": { "mode": "raw", "raw": "{\"candidateId\":\"{{candidateId}}\",\"expectedVersion\":{{requestVersion}}}" },
+        "url": "{{baseUrl}}/api/v1/camera-requests/{{requestId}}/selections" }
+    },
+    {
+      "name": "05 C04 Cancel and start image cleanup",
+      "request": { "method": "DELETE", "header": [
+        { "key": "Authorization", "value": "Bearer {{token}}" },
+        { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+        { "key": "Content-Type", "value": "application/json" }
+      ], "body": { "mode": "raw", "raw": "{\"expectedVersion\":{{requestVersion}}}" },
+        "url": "{{baseUrl}}/api/v1/camera-requests/{{requestId}}" }
+    }
+  ]
+}

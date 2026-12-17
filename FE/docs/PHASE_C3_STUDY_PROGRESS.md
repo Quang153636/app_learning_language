@@ -1,5 +1,7 @@
 # Phase C3 — Study & Progress scoped implementation
 
+**Owner update (2026-12-17):** Owner accepted the Quiz/S01–S07/P01/P02 and E01/L01 increment as **Scoped Local Verified**. Its 25/25 unit, 44/44 PostgreSQL integration and 18/18 HTTP E2E evidence remains historical; later C4 regression counts are recorded separately in [C4.1 evidence](PHASE_C4_CAMERA_AI_FOUNDATION.md). Manual Verification remains Pending. C3 remains In Progress with D07, D04/B8, OpenAPI resume contract and large-dataset performance open. Owner authorized C4.1; the earlier “pending owner review / C4 has not started” snapshot below is superseded.
+
 **Owner disposition and current increment (2026-12-17):** The owner accepted the prior Flashcard S01–S06/P01 scope as **Scoped Owner Accepted (Local Verified)**, preserving its 23/23 unit, 44/44 PostgreSQL integration, 12/12 HTTP E2E, two C3 migrations and RED–GREEN versus test-after evidence. Manual Verification remains **Pending**. This continuation is **locally verified and awaiting owner review**; C3 remains **In Progress**, C4 has not started. The dated snapshots below describe earlier scopes and remain historical evidence.
 
 ### Protected C3 continuation — implementation and operation coverage

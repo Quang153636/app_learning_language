@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import sharp from 'sharp';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -9,6 +10,9 @@ import {
   AUTH_SCREEN,
 } from '../src/modules/identity-access/identity-access.module';
 import { PrismaService } from '../src/platform/persistence/prisma.service';
+import { CameraMediaStore } from '../src/modules/camera/camera-media.store';
+import { CameraWorker } from '../src/modules/camera/camera.worker';
+import { OBJECT_DETECTION_PORT } from '../src/modules/camera/ai-ports';
 import { PracticeProgressService } from '../src/modules/progress/practice-progress.service';
 import { PROGRESS_CLOCK } from '../src/modules/progress/learning-calendar.service';
 
@@ -31,6 +35,11 @@ describe('Authentication HTTP slice', () => {
       .useValue({ isCompromised: async () => false })
       .overrideProvider(PROGRESS_CLOCK)
       .useValue(() => logicalNow ?? new Date())
+      .overrideProvider(OBJECT_DETECTION_PORT)
+      .useValue({ detect: async () => [
+        { instanceId: 'block-1', label: 'red block', box: { x1: 0.1, y1: 0.1, x2: 0.3, y2: 0.8 }, uncertainty: 'LOW' },
+        { instanceId: 'block-2', label: 'red block', box: { x1: 0.6, y1: 0.1, x2: 0.8, y2: 0.8 }, uncertainty: 'LOW' },
+      ] })
       .compile();
     app = module.createNestApplication();
     configureHttp(app);
@@ -57,6 +66,13 @@ describe('Authentication HTTP slice', () => {
       await prisma.registrationAttempt.deleteMany({ where: { emailKey } });
       await prisma.otpRateState.deleteMany({ where: { emailKey } });
       if (claim?.accountId) {
+        const captures = await prisma.cameraRequest.findMany({ where: { accountId: claim.accountId } });
+        const assets = await prisma.cameraMedia.findMany({ where: { requestId: { in: captures.map((item) => item.id) } } });
+        for (const asset of assets) await app.get(CameraMediaStore).remove(asset.privateObjectKey);
+        await prisma.durableJob.deleteMany({ where: { sourceRef: { in: captures.map((item) => item.id) } } });
+        await prisma.detectionCandidate.deleteMany({ where: { requestId: { in: captures.map((item) => item.id) } } });
+        await prisma.cameraMedia.deleteMany({ where: { requestId: { in: captures.map((item) => item.id) } } });
+        await prisma.cameraRequest.deleteMany({ where: { accountId: claim.accountId } });
         await prisma.dailyItemCredit.deleteMany({
           where: { environmentDay: { accountId: claim.accountId } },
         });
@@ -153,6 +169,65 @@ describe('Authentication HTTP slice', () => {
       .expect(201);
     return login.body.token as string;
   }
+
+  it('protects Camera C01/C02 with a real opaque session, exact owner and active context', async () => {
+    const token = await registeredSession();
+    const otherToken = await registeredSession();
+    const created = await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set('Authorization', `Bearer ${token}`)
+      .set('Idempotency-Key', randomUUID())
+      .send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' })
+      .expect(201);
+    const path = `/api/v1/environments/${created.body.id}/camera-requests`;
+    const image = await sharp(Buffer.from('<svg width="100" height="50"><rect width="100" height="50" fill="white"/><rect x="10" y="5" width="20" height="35" fill="red"/><rect x="60" y="5" width="20" height="35" fill="red"/></svg>')).png().toBuffer();
+    const upload = (bearer: string, bytes: Buffer, choice = 'true') => request(app.getHttpServer())
+      .post(path)
+      .set('Authorization', `Bearer ${bearer}`)
+      .set('X-Environment-Context-Version', '1')
+      .set('Idempotency-Key', randomUUID())
+      .field('cloudPurposeAccepted', choice)
+      .attach('image', bytes, { filename: 'capture.png', contentType: 'image/png' });
+    await upload(token, image, 'false').expect(400);
+    await upload(token, Buffer.from('malformed')).expect(400);
+    const oversized = await upload(token, Buffer.alloc(8 * 1024 * 1024 + 1)).expect(413);
+    expect(oversized.body.code).toBe('PAYLOAD_TOO_LARGE');
+    await upload(otherToken, image).expect(409);
+    const accepted = await upload(token, image).expect(202);
+    expect(accepted.headers.location).toBe(`/api/v1/camera-requests/${accepted.body.requestId}`);
+    expect(accepted.body).toMatchObject({ status: 'PENDING', width: 100, height: 50 });
+    expect(accepted.body).not.toHaveProperty('imageKey');
+    expect(accepted.body).not.toHaveProperty('accountId');
+    await request(app.getHttpServer()).get(accepted.headers.location).expect(401);
+    await request(app.getHttpServer()).get(accepted.headers.location)
+      .set('Authorization', `Bearer ${otherToken}`)
+      .set('X-Environment-Context-Version', '1').expect(404);
+    await app.get(CameraWorker).tick();
+    const detected = await request(app.getHttpServer()).get(accepted.headers.location)
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Environment-Context-Version', '1').expect(200);
+    expect(detected.body.candidates).toHaveLength(2);
+    const selected = await request(app.getHttpServer())
+      .post(`/api/v1/camera-requests/${accepted.body.requestId}/selections`)
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Environment-Context-Version', '1')
+      .send({ candidateId: detected.body.candidates[1].candidateId, expectedVersion: detected.body.version })
+      .expect(201);
+    expect(selected.body.candidateId).toBe(detected.body.candidates[1].candidateId);
+    const selectedState = await request(app.getHttpServer()).get(accepted.headers.location)
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Environment-Context-Version', '1').expect(200);
+    await request(app.getHttpServer()).delete(accepted.headers.location)
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Environment-Context-Version', '1')
+      .send({ expectedVersion: selectedState.body.version }).expect(204);
+    await app.get(CameraWorker).cleanup();
+    await request(app.getHttpServer()).delete('/api/v1/me/session')
+      .set('Authorization', `Bearer ${token}`).expect(204);
+    await request(app.getHttpServer()).get(accepted.headers.location)
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Environment-Context-Version', '1').expect(401);
+  });
 
   it('keeps E01 and E03/E04 scoped to the authenticated Account', async () => {
     const tokenA = await registeredSession();

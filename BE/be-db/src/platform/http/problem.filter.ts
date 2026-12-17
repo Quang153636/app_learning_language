@@ -34,6 +34,10 @@ export class ProblemFilter implements ExceptionFilter {
                 ? 'FORBIDDEN'
                 : status === 409
                   ? 'CONFLICT'
+          : status === 410
+            ? 'GONE'
+            : status === 413
+              ? 'PAYLOAD_TOO_LARGE'
                   : status === 503
                     ? 'DEPENDENCY_UNAVAILABLE'
                     : status === 429
@@ -50,6 +54,10 @@ export class ProblemFilter implements ExceptionFilter {
               ? 'Forbidden'
               : status === 409
                 ? 'Conflict'
+          : status === 410
+            ? 'Gone'
+            : status === 413
+              ? 'Payload Too Large'
                 : status === 503
                   ? 'Service Unavailable'
                   : status === 429
