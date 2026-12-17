@@ -24,5 +24,23 @@ export class AccountAccessService {
     if (account?.status !== 'ACTIVE' || account.inaccessibleAt) {
       throw new AccountAccessError('ACCOUNT_UNAVAILABLE');
     }
+    // HTTP actors carry the original Backend session; fixture-only actors do not.
+    if (actor.sessionId) {
+      const rows = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM auth_session WHERE id = ${actor.sessionId}::uuid AND account_id = ${actor.accountId}::uuid FOR UPDATE
+      `;
+      if (rows.length !== 1) throw new AccountAccessError('SESSION_INVALID');
+      const session = await tx.authSession.findUnique({
+        where: { id: actor.sessionId },
+      });
+      const now = Date.now();
+      if (
+        !session ||
+        session.revokedAt ||
+        now >= session.absoluteExpiresAt.getTime() ||
+        now >= session.lastUserActivityAt.getTime() + session.idleSeconds * 1000
+      )
+        throw new AccountAccessError('SESSION_INVALID');
+    }
   }
 }

@@ -38,6 +38,7 @@ describe('C1 Environment application interfaces with real PostgreSQL', () => {
 
   afterAll(async () => {
     for (const accountId of accounts) {
+      await prisma.authSession.deleteMany({ where: { accountId } });
       await prisma.operationReceipt.deleteMany({
         where: { scopeId: accountId },
       });
@@ -84,6 +85,43 @@ describe('C1 Environment application interfaces with real PostgreSQL', () => {
       contextVersion: 1n,
     });
     expect(calendar?.currentZone).toBe('Asia/Ho_Chi_Minh');
+  });
+
+  it('rechecks the original session in the write transaction after revocation', async () => {
+    const owner = await actor();
+    const issuedAt = new Date();
+    const session = await prisma.authSession.create({
+      data: {
+        accountId: owner.accountId,
+        secretDigest: randomUUID().replaceAll('-', '').padEnd(64, '0'),
+        issuedAt,
+        lastUserActivityAt: issuedAt,
+        absoluteExpiresAt: new Date(issuedAt.getTime() + 7 * 86_400_000),
+        idleSeconds: 86_400,
+        rememberMe: false,
+      },
+    });
+    const runtimeActor = {
+      accountId: owner.accountId,
+      sessionId: session.id,
+    } as AuthorizedAccountActor;
+    await prisma.authSession.update({
+      where: { id: session.id },
+      data: { revokedAt: new Date() },
+    });
+    await expect(
+      flow.create(runtimeActor, {
+        language: 'EN',
+        goal: 5,
+        confirmedLearningZone: 'Asia/Ho_Chi_Minh',
+        requestKey: randomUUID(),
+      }),
+    ).rejects.toMatchObject({ code: 'SESSION_INVALID' });
+    expect(
+      await prisma.learningEnvironment.count({
+        where: { accountId: owner.accountId },
+      }),
+    ).toBe(0);
   });
 
   it("adds another language without switching and lists only the account owner's environments", async () => {

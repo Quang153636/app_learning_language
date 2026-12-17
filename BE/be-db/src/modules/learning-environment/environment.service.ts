@@ -10,6 +10,9 @@ export interface EnvironmentSummary {
   id: string;
   language: LearningLanguage;
   currentGoal: number;
+  pendingGoal: number | null;
+  pendingFromOrdinal: string | null;
+  goalVersion: number;
   active: boolean;
 }
 export interface ActiveSelection {
@@ -59,6 +62,9 @@ export class EnvironmentService {
           id: item.id,
           language: item.languageCode as LearningLanguage,
           currentGoal: item.goal.currentGoal,
+          pendingGoal: item.goal.pendingGoal,
+          pendingFromOrdinal: item.goal.pendingFromOrdinal?.toString() ?? null,
+          goalVersion: item.goal.version,
           active: selection?.environmentId === item.id,
         };
       });

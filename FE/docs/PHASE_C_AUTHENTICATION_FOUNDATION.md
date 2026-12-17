@@ -1,5 +1,7 @@
 # Phase C — Backend-owned Authentication Foundation
 
+**Owner acceptance and C1 handoff (2026-12-16):** Owner Accepted — Scoped Local Verified. The owner manually ran 11/11 happy-path and 6/6 negative Thunder Client/Mailpit requests, reporting 17/17 expected outcomes. This owner-reported manual evidence is separate from the prior automated 23/23 unit, 43/43 PostgreSQL integration and 7/7 HTTP E2E baseline. No raw password, OTP, flow secret, session token or reauth grant is retained here. O-C-AUTH-01–03 and Backend-owned Authentication remain approved; CG-C-AUTH-01, B3 and Authentication MVP are not completed. This acceptance authorizes protected local C1–C3 slices, not external exposure. Earlier pending-owner wording below is historical.
+
 **Status (2026-12-16): In Progress — scoped local implementation, pending owner review.** O-C-AUTH-01–03 approve Backend-owned Authentication and CG-C-AUTH-01 by slices. This document records the first Email/Password, Initial Registration and opaque-session slice. It does not close B3, C2, C3 or Authentication MVP. B1.1 and B2 business rules remain unchanged. Firebase Foundation remains Owner Accepted (Android verified, iOS pending); Firebase Auth P1 Fail, I1 Not Run, D1 Blocked and F01–F07 are historical evidence, not current login authority.
 
 ## Decision and design delta

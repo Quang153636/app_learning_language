@@ -32,7 +32,10 @@ export class AuthSessionGuard implements CanActivate {
       request.authToken = match[1];
       request.authContext = {
         ...identity,
-        actor: { accountId: identity.accountId } as AuthorizedAccountActor,
+        actor: {
+          accountId: identity.accountId,
+          sessionId: identity.sessionId,
+        } as AuthorizedAccountActor,
       };
       return true;
     } catch {

@@ -4,6 +4,7 @@ import { IdentityAccessModule } from '../../modules/identity-access/identity-acc
 import { LearningEnvironmentModule } from '../../modules/learning-environment/learning-environment.module';
 import { ProgressModule } from '../../modules/progress/progress.module';
 import { CreateEnvironmentFlow } from './create-environment.flow';
+import { EnvironmentController } from './environment.controller';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { CreateEnvironmentFlow } from './create-environment.flow';
     ProgressModule,
   ],
   providers: [CreateEnvironmentFlow],
+  controllers: [EnvironmentController],
   exports: [CreateEnvironmentFlow],
 })
 export class EnvironmentLifecycleModule {}

@@ -6,6 +6,7 @@ import {
 } from './learning-calendar.service';
 import { PersistenceModule } from '../../platform/persistence/persistence.module';
 import { IdentityAccessModule } from '../identity-access/identity-access.module';
+import { GoalController } from './goal.controller';
 
 @Module({
   imports: [PersistenceModule, IdentityAccessModule],
@@ -14,6 +15,7 @@ import { IdentityAccessModule } from '../identity-access/identity-access.module'
     { provide: PROGRESS_CLOCK, useValue: () => new Date() },
     LearningCalendarService,
   ],
+  controllers: [GoalController],
   exports: [GoalService, LearningCalendarService],
 })
 export class ProgressModule {}

@@ -105,6 +105,10 @@ export class CreateEnvironmentFlow {
           id: original.id,
           language: original.languageCode as LearningLanguage,
           currentGoal: original.goal.currentGoal,
+          pendingGoal: original.goal.pendingGoal,
+          pendingFromOrdinal:
+            original.goal.pendingFromOrdinal?.toString() ?? null,
+          goalVersion: original.goal.version,
           active: selection?.environmentId === original.id,
         };
       }
@@ -157,6 +161,9 @@ export class CreateEnvironmentFlow {
         id,
         language: input.language,
         currentGoal: input.goal,
+        pendingGoal: null,
+        pendingFromOrdinal: null,
+        goalVersion: 1,
         active: first,
       };
     });
