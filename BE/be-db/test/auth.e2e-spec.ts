@@ -52,6 +52,15 @@ describe('Authentication HTTP slice', () => {
       await prisma.registrationAttempt.deleteMany({ where: { emailKey } });
       await prisma.otpRateState.deleteMany({ where: { emailKey } });
       if (claim?.accountId) {
+        await prisma.collectionMembership.deleteMany({
+          where: { collection: { accountId: claim.accountId } },
+        });
+        await prisma.collection.deleteMany({
+          where: { accountId: claim.accountId },
+        });
+        await prisma.vocabularyItem.deleteMany({
+          where: { accountId: claim.accountId },
+        });
         await prisma.operationReceipt.deleteMany({
           where: { scopeId: claim.accountId },
         });
@@ -155,6 +164,238 @@ describe('Authentication HTTP slice', () => {
       .set('If-Match', '"goal-1"')
       .send({ goal: 10 })
       .expect(404);
+  });
+
+  it('creates and lists an owned Collection through the real session and current Environment context', async () => {
+    const token = await registeredSession();
+    const createdEnvironment = await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set('Authorization', `Bearer ${token}`)
+      .set('Idempotency-Key', randomUUID())
+      .send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' })
+      .expect(201);
+    const path = `/api/v1/environments/${createdEnvironment.body.id}/collections`;
+    await request(app.getHttpServer())
+      .post(path)
+      .set('X-Environment-Context-Version', '1')
+      .send({ name: '  Travel  ' })
+      .expect(401);
+    const created = await request(app.getHttpServer())
+      .post(path)
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Environment-Context-Version', '1')
+      .send({ name: '  Travel  ' })
+      .expect(201);
+    expect(created.body).toMatchObject({
+      name: 'Travel',
+      version: 1,
+      itemCount: 0,
+    });
+    const listed = await request(app.getHttpServer())
+      .get(path)
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Environment-Context-Version', '1')
+      .expect(200);
+    expect(listed.body).toMatchObject({
+      items: [expect.objectContaining({ id: created.body.id })],
+      hasMore: false,
+      nextCursor: null,
+    });
+  });
+
+  it('browses saved fixtures and mutates owned Collection memberships with version checks', async () => {
+    const token = await registeredSession();
+    const session = await request(app.getHttpServer())
+      .get('/api/v1/me/session')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    const accountId = session.body.accountId as string;
+    const environment = await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set('Authorization', `Bearer ${token}`)
+      .set('Idempotency-Key', randomUUID())
+      .send({ language: 'ZH', goal: 5, confirmedLearningZone: 'UTC' })
+      .expect(201);
+    const environmentId = environment.body.id as string;
+    const items = [];
+    for (const [term, reading, meaning] of [
+      ['苹果', 'píngguǒ', 'táo'],
+      ['香蕉', 'xiāngjiāo', 'chuối'],
+      ['橘子', 'júzi', 'quýt'],
+    ]) {
+      items.push(
+        await prisma.vocabularyItem.create({
+          data: {
+            accountId,
+            environmentId,
+            term,
+            termKey: term,
+            readingText: reading,
+            readingKind: 'PINYIN',
+            meaningVi: meaning,
+            exampleTarget: `${term}。`,
+            exampleVi: `${meaning}.`,
+          },
+        }),
+      );
+    }
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      'X-Environment-Context-Version': '1',
+    };
+    const vocabularyPath = `/api/v1/environments/${environmentId}/vocabulary`;
+    const first = await request(app.getHttpServer())
+      .get(vocabularyPath)
+      .set(headers)
+      .query({ limit: 2, sort: 'oldest' })
+      .expect(200);
+    expect(first.body).toMatchObject({
+      hasMore: true,
+      items: expect.arrayContaining([
+        expect.objectContaining({ term: '苹果' }),
+      ]),
+    });
+    expect(first.body.items).toHaveLength(2);
+    expect(first.body.items[0]).not.toHaveProperty('accountId');
+    expect(first.body.items[0]).not.toHaveProperty('audioObjectKey');
+    const second = await request(app.getHttpServer())
+      .get(vocabularyPath)
+      .set(headers)
+      .query({ limit: 2, sort: 'oldest', cursor: first.body.nextCursor })
+      .expect(200);
+    expect(second.body.items).toHaveLength(1);
+    const search = await request(app.getHttpServer())
+      .get(vocabularyPath)
+      .set(headers)
+      .query({ q: 'píngguǒ' })
+      .expect(200);
+    expect(search.body.items.map((item: { id: string }) => item.id)).toEqual([
+      items[0].id,
+    ]);
+    await request(app.getHttpServer())
+      .get(vocabularyPath)
+      .set(headers)
+      .query({ q: 'banana', cursor: first.body.nextCursor })
+      .expect(400);
+    const group = await request(app.getHttpServer())
+      .post(`/api/v1/environments/${environmentId}/collections`)
+      .set(headers)
+      .send({ name: 'Fruit' })
+      .expect(201);
+    const collectionId = group.body.id as string;
+    const renamed = await request(app.getHttpServer())
+      .patch(`/api/v1/collections/${collectionId}`)
+      .set(headers)
+      .set('If-Match', '"collection-1"')
+      .send({ name: '  Fruits  ' })
+      .expect(200);
+    expect(renamed.body).toMatchObject({ name: 'Fruits', version: 2 });
+    await request(app.getHttpServer())
+      .patch(`/api/v1/collections/${collectionId}`)
+      .set(headers)
+      .set('If-Match', '"collection-1"')
+      .send({ name: 'Old' })
+      .expect(409);
+    const membershipPath = `/api/v1/environments/${environmentId}/collection-memberships`;
+    const added = await request(app.getHttpServer())
+      .post(membershipPath)
+      .set(headers)
+      .send({
+        pairs: [
+          { collectionId, itemId: items[0].id, expectedVersion: 2 },
+          { collectionId, itemId: items[1].id, expectedVersion: 2 },
+        ],
+      })
+      .expect(200);
+    expect(added.body.collections[0]).toMatchObject({
+      id: collectionId,
+      version: 3,
+      itemCount: 2,
+    });
+    expect(added.body.acceptedPairs).toHaveLength(2);
+    const repeated = await request(app.getHttpServer())
+      .post(membershipPath)
+      .set(headers)
+      .send({
+        pairs: [{ collectionId, itemId: items[0].id, expectedVersion: 3 }],
+      })
+      .expect(200);
+    expect(repeated.body.collections[0]).toMatchObject({
+      version: 3,
+      itemCount: 2,
+    });
+    await request(app.getHttpServer())
+      .post(membershipPath)
+      .set(headers)
+      .send({
+        pairs: [
+          { collectionId, itemId: items[2].id, expectedVersion: 3 },
+          { collectionId, itemId: randomUUID(), expectedVersion: 3 },
+        ],
+      })
+      .expect(400);
+    expect(
+      await prisma.collectionMembership.count({ where: { collectionId } }),
+    ).toBe(2);
+    const filtered = await request(app.getHttpServer())
+      .get(vocabularyPath)
+      .set(headers)
+      .query({ collectionId })
+      .expect(200);
+    expect(filtered.body.items).toHaveLength(2);
+    await request(app.getHttpServer())
+      .delete(`/api/v1/collections/${collectionId}/items/${items[0].id}`)
+      .set(headers)
+      .set('If-Match', '"collection-3"')
+      .expect(204);
+    const after = await request(app.getHttpServer())
+      .get(vocabularyPath)
+      .set(headers)
+      .query({ collectionId })
+      .expect(200);
+    expect(after.body.items.map((item: { id: string }) => item.id)).toEqual([
+      items[1].id,
+    ]);
+    const otherToken = await registeredSession();
+    await request(app.getHttpServer())
+      .patch(`/api/v1/collections/${collectionId}`)
+      .set({
+        Authorization: `Bearer ${otherToken}`,
+        'X-Environment-Context-Version': '1',
+      })
+      .set('If-Match', '"collection-4"')
+      .send({ name: 'Stolen' })
+      .expect(404);
+    await request(app.getHttpServer())
+      .get(vocabularyPath)
+      .set({
+        Authorization: `Bearer ${otherToken}`,
+        'X-Environment-Context-Version': '1',
+      })
+      .expect(409);
+    const switched = await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set('Authorization', `Bearer ${token}`)
+      .set('Idempotency-Key', randomUUID())
+      .send({ language: 'EN', goal: 5 })
+      .expect(201);
+    await request(app.getHttpServer())
+      .put('/api/v1/me/active-environment')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ environmentId: switched.body.id, expectedContextVersion: '1' })
+      .expect(200);
+    await request(app.getHttpServer())
+      .get(vocabularyPath)
+      .set(headers)
+      .expect(409);
+    await request(app.getHttpServer())
+      .delete('/api/v1/me/session')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(204);
+    await request(app.getHttpServer())
+      .get(vocabularyPath)
+      .set(headers)
+      .expect(401);
   });
 
   it('starts a restricted registration with B6 I01 and never returns credential material', async () => {

@@ -15,10 +15,13 @@ export class VocabularyReadService {
   async listLiveInTransaction(
     tx: Prisma.TransactionClient,
     environmentId: string,
+    take: number,
   ): Promise<VocabularyLibrarySnapshot[]> {
     return tx.vocabularyItem.findMany({
       where: { environmentId, deletedAt: null },
       select: safeVocabularySelect,
+      orderBy: [{ savedAt: 'desc' }, { id: 'desc' }],
+      take,
     });
   }
 

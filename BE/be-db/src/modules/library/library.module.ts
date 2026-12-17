@@ -3,10 +3,28 @@ import { PersistenceModule } from '../../platform/persistence/persistence.module
 import { LearningEnvironmentModule } from '../learning-environment/learning-environment.module';
 import { VocabularyModule } from '../vocabulary/vocabulary.module';
 import { LibraryService } from './library.service';
+import { IdentityAccessModule } from '../identity-access/identity-access.module';
+import {
+  CollectionController,
+  CollectionMembershipController,
+  CollectionMutationController,
+  VocabularyBrowseController,
+} from './collection.controller';
 
 @Module({
-  imports: [PersistenceModule, LearningEnvironmentModule, VocabularyModule],
+  imports: [
+    PersistenceModule,
+    LearningEnvironmentModule,
+    VocabularyModule,
+    IdentityAccessModule,
+  ],
   providers: [LibraryService],
+  controllers: [
+    CollectionController,
+    CollectionMutationController,
+    CollectionMembershipController,
+    VocabularyBrowseController,
+  ],
   exports: [LibraryService],
 })
 export class LibraryModule {}

@@ -1,0 +1,83 @@
+{
+  "info": {
+    "name": "LINGOLENS C2 Protected Local APIs",
+    "description": "Import as Postman 2.1 in Thunder Client. Local only. Use a real test account and token from Authentication Foundation, and an active Environment created through C1. Vocabulary items cannot be created by these routes; L01/L05/L06 need saved test data from a future provenance-valid C4 flow or an isolated test fixture. Replace placeholders manually. No secret or real token is included.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:3000" },
+    { "key": "token", "value": "REPLACE_WITH_LOCAL_TEST_TOKEN" },
+    { "key": "environmentId", "value": "00000000-0000-4000-8000-000000000001" },
+    { "key": "contextVersion", "value": "1" },
+    { "key": "collectionId", "value": "00000000-0000-4000-8000-000000000002" },
+    { "key": "itemId", "value": "00000000-0000-4000-8000-000000000003" },
+    { "key": "collectionVersion", "value": "1" },
+    { "key": "cursor", "value": "REPLACE_WITH_NEXT_CURSOR" }
+  ],
+  "item": [
+    {
+      "name": "01 L02 List Collections",
+      "request": { "method": "GET", "header": [
+        { "key": "Authorization", "value": "Bearer {{token}}" },
+        { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" }
+      ], "url": "{{baseUrl}}/api/v1/environments/{{environmentId}}/collections" }
+    },
+    {
+      "name": "02 L03 Create Collection",
+      "request": { "method": "POST", "header": [
+        { "key": "Authorization", "value": "Bearer {{token}}" },
+        { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+        { "key": "Content-Type", "value": "application/json" }
+      ], "body": { "mode": "raw", "raw": "{\"name\":\"Travel\"}" },
+      "url": "{{baseUrl}}/api/v1/environments/{{environmentId}}/collections" }
+    },
+    {
+      "name": "03 L04 Rename Collection",
+      "request": { "method": "PATCH", "header": [
+        { "key": "Authorization", "value": "Bearer {{token}}" },
+        { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+        { "key": "If-Match", "value": "\"collection-{{collectionVersion}}\"" },
+        { "key": "Content-Type", "value": "application/json" }
+      ], "body": { "mode": "raw", "raw": "{\"name\":\"Trips\"}" },
+      "url": "{{baseUrl}}/api/v1/collections/{{collectionId}}" }
+    },
+    {
+      "name": "04 L01 Browse Vocabulary",
+      "request": { "method": "GET", "header": [
+        { "key": "Authorization", "value": "Bearer {{token}}" },
+        { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" }
+      ], "url": "{{baseUrl}}/api/v1/environments/{{environmentId}}/vocabulary?sort=newest&limit=20" }
+    },
+    {
+      "name": "05 L01 Search Reading",
+      "request": { "method": "GET", "header": [
+        { "key": "Authorization", "value": "Bearer {{token}}" },
+        { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" }
+      ], "url": "{{baseUrl}}/api/v1/environments/{{environmentId}}/vocabulary?q=p%C3%ADnggu%C7%92&sort=oldest&limit=20" }
+    },
+    {
+      "name": "06 L01 Next Page",
+      "request": { "method": "GET", "header": [
+        { "key": "Authorization", "value": "Bearer {{token}}" },
+        { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" }
+      ], "url": "{{baseUrl}}/api/v1/environments/{{environmentId}}/vocabulary?sort=newest&limit=20&cursor={{cursor}}" }
+    },
+    {
+      "name": "07 L05 Add Membership",
+      "request": { "method": "POST", "header": [
+        { "key": "Authorization", "value": "Bearer {{token}}" },
+        { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+        { "key": "Content-Type", "value": "application/json" }
+      ], "body": { "mode": "raw", "raw": "{\"pairs\":[{\"collectionId\":\"{{collectionId}}\",\"itemId\":\"{{itemId}}\",\"expectedVersion\":{{collectionVersion}}}]}" },
+      "url": "{{baseUrl}}/api/v1/environments/{{environmentId}}/collection-memberships" }
+    },
+    {
+      "name": "08 L06 Remove Membership",
+      "request": { "method": "DELETE", "header": [
+        { "key": "Authorization", "value": "Bearer {{token}}" },
+        { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+        { "key": "If-Match", "value": "\"collection-{{collectionVersion}}\"" }
+      ], "url": "{{baseUrl}}/api/v1/collections/{{collectionId}}/items/{{itemId}}" }
+    }
+  ]
+}

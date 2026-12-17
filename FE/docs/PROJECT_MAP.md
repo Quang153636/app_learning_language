@@ -1,5 +1,7 @@
 # LINGOLENS — Project map
 
+**Protected C2 status (2026-12-17):** L01–L06 now have local protected HTTP routes, pending owner review; C2 remains In Progress. Protected C1 E01/E03/E04 are Scoped Owner Accepted and C1 manual verification remains Pending. See [C2 evidence](PHASE_C2_VOCABULARY_LIBRARY.md). The dated status notes below are historical snapshots.
+
 **Protected C1 update (2026-12-16):** E02 is Owner Accepted — Scoped Local Verified. Protected local E01/E03 live in `BE/be-db/src/modules/learning-environment/`, E04 in `src/modules/progress/`, and E02 remains in `src/flows/environment-lifecycle/`. [C1 evidence](PHASE_C1_ACCOUNT_ENVIRONMENT.md) records the 23/44/9 latest regression and the remaining E01 Progress-summary dependency. E05, C2/C3 protected work and C4 remain unopened. Older C1/Auth topology notes below are historical.
 
 **Latest protected-route increment (2026-12-16):** Authentication Foundation is Owner Accepted — Scoped Local Verified, with owner-reported manual 17/17 separate from the automated baseline. `BE/be-db/src/flows/environment-lifecycle/environment.controller.ts` exposes only protected local E02; the real session Guard supplies Account/Session identity and Account access rechecks session validity inside the write transaction. See [C1 evidence](PHASE_C1_ACCOUNT_ENVIRONMENT.md). E01/E03/E04, C2/C3 protected routes and C4 remain unopened; B3 and CG-C-AUTH-01 remain incomplete. Older status snapshots below remain historical.

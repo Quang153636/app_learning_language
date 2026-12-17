@@ -6,7 +6,7 @@ import type { AuthorizedAccountActor } from '../identity-access/actor-context';
 import { LibraryError } from './library.error';
 import { collectionName } from './domain/collection-name';
 import type { VocabularyLibrarySnapshot } from '../vocabulary/vocabulary-read.service';
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { foldText17 } from '../../platform/text/unicode17';
 
 export interface CollectionSummary {
@@ -35,8 +35,15 @@ export interface MembershipIntent {
 
 @Injectable()
 export class LibraryService {
-  // Local C2 cursor integrity. A stable deployment secret is required before public routes.
-  private readonly cursorKey = randomBytes(32);
+  // Domain-separated from Auth's HMAC uses; stable across local instances/restarts.
+  private readonly cursorKey = (() => {
+    const key = process.env.AUTH_HMAC_KEY;
+    if (!key || !/^[0-9a-f]{64}$/iu.test(key))
+      throw new Error('LIBRARY_CURSOR_CONFIGURATION_INVALID');
+    return createHmac('sha256', Buffer.from(key, 'hex'))
+      .update('LINGOLENS_LIBRARY_CURSOR_V1')
+      .digest();
+  })();
   constructor(
     private readonly prisma: PrismaService,
     private readonly environments: EnvironmentService,
@@ -337,6 +344,18 @@ export class LibraryService {
     });
   }
 
+  async ownedCollectionEnvironment(
+    actor: AuthorizedAccountActor,
+    collectionId: string,
+  ): Promise<string> {
+    const collection = await this.prisma.collection.findFirst({
+      where: { id: collectionId, accountId: actor.accountId, deletedAt: null },
+      select: { environmentId: true },
+    });
+    if (!collection) throw new LibraryError('COLLECTION_UNAVAILABLE');
+    return collection.environmentId;
+  }
+
   async browseVocabulary(
     actor: AuthorizedAccountActor,
     environmentId: string,
@@ -349,7 +368,9 @@ export class LibraryService {
       !['newest', 'oldest'].includes(sort) ||
       !Number.isInteger(limit) ||
       limit < 1 ||
-      limit > 50
+      limit > 50 ||
+      (options.query?.length ?? 0) > 200 ||
+      (options.cursor?.length ?? 0) > 2048
     )
       throw new LibraryError('QUERY_INVALID');
     const query = foldText17((options.query ?? '').trim());
@@ -385,13 +406,17 @@ export class LibraryService {
         const members = await tx.collectionMembership.findMany({
           where: { collectionId: group.id, environmentId },
           select: { vocabularyItemId: true },
+          take: 5001,
         });
+        if (members.length > 5000) throw new LibraryError('QUERY_TOO_BROAD');
         memberIds = new Set(members.map((member) => member.vocabularyItemId));
       }
       const all = await this.vocabulary.listLiveInTransaction(
         tx,
         environmentId,
+        5001,
       );
+      if (all.length > 5000) throw new LibraryError('QUERY_TOO_BROAD');
       const filtered = all.filter((item) => {
         if (memberIds && !memberIds.has(item.id)) return false;
         if (!query) return true;
