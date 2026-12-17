@@ -73,7 +73,7 @@ Stage 10.1: `lib/features/profile/presentation/pages/profile_page.dart` composes
 | Platform shells | `android/`, `ios/` | FlutterFire Android/iOS configuration targets `com.example.app_learning_language` and `com.example.appLearningLanguage`; `app-learning-language` on Spark serves Development and the owner-authorized Authentication feasibility gate with harness-managed test identities. Android Firebase Core startup was verified on SM A546E; iOS Firebase startup remains pending macOS/Xcode. Historical QG3.3/QG4 evidence and deferred findings remain unchanged; see `docs/PHASE_A_FINAL_VERIFICATION.md`. |
 | Product/design docs | `docs/ARCHITECTURE.md`, `design-system/lingolens/MASTER.md` | Required architecture; MASTER v0.4.0 approved as MVP baseline, with raster-derived values still approximate |
 | Design overrides | `design-system/lingolens/pages/` | No approved page override files found; supplied raster references are under `design-system/lingolens/references/`. |
-| Skills | `.agents/skills/` | Local skill folders include `codebase-design`, `design-system`, `grill-me`, `grill-with-docs`, `to-spec`, `ui-ux-pro-max`, among others |
+| Skills | Workspace root `.agents/skills/` (from `FE/`: `../.agents/skills/`) | Shared skill folders for FE and BE include `codebase-design`, `design-system`, `grill-me`, `grill-with-docs`, `to-spec`, `ui-ux-pro-max`, among others; see workspace-root `AGENTS.md` for path rules |
 
 ### Current route and state ownership
 

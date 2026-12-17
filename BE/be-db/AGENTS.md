@@ -1,5 +1,7 @@
 # AGENTS.md
 
+Workspace-root `AGENTS.md` defines the shared Skills source. From `BE/be-db/`, read `../../.agents/skills/<name>/SKILL.md` and relevant references for applicable backend work, such as `codebase-design`, `diagnosing-bugs`, `tdd`, or `research`. Keep the NestJS guidance below scoped to this backend.
+
 ## NestJS
 
 This app's version of NestJS is likely newer than what you know. https://docs.nestjs.com/llms.txt indexes its documentation, with a markdown page per chapter.

@@ -1,0 +1,158 @@
+{
+  "version": 3,
+  "skillsRoot": ".agents/skills",
+  "treeHashAlgorithm": "SHA-256 over sorted relative paths, NUL, each file SHA-256, newline; excludes __pycache__ and Python bytecode",
+  "licenses": {
+    "mattpocock/skills": ".agents/LICENSE-mattpocock.txt"
+  },
+  "skills": {
+    "banner-design": {
+      "source": "FE/.agents/skills migration copy",
+      "sourceType": "local-copy",
+      "fileCount": 2,
+      "treeSha256": "4076535ed1cfeae3229ff61db046b69b719e8ebff24f16506e139b64117ea17d"
+    },
+    "brand": {
+      "source": "FE/.agents/skills migration copy",
+      "sourceType": "local-copy",
+      "fileCount": 18,
+      "treeSha256": "b24a69fa38fe446f11ff617cab43c54266e915cd7b780103ac5548f20d91f32c"
+    },
+    "codebase-design": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "fileCount": 4,
+      "treeSha256": "ca42630102ebe1d647e97eacd3ecb4dcfda301a7466c9819f532aea43fd6a869",
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
+      "legacyComputedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8"
+    },
+    "design": {
+      "source": "FE/.agents/skills migration copy",
+      "sourceType": "local-copy",
+      "fileCount": 35,
+      "treeSha256": "7319074d7a65345b3371a9e5420f725a2c2f48030360877df0973bf247734d67"
+    },
+    "design-system": {
+      "source": "FE/.agents/skills migration copy",
+      "sourceType": "local-copy",
+      "fileCount": 27,
+      "treeSha256": "7c73b4b23e46fb26f6d08401dc002a499870ee39895ae7ac9a3cdaff53347ee8"
+    },
+    "diagnosing-bugs": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "fileCount": 3,
+      "treeSha256": "e74288f3b35c464df70c5d12ebda609e854e5e537ad3b45735c78e2374215f18",
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "skillPath": "skills/engineering/diagnosing-bugs/SKILL.md",
+      "legacyComputedHash": "87c78ae966e591f9ceb177789cc5cc9de69277cd26679ffd36ca5300f430d513"
+    },
+    "domain-modeling": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "fileCount": 4,
+      "treeSha256": "cccc48b2e5493f1f9749d7b242a6368c0dd233b6e43cc8bc3d6086e109ff9df6",
+      "commit": "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3",
+      "skillPath": "skills/engineering/domain-modeling/SKILL.md"
+    },
+    "grill-me": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "fileCount": 2,
+      "treeSha256": "cc6dc38c0705d4d5ee729624fa086411172686ee94e81f9edd9a978dd56ebc1a",
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "legacyComputedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9"
+    },
+    "grill-with-docs": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "fileCount": 2,
+      "treeSha256": "9b44484b53f69954124df5a0c730ad3319ea821930af46dc61712b450fc2eecb",
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
+      "legacyComputedHash": "02e258f41d210f9b2e7cce9faf62b3c59e8fcebe5d2736369c3cd07d471324f8"
+    },
+    "grilling": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "fileCount": 2,
+      "treeSha256": "526b78198c0b5ca72467ca3854dfe13050fa4fb66678e3a3b3178415511d6dfa",
+      "commit": "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3",
+      "skillPath": "skills/productivity/grilling/SKILL.md"
+    },
+    "handoff": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "fileCount": 2,
+      "treeSha256": "cc19b89e56696810edc7b70e3bec4f50270c0dcd7922bd07b977c904f0d581ed",
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "skillPath": "skills/productivity/handoff/SKILL.md",
+      "legacyComputedHash": "1b0bcb3a4fc86b2fd3ced50146d519ae7a244097b56c9ae5c806e81654fddafb"
+    },
+    "prototype": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "fileCount": 4,
+      "treeSha256": "0829d3c9f54aea96459a2b1e6248b0c09d4c7ad5ed3a8257543d086572069587",
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "skillPath": "skills/engineering/prototype/SKILL.md",
+      "legacyComputedHash": "3401d13909707b567ebffae8759651699929ab1a4a771b71a2de9730712c6361"
+    },
+    "research": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "fileCount": 2,
+      "treeSha256": "165eb25c0cfb87248a32949da3fc02b4f723a111cd3b9102dff2b795334022d5",
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "skillPath": "skills/engineering/research/SKILL.md",
+      "legacyComputedHash": "7662666af51f8b1672ed7d88360d4b82656da21bb7b11c49e956eeb3036b85d5"
+    },
+    "slides": {
+      "source": "FE/.agents/skills migration copy",
+      "sourceType": "local-copy",
+      "fileCount": 6,
+      "treeSha256": "58858816e40cecd3f24e8bdc8b1fc88fe015ddbbd72891b806b56fd044b7b02a"
+    },
+    "tdd": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "fileCount": 4,
+      "treeSha256": "65c68ccc60c02451d170bd9e8b0aa42765fd1eb6de49de71cb602607029fb975",
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "skillPath": "skills/engineering/tdd/SKILL.md",
+      "legacyComputedHash": "e3e0f78ff1c2d52ffefa0378baa1e80e129d359288cf9a56f4e59afcd2aac86c"
+    },
+    "to-spec": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "fileCount": 2,
+      "treeSha256": "ac6a36bb1c971798027718d0a7f742ce4b47016fb0c14720e0a1c65827b3d5e8",
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "skillPath": "skills/engineering/to-spec/SKILL.md",
+      "legacyComputedHash": "eb934b5eda9523c7853a2741544bd4721ee1bea471f5a04f8397827f67bdbdda"
+    },
+    "ui-styling": {
+      "source": "FE/.agents/skills migration copy",
+      "sourceType": "local-copy",
+      "fileCount": 16,
+      "treeSha256": "908a4958f43ee39ceb4aa3ce7cfc7935d7c8a81b126de23baddd2f5d9db11f5f"
+    },
+    "ui-ux-pro-max": {
+      "source": "FE/.agents/skills migration copy",
+      "sourceType": "local-copy",
+      "fileCount": 68,
+      "treeSha256": "5016129bb25d49f8dbac99bf9a32586d3136c56c8dcc7be07d69af2af8df6031"
+    },
+    "writing-for-agents": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "fileCount": 3,
+      "treeSha256": "fce0b358bce2d9add48a56ba42b0dd02e1fe6471dcde548b2c067c9ab44a16c5",
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
+      "legacyComputedHash": "e79a2476b2417b228922453478d9505a6b9af19f3a412e560728ce62ed3555ca"
+    }
+  }
+}
