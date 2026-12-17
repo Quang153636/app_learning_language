@@ -3,7 +3,7 @@ import type { DetectionCandidate } from './domain/detection-contract';
 export const OBJECT_DETECTION_PORT = Symbol('OBJECT_DETECTION_PORT');
 
 export interface ObjectDetectionPort {
-  detect(input: { requestId: string; generation: number; orientedJpeg: Buffer; width: number; height: number }): Promise<unknown>;
+  detect(input: { requestId: string; generation: number; orientedJpeg: Buffer; width: number; height: number; signal?: AbortSignal }): Promise<unknown>;
 }
 
 // No invented inference for arbitrary images. Only a synthetic fixture identified by

@@ -22,9 +22,11 @@
     "test:int": "node scripts/with-db.cjs test --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-int.json --runInBand",
     "db:migrate:dev": "node scripts/with-db.cjs dev ./node_modules/prisma/build/index.js migrate deploy",
     "db:migrate:test": "node scripts/with-db.cjs test ./node_modules/prisma/build/index.js migrate deploy",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate",
+    "pilot:gemini:smoke": "node scripts/gemini-smoke.cjs"
   },
   "dependencies": {
+    "@google/genai": "3.11.1",
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.0.1",
     "@nestjs/platform-express": "^12.0.1",

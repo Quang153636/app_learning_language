@@ -10,6 +10,7 @@ import { OBJECT_DETECTION_PORT, type ObjectDetectionPort } from './ai-ports';
 import { CAMERA_CLOCK } from './camera.tokens';
 import { CameraMediaStore } from './camera-media.store';
 import { validateDetection } from './domain/detection-contract';
+import { DetectionProviderError } from './detection-provider.error';
 
 @Injectable()
 export class CameraWorker implements OnModuleInit, OnModuleDestroy {
@@ -133,8 +134,10 @@ export class CameraWorker implements OnModuleInit, OnModuleDestroy {
       const image = await this.media.read(source.privateObjectKey);
       result = validateDetection(await this.detector.detect({ requestId: claimed.id, generation: claimed.generation, orientedJpeg: image, width: claimed.width, height: claimed.height }));
     } catch (error) {
-      failureCode = error instanceof Error && error.message === 'DETECTION_INVALID'
-        ? 'DETECTION_INVALID' : 'PROVIDER_UNAVAILABLE';
+      failureCode = error instanceof DetectionProviderError
+        ? error.code === 'PILOT_REQUEST_LIMIT' ? 'AI_QUOTA_EXHAUSTED' : error.code
+        : error instanceof Error && error.message === 'DETECTION_INVALID'
+          ? 'DETECTION_INVALID' : 'PROVIDER_UNAVAILABLE';
     }
     await this.prisma.$transaction(async (tx) => {
       const row = await tx.cameraRequest.findUnique({ where: { id: requestId } });

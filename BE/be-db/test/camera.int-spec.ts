@@ -9,6 +9,7 @@ import { CameraMediaStore } from '../src/modules/camera/camera-media.store';
 import { CameraService } from '../src/modules/camera/camera.service';
 import { CameraWorker } from '../src/modules/camera/camera.worker';
 import type { ObjectDetectionPort } from '../src/modules/camera/ai-ports';
+import { DetectionProviderError } from '../src/modules/camera/detection-provider.error';
 
 describe('C4 Camera with real PostgreSQL', () => {
   let prisma: PrismaService;
@@ -139,6 +140,21 @@ describe('C4 Camera with real PostgreSQL', () => {
     await camera.retry(owner.actor, capture.requestId, 1n, failed.version);
     await worker.tick();
     expect((await camera.read(owner.actor, capture.requestId, 1n)).status).toBe('DETECTED');
+  });
+
+  it('reports quota separately and blocks retry after an unknown provider outcome', async () => {
+    const owner = await fixture();
+    setup({ detect: async () => { throw new DetectionProviderError('AI_QUOTA_EXHAUSTED'); } });
+    const quotaCapture = await submit(owner);
+    await worker.tick();
+    expect(await camera.read(owner.actor, quotaCapture.requestId, 1n)).toMatchObject({ status: 'FAILED', failureCode: 'AI_QUOTA_EXHAUSTED' });
+
+    setup({ detect: async () => { throw new DetectionProviderError('OUTCOME_UNKNOWN'); } });
+    const unknownCapture = await submit(owner);
+    await worker.tick();
+    const unknown = await camera.read(owner.actor, unknownCapture.requestId, 1n);
+    expect(unknown).toMatchObject({ status: 'FAILED', failureCode: 'OUTCOME_UNKNOWN' });
+    await expect(camera.retry(owner.actor, unknownCapture.requestId, 1n, unknown.version)).rejects.toMatchObject({ code: 'OUTCOME_NOT_RECONCILED' });
   });
 
   it('serializes concurrent identical submissions and rejects a changed image under the same key', async () => {
