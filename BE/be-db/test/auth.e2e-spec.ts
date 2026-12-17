@@ -9,6 +9,7 @@ import {
   AUTH_SCREEN,
 } from '../src/modules/identity-access/identity-access.module';
 import { PrismaService } from '../src/platform/persistence/prisma.service';
+import { PracticeProgressService } from '../src/modules/progress/practice-progress.service';
 
 describe('Authentication HTTP slice', () => {
   let app: INestApplication;
@@ -52,6 +53,24 @@ describe('Authentication HTTP slice', () => {
       await prisma.registrationAttempt.deleteMany({ where: { emailKey } });
       await prisma.otpRateState.deleteMany({ where: { emailKey } });
       if (claim?.accountId) {
+        await prisma.dailyItemCredit.deleteMany({
+          where: { environmentDay: { accountId: claim.accountId } },
+        });
+        await prisma.vocabularyProgress.deleteMany({
+          where: { environment: { accountId: claim.accountId } },
+        });
+        await prisma.studyAssessment.deleteMany({
+          where: { accountId: claim.accountId },
+        });
+        await prisma.environmentDay.deleteMany({
+          where: { accountId: claim.accountId },
+        });
+        await prisma.studyQuestion.deleteMany({
+          where: { session: { accountId: claim.accountId } },
+        });
+        await prisma.studySession.deleteMany({
+          where: { accountId: claim.accountId },
+        });
         await prisma.collectionMembership.deleteMany({
           where: { collection: { accountId: claim.accountId } },
         });
@@ -397,6 +416,275 @@ describe('Authentication HTTP slice', () => {
       .set(headers)
       .expect(401);
   });
+
+  it('starts a bound Flashcard session and withholds its back until reveal', async () => {
+    const token = await registeredSession();
+    const session = await request(app.getHttpServer())
+      .get('/api/v1/me/session')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+    const environment = await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set('Authorization', `Bearer ${token}`)
+      .set('Idempotency-Key', randomUUID())
+      .send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' })
+      .expect(201);
+    const environmentId = environment.body.id as string;
+    const item = await prisma.vocabularyItem.create({
+      data: {
+        accountId: session.body.accountId,
+        environmentId,
+        term: 'apple',
+        termKey: 'apple',
+        meaningVi: 'táo',
+        exampleTarget: 'An apple.',
+        exampleVi: 'Một quả táo.',
+      },
+    });
+    const path = `/api/v1/environments/${environmentId}/study-sessions`;
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      'X-Environment-Context-Version': '1',
+    };
+    const key = randomUUID();
+    const started = await request(app.getHttpServer())
+      .post(path)
+      .set(headers)
+      .set('Idempotency-Key', key)
+      .send({ mode: 'FLASHCARD', sourceKind: 'ALL' })
+      .expect(201);
+    expect(started.body).toMatchObject({ mode: 'FLASHCARD', status: 'ACTIVE' });
+    const same = await request(app.getHttpServer())
+      .post(path)
+      .set(headers)
+      .set('Idempotency-Key', key)
+      .send({ mode: 'FLASHCARD', sourceKind: 'ALL' })
+      .expect(201);
+    expect(same.body.id).toBe(started.body.id);
+    const account = await prisma.account.findUniqueOrThrow({ where: { id: session.body.accountId } });
+    const otherLogin = await request(app.getHttpServer()).post('/api/v1/sessions')
+      .send({ email: account.contactEmail, password: 'A long safe password 2026!', rememberMe: false }).expect(201);
+    await request(app.getHttpServer()).get(`/api/v1/study-sessions/${started.body.id}`)
+      .set({ Authorization: `Bearer ${otherLogin.body.token}`, 'X-Environment-Context-Version': '1' }).expect(404);
+    const read = await request(app.getHttpServer())
+      .get(`/api/v1/study-sessions/${started.body.id}`)
+      .set(headers)
+      .expect(200);
+    expect(read.body.questions).toHaveLength(1);
+    expect(read.body.questions[0]).toMatchObject({
+      itemId: item.id,
+      front: 'apple',
+      revealed: false,
+    });
+    expect(read.text).not.toContain('táo');
+    const questionId = read.body.questions[0].id as string;
+    const revealed = await request(app.getHttpServer())
+      .post(
+        `/api/v1/study-sessions/${started.body.id}/questions/${questionId}/reveal`,
+      )
+      .set(headers)
+      .send({ expectedVersion: 1 })
+      .expect(200);
+    expect(revealed.body).toMatchObject({
+      id: questionId,
+      back: 'táo',
+      revealed: true,
+    });
+    const assessed = await request(app.getHttpServer())
+      .put(
+        `/api/v1/study-sessions/${started.body.id}/questions/${questionId}/assessment`,
+      )
+      .set(headers)
+      .send({ rating: 'NOT_REMEMBERED', expectedVersion: 1 })
+      .expect(200);
+    expect(assessed.body).toMatchObject({
+      questionId,
+      effectiveResult: 'NEGATIVE',
+      progress: { distinctItemsToday: 1, xpToday: 5, goalCompleted: false },
+    });
+    const replaced = await request(app.getHttpServer())
+      .put(
+        `/api/v1/study-sessions/${started.body.id}/questions/${questionId}/assessment`,
+      )
+      .set(headers)
+      .send({ rating: 'REMEMBERED', expectedVersion: 1 })
+      .expect(200);
+    expect(replaced.body).toMatchObject({
+      assessmentId: assessed.body.assessmentId,
+      learningDayId: assessed.body.learningDayId,
+      originalOrder: assessed.body.originalOrder,
+      effectiveResult: 'POSITIVE',
+      version: 2,
+      progress: {
+        distinctItemsToday: 1,
+        xpToday: 5,
+        vocabularyStatus: 'LEARNING',
+      },
+    });
+    await request(app.getHttpServer())
+      .put(
+        `/api/v1/study-sessions/${started.body.id}/questions/${questionId}/assessment`,
+      )
+      .set(headers)
+      .send({ rating: 'NOT_REMEMBERED', expectedVersion: 1 })
+      .expect(409);
+    expect(
+      await prisma.dailyItemCredit.count({
+        where: { sourceAssessmentId: assessed.body.assessmentId },
+      }),
+    ).toBe(1);
+    const overview = await request(app.getHttpServer())
+      .get(`/api/v1/environments/${environmentId}/progress/overview`)
+      .set(headers)
+      .expect(200);
+    expect(overview.body).toMatchObject({
+      distinctItemsToday: 1,
+      xpToday: 5,
+      goalTarget: 5,
+      goalCompleted: false,
+      dueCount: 0,
+      vocabularyStates: { LEARNING: 1 },
+    });
+    const finished = await request(app.getHttpServer())
+      .post(`/api/v1/study-sessions/${started.body.id}/completion`)
+      .set(headers)
+      .send({ expectedVersion: 1 })
+      .expect(200);
+    expect(finished.body).toMatchObject({
+      id: started.body.id,
+      status: 'COMPLETED',
+      version: 2,
+      assessedCount: 1,
+    });
+    const secondSession = await request(app.getHttpServer())
+      .post(path)
+      .set(headers)
+      .set('Idempotency-Key', randomUUID())
+      .send({ mode: 'FLASHCARD', sourceKind: 'ALL' })
+      .expect(201);
+    const secondQuestionId = secondSession.body.questions[0].id as string;
+    await request(app.getHttpServer())
+      .post(
+        `/api/v1/study-sessions/${secondSession.body.id}/questions/${secondQuestionId}/reveal`,
+      )
+      .set(headers)
+      .send({ expectedVersion: 1 })
+      .expect(200);
+    const secondAssessment = await request(app.getHttpServer())
+      .put(
+        `/api/v1/study-sessions/${secondSession.body.id}/questions/${secondQuestionId}/assessment`,
+      )
+      .set(headers)
+      .send({ rating: 'REMEMBERED', expectedVersion: 1 })
+      .expect(200);
+    expect(secondAssessment.body.progress).toMatchObject({
+      distinctItemsToday: 1,
+      xpToday: 5,
+    });
+    expect(
+      await prisma.dailyItemCredit.count({
+        where: { vocabularyItemId: item.id },
+      }),
+    ).toBe(1);
+    const paused = await request(app.getHttpServer())
+      .post(`/api/v1/study-sessions/${secondSession.body.id}/pause`)
+      .set(headers)
+      .send({ expectedVersion: 1 })
+      .expect(200);
+    expect(paused.body).toMatchObject({
+      status: 'PAUSED',
+      version: 2,
+      assessedCount: 1,
+    });
+    await request(app.getHttpServer())
+      .delete(`/api/v1/study-sessions/${secondSession.body.id}`)
+      .set(headers)
+      .set('If-Match', '"study-2"')
+      .expect(204);
+    expect(
+      await prisma.studyAssessment.count({
+        where: { question: { sessionId: secondSession.body.id } },
+      }),
+    ).toBe(1);
+    const rollbackSession = await request(app.getHttpServer())
+      .post(path)
+      .set(headers)
+      .set('Idempotency-Key', randomUUID())
+      .send({ mode: 'FLASHCARD', sourceKind: 'ALL' })
+      .expect(201);
+    const rollbackQuestionId = rollbackSession.body.questions[0].id as string;
+    await request(app.getHttpServer())
+      .post(
+        `/api/v1/study-sessions/${rollbackSession.body.id}/questions/${rollbackQuestionId}/reveal`,
+      )
+      .set(headers)
+      .send({ expectedVersion: 1 })
+      .expect(200);
+    const progressFault = jest
+      .spyOn(app.get(PracticeProgressService), 'acceptInTransaction')
+      .mockRejectedValueOnce(new Error('TEST_PROGRESS_FAILURE'));
+    await request(app.getHttpServer())
+      .put(
+        `/api/v1/study-sessions/${rollbackSession.body.id}/questions/${rollbackQuestionId}/assessment`,
+      )
+      .set(headers)
+      .send({ rating: 'REMEMBERED', expectedVersion: 1 })
+      .expect(500);
+    progressFault.mockRestore();
+    expect(
+      await prisma.studyAssessment.count({
+        where: { questionId: rollbackQuestionId },
+      }),
+    ).toBe(0);
+    expect(
+      (
+        await prisma.studyQuestion.findUnique({
+          where: { id: rollbackQuestionId },
+        })
+      )?.status,
+    ).toBe('REVEALED');
+    await request(app.getHttpServer())
+      .put(
+        `/api/v1/study-sessions/${rollbackSession.body.id}/questions/${rollbackQuestionId}/assessment`,
+      )
+      .set(headers)
+      .send({ rating: 'REMEMBERED', expectedVersion: 1 })
+      .expect(200);
+    const foreignToken = await registeredSession();
+    await request(app.getHttpServer())
+      .get(`/api/v1/study-sessions/${started.body.id}`)
+      .set({
+        Authorization: `Bearer ${foreignToken}`,
+        'X-Environment-Context-Version': '1',
+      })
+      .expect(404);
+    const otherEnvironment = await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set('Authorization', `Bearer ${token}`)
+      .set('Idempotency-Key', randomUUID())
+      .send({ language: 'JA', goal: 5 })
+      .expect(201);
+    await request(app.getHttpServer())
+      .put('/api/v1/me/active-environment')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        environmentId: otherEnvironment.body.id,
+        expectedContextVersion: '1',
+      })
+      .expect(200);
+    await request(app.getHttpServer())
+      .get(`/api/v1/study-sessions/${started.body.id}`)
+      .set(headers)
+      .expect(409);
+    await request(app.getHttpServer())
+      .delete('/api/v1/me/session')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(204);
+    await request(app.getHttpServer())
+      .get(`/api/v1/study-sessions/${started.body.id}`)
+      .set(headers)
+      .expect(401);
+  }, 30000);
 
   it('starts a restricted registration with B6 I01 and never returns credential material', async () => {
     const email = `${randomUUID()}@example.test`;

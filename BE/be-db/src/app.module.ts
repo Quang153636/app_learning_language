@@ -5,6 +5,7 @@ import { HealthModule } from './platform/health/health.module';
 import { EnvironmentLifecycleModule } from './flows/environment-lifecycle/environment-lifecycle.module';
 import { LibraryModule } from './modules/library/library.module';
 import { IdentityAccessModule } from './modules/identity-access/identity-access.module';
+import { StudyModule } from './modules/study/study.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { IdentityAccessModule } from './modules/identity-access/identity-access.
     EnvironmentLifecycleModule,
     LibraryModule,
     IdentityAccessModule,
+    StudyModule,
   ],
 })
 export class AppModule {}

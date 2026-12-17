@@ -43,6 +43,13 @@ export class LearningCalendarService {
     });
   }
 
+  async currentDayInTransaction(
+    tx: Prisma.TransactionClient,
+    accountId: string,
+  ): Promise<LearningDayState> {
+    return this.openDay(tx, accountId, this.clock());
+  }
+
   async changeGoal(
     actor: AuthorizedAccountActor,
     environmentId: string,

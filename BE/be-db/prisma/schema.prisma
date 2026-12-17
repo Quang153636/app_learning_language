@@ -48,6 +48,9 @@ model Account {
   passwordCredential     PasswordCredential?
   authSessions           AuthSession[]
   reauthGrants           ReauthGrant[]
+  studySessions          StudySession[]
+  studyAssessments       StudyAssessment[]
+  environmentDays        EnvironmentDay[]
 
   @@map("account")
 }
@@ -163,6 +166,7 @@ model AuthSession {
   revokedAt          DateTime? @map("revoked_at") @db.Timestamptz(6)
   account            Account   @relation(fields: [accountId], references: [id])
   reauthGrants       ReauthGrant[]
+  studySessions      StudySession[]
 
   @@unique([accountId, id])
   @@index([accountId, revokedAt])
@@ -199,6 +203,11 @@ model LearningEnvironment {
   vocabularyItems VocabularyItem[]
   collections     Collection[]
   memberships     CollectionMembership[]
+  studySessions   StudySession[]
+  studyAssessments StudyAssessment[]
+  environmentDays EnvironmentDay[]
+  credits DailyItemCredit[]
+  vocabularyProgress VocabularyProgress[]
 
   @@unique([accountId, id])
   @@index([accountId, createdAt])
@@ -250,7 +259,11 @@ model LearningDay {
   calendarLabel String   @map("calendar_label")
   account       Account  @relation(fields: [accountId], references: [id])
 
+  environmentDays EnvironmentDay[]
+  assessments StudyAssessment[]
+
   @@unique([accountId, ordinal])
+  @@unique([accountId, id])
   @@unique([accountId, startsAt])
   @@index([accountId, endsAt])
   @@map("learning_day")
@@ -296,6 +309,9 @@ model VocabularyItem {
   account             Account                @relation(fields: [accountId], references: [id])
   environment         LearningEnvironment    @relation(fields: [accountId, environmentId], references: [accountId, id])
   memberships         CollectionMembership[]
+  studyQuestions      StudyQuestion[]
+  credits DailyItemCredit[]
+  progress VocabularyProgress?
 
   @@unique([environmentId, id])
   @@index([environmentId, savedAt, id])
@@ -316,6 +332,7 @@ model Collection {
   account       Account                @relation(fields: [accountId], references: [id])
   environment   LearningEnvironment    @relation(fields: [accountId, environmentId], references: [accountId, id])
   memberships   CollectionMembership[]
+  studySessions StudySession[]
 
   @@unique([environmentId, id])
   @@index([environmentId, createdAt, id])
@@ -334,4 +351,131 @@ model CollectionMembership {
   @@id([collectionId, vocabularyItemId])
   @@index([vocabularyItemId, collectionId])
   @@map("collection_membership")
+}
+
+model StudySession {
+  id                 String              @id @default(uuid()) @db.Uuid
+  accountId          String              @map("account_id") @db.Uuid
+  environmentId      String              @map("environment_id") @db.Uuid
+  originSessionId    String              @map("origin_session_id") @db.Uuid
+  contextVersion     BigInt              @map("context_version")
+  mode               String
+  sourceKind         String              @map("source_kind")
+  sourceCollectionId String?             @map("source_collection_id") @db.Uuid
+  status             String
+  startedAt          DateTime            @default(now()) @map("started_at") @db.Timestamptz(6)
+  endedAt            DateTime?           @map("ended_at") @db.Timestamptz(6)
+  version            Int                 @default(1)
+  account            Account             @relation(fields: [accountId], references: [id])
+  environment        LearningEnvironment @relation(fields: [accountId, environmentId], references: [accountId, id])
+  originSession      AuthSession         @relation(fields: [accountId, originSessionId], references: [accountId, id])
+  sourceCollection Collection? @relation(fields: [environmentId, sourceCollectionId], references: [environmentId, id])
+  questions          StudyQuestion[]
+
+  @@unique([environmentId, id])
+  @@index([accountId, environmentId, status])
+  @@map("study_session")
+}
+
+model StudyQuestion {
+  id                  String         @id @default(uuid()) @db.Uuid
+  environmentId       String         @map("environment_id") @db.Uuid
+  sessionId           String         @map("session_id") @db.Uuid
+  vocabularyItemId    String         @map("vocabulary_item_id") @db.Uuid
+  itemMaterialVersion Int            @map("item_material_version")
+  sequence            Int
+  front               String
+  back                String
+  readingText         String?        @map("reading_text")
+  exampleTarget       String?        @map("example_target")
+  exampleVi           String?        @map("example_vi")
+  revealedAt          DateTime?      @map("revealed_at") @db.Timestamptz(6)
+  status              String         @default("FROZEN")
+  version             Int            @default(1)
+  session             StudySession   @relation(fields: [environmentId, sessionId], references: [environmentId, id])
+  vocabularyItem      VocabularyItem @relation(fields: [environmentId, vocabularyItemId], references: [environmentId, id])
+  assessment StudyAssessment?
+
+  @@unique([environmentId, id])
+  @@unique([sessionId, vocabularyItemId])
+  @@unique([sessionId, sequence])
+  @@map("study_question")
+}
+
+model StudyAssessment {
+  id String @id @default(uuid()) @db.Uuid
+  questionId String @unique @map("question_id") @db.Uuid
+  accountId String @map("account_id") @db.Uuid
+  environmentId String @map("environment_id") @db.Uuid
+  learningDayId String @map("learning_day_id") @db.Uuid
+  originalSequence BigInt @map("original_sequence")
+  originalAcceptedAt DateTime @default(now()) @map("original_accepted_at") @db.Timestamptz(6)
+  effectiveKind String @map("effective_kind")
+  rating String?
+  version Int @default(1)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  question StudyQuestion @relation(fields: [environmentId, questionId], references: [environmentId, id])
+  account Account @relation(fields: [accountId], references: [id])
+  environment LearningEnvironment @relation(fields: [accountId, environmentId], references: [accountId, id])
+  learningDay LearningDay @relation(fields: [accountId, learningDayId], references: [accountId, id])
+  credits DailyItemCredit[]
+  progressRows VocabularyProgress[]
+
+  @@unique([environmentId, questionId])
+  @@unique([environmentId, id])
+  @@index([accountId, originalSequence])
+  @@map("study_assessment")
+}
+
+model EnvironmentDay {
+  id String @id @default(uuid()) @db.Uuid
+  accountId String @map("account_id") @db.Uuid
+  environmentId String @map("environment_id") @db.Uuid
+  learningDayId String @map("learning_day_id") @db.Uuid
+  goalTarget Int @map("goal_target")
+  distinctPracticedCount Int @default(0) @map("distinct_practiced_count")
+  xpTotal Int @default(0) @map("xp_total")
+  goalCompletedAt DateTime? @map("goal_completed_at") @db.Timestamptz(6)
+  version Int @default(1)
+  account Account @relation(fields: [accountId], references: [id])
+  environment LearningEnvironment @relation(fields: [accountId, environmentId], references: [accountId, id])
+  learningDay LearningDay @relation(fields: [accountId, learningDayId], references: [accountId, id])
+  credits DailyItemCredit[]
+
+  @@unique([environmentId, learningDayId])
+  @@unique([environmentId, id])
+  @@map("environment_day")
+}
+
+model DailyItemCredit {
+  environmentDayId String @map("environment_day_id") @db.Uuid
+  environmentId String @map("environment_id") @db.Uuid
+  vocabularyItemId String @map("vocabulary_item_id") @db.Uuid
+  sourceAssessmentId String @unique @map("source_assessment_id") @db.Uuid
+  xpAwarded Int @map("xp_awarded")
+  creditedAt DateTime @default(now()) @map("credited_at") @db.Timestamptz(6)
+  environmentDay EnvironmentDay @relation(fields: [environmentId, environmentDayId], references: [environmentId, id])
+  environment LearningEnvironment @relation(fields: [environmentId], references: [id])
+  vocabularyItem VocabularyItem @relation(fields: [environmentId, vocabularyItemId], references: [environmentId, id])
+  sourceAssessment StudyAssessment @relation(fields: [environmentId, sourceAssessmentId], references: [environmentId, id])
+
+  @@id([environmentDayId, vocabularyItemId])
+  @@map("daily_item_credit")
+}
+
+model VocabularyProgress {
+  vocabularyItemId String @id @map("vocabulary_item_id") @db.Uuid
+  environmentId String @map("environment_id") @db.Uuid
+  materialVersion Int @map("material_version")
+  status String
+  nextDueOrdinal BigInt? @map("next_due_ordinal")
+  lastResultId String? @map("last_result_id") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  version Int @default(1)
+  vocabularyItem VocabularyItem @relation(fields: [environmentId, vocabularyItemId], references: [environmentId, id])
+  environment LearningEnvironment @relation(fields: [environmentId], references: [id])
+  lastResult StudyAssessment? @relation(fields: [environmentId, lastResultId], references: [environmentId, id])
+
+  @@unique([environmentId, vocabularyItemId])
+  @@map("vocabulary_progress")
 }

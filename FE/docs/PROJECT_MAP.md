@@ -1,5 +1,7 @@
 # LINGOLENS — Project map
 
+**Protected C3 topology (2026-12-17):** `BE/be-db/src/modules/study/` now owns scoped Flashcard session/question/assessment HTTP and persistence behavior; `src/modules/progress/` owns atomic credit/projection and P01 overview. The two C3 migrations add Study/Progress tables without a Camera/Vocabulary production save path. [C3 evidence](PHASE_C3_STUDY_PROGRESS.md) defines the verified slice and remaining Quiz/resume/history/projection gates. C2 L01–L06 is Scoped Owner Accepted and manual verification is Pending; C2/C3 remain In Progress. Older dated notes below are historical.
+
 **Protected C2 status (2026-12-17):** L01–L06 now have local protected HTTP routes, pending owner review; C2 remains In Progress. Protected C1 E01/E03/E04 are Scoped Owner Accepted and C1 manual verification remains Pending. See [C2 evidence](PHASE_C2_VOCABULARY_LIBRARY.md). The dated status notes below are historical snapshots.
 
 **Protected C1 update (2026-12-16):** E02 is Owner Accepted — Scoped Local Verified. Protected local E01/E03 live in `BE/be-db/src/modules/learning-environment/`, E04 in `src/modules/progress/`, and E02 remains in `src/flows/environment-lifecycle/`. [C1 evidence](PHASE_C1_ACCOUNT_ENVIRONMENT.md) records the 23/44/9 latest regression and the remaining E01 Progress-summary dependency. E05, C2/C3 protected work and C4 remain unopened. Older C1/Auth topology notes below are historical.

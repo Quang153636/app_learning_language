@@ -1,0 +1,123 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../../platform/persistence/prisma.service';
+import type { AuthorizedAccountActor } from '../identity-access/actor-context';
+import { EnvironmentService } from '../learning-environment/environment.service';
+import { LearningCalendarService } from './learning-calendar.service';
+import { projectStreak } from './domain/progress-policy';
+import { ProgressError } from './progress.error';
+
+export interface ProgressOverview {
+  environmentId: string;
+  learningDayId: string;
+  learningDayOrdinal: string;
+  goalTarget: number;
+  pendingGoal: number | null;
+  distinctItemsToday: number;
+  xpToday: number;
+  goalCompleted: boolean;
+  streak: { current: number; longest: number; atRisk: boolean };
+  dueCount: number;
+  vocabularyStates: {
+    NOT_STUDIED: number;
+    LEARNING: number;
+    NEEDS_REVIEW: number;
+    MASTERED: number;
+  };
+}
+
+@Injectable()
+export class ProgressOverviewService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly environments: EnvironmentService,
+    private readonly calendar: LearningCalendarService,
+  ) {}
+
+  async activeOverview(
+    actor: AuthorizedAccountActor,
+    environmentId: string,
+    contextVersion: bigint,
+  ): Promise<ProgressOverview> {
+    return this.prisma.$transaction(async (tx) => {
+      await this.environments.assertActiveContextInTransaction(
+        tx,
+        actor,
+        environmentId,
+        contextVersion,
+      );
+      const day = await this.calendar.currentDayInTransaction(
+        tx,
+        actor.accountId,
+      );
+      const goal = await tx.environmentGoal.findUnique({
+        where: { environmentId },
+      });
+      if (!goal) throw new ProgressError('GOAL_UNAVAILABLE');
+      const [environmentDay, historicalDays, items] = await Promise.all([
+        tx.environmentDay.findUnique({
+          where: {
+            environmentId_learningDayId: {
+              environmentId,
+              learningDayId: day.id,
+            },
+          },
+        }),
+        tx.environmentDay.findMany({
+          where: { environmentId },
+          include: { learningDay: { select: { ordinal: true } } },
+        }),
+        tx.vocabularyItem.findMany({
+          where: { accountId: actor.accountId, environmentId, deletedAt: null },
+          select: {
+            id: true,
+            progress: { select: { status: true, nextDueOrdinal: true } },
+          },
+          take: 5001,
+        }),
+      ]);
+      if (items.length > 5000) throw new ProgressError('QUERY_TOO_BROAD');
+      const vocabularyStates = {
+        NOT_STUDIED: 0,
+        LEARNING: 0,
+        NEEDS_REVIEW: 0,
+        MASTERED: 0,
+      };
+      let dueCount = 0;
+      for (const item of items) {
+        const progress = item.progress;
+        if (!progress) {
+          vocabularyStates.NOT_STUDIED++;
+          continue;
+        }
+        const due =
+          progress.nextDueOrdinal !== null &&
+          progress.nextDueOrdinal <= day.ordinal;
+        if (due) dueCount++;
+        const state = due ? 'NEEDS_REVIEW' : progress.status;
+        if (state in vocabularyStates)
+          vocabularyStates[state as keyof typeof vocabularyStates]++;
+      }
+      const streak = projectStreak(
+        historicalDays.map((row) => ({
+          ordinal: row.learningDay.ordinal,
+          completed: row.goalCompletedAt !== null,
+        })),
+        day.ordinal,
+      );
+      return {
+        environmentId,
+        learningDayId: day.id,
+        learningDayOrdinal: day.ordinal.toString(),
+        goalTarget: environmentDay?.goalTarget ?? goal.currentGoal,
+        pendingGoal: goal.pendingGoal,
+        distinctItemsToday: environmentDay?.distinctPracticedCount ?? 0,
+        xpToday: environmentDay?.xpTotal ?? 0,
+        goalCompleted:
+          environmentDay?.goalCompletedAt !== null && !!environmentDay,
+        streak,
+        dueCount,
+        vocabularyStates,
+      };
+    });
+  }
+}

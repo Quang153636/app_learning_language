@@ -1,0 +1,60 @@
+{
+  "info": {
+    "name": "LINGOLENS C3 Protected Flashcard Local APIs",
+    "description": "Thunder Client-compatible Postman 2.1 collection. Local test data only. Use a real local Auth Foundation session and an active Environment. S01 requires saved items; production Camera provenance is not implemented, so empty real accounts receive SOURCE_EMPTY. No secret or real token is included.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:3000" },
+    { "key": "token", "value": "REPLACE_WITH_LOCAL_TEST_TOKEN" },
+    { "key": "environmentId", "value": "00000000-0000-4000-8000-000000000001" },
+    { "key": "contextVersion", "value": "1" },
+    { "key": "studyId", "value": "00000000-0000-4000-8000-000000000002" },
+    { "key": "questionId", "value": "00000000-0000-4000-8000-000000000003" },
+    { "key": "collectionId", "value": "00000000-0000-4000-8000-000000000004" },
+    { "key": "startKey", "value": "00000000-0000-4000-8000-000000000005" },
+    { "key": "studyVersion", "value": "1" }
+  ],
+  "item": [
+    { "name": "01 S01 Start Flashcard ALL", "request": { "method": "POST", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+      { "key": "Idempotency-Key", "value": "{{startKey}}" }, { "key": "Content-Type", "value": "application/json" }
+    ], "body": { "mode": "raw", "raw": "{\"mode\":\"FLASHCARD\",\"sourceKind\":\"ALL\"}" },
+      "url": "{{baseUrl}}/api/v1/environments/{{environmentId}}/study-sessions" } },
+    { "name": "02 S01 Start Flashcard Collection", "request": { "method": "POST", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+      { "key": "Idempotency-Key", "value": "{{startKey}}" }, { "key": "Content-Type", "value": "application/json" }
+    ], "body": { "mode": "raw", "raw": "{\"mode\":\"FLASHCARD\",\"sourceKind\":\"COLLECTION\",\"collectionId\":\"{{collectionId}}\"}" },
+      "url": "{{baseUrl}}/api/v1/environments/{{environmentId}}/study-sessions" } },
+    { "name": "03 S02 Read Session", "request": { "method": "GET", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" }
+    ], "url": "{{baseUrl}}/api/v1/study-sessions/{{studyId}}" } },
+    { "name": "04 S02a Reveal Flashcard", "request": { "method": "POST", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+      { "key": "Content-Type", "value": "application/json" }
+    ], "body": { "mode": "raw", "raw": "{\"expectedVersion\":1}" },
+      "url": "{{baseUrl}}/api/v1/study-sessions/{{studyId}}/questions/{{questionId}}/reveal" } },
+    { "name": "05 S03 Rate Flashcard", "request": { "method": "PUT", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+      { "key": "Content-Type", "value": "application/json" }
+    ], "body": { "mode": "raw", "raw": "{\"rating\":\"REMEMBERED\",\"expectedVersion\":1}" },
+      "url": "{{baseUrl}}/api/v1/study-sessions/{{studyId}}/questions/{{questionId}}/assessment" } },
+    { "name": "06 P01 Active Progress Overview", "request": { "method": "GET", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" }
+    ], "url": "{{baseUrl}}/api/v1/environments/{{environmentId}}/progress/overview" } },
+    { "name": "07 S04 Pause", "request": { "method": "POST", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+      { "key": "Content-Type", "value": "application/json" }
+    ], "body": { "mode": "raw", "raw": "{\"expectedVersion\":{{studyVersion}}}" },
+      "url": "{{baseUrl}}/api/v1/study-sessions/{{studyId}}/pause" } },
+    { "name": "08 S05 Complete", "request": { "method": "POST", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+      { "key": "Content-Type", "value": "application/json" }
+    ], "body": { "mode": "raw", "raw": "{\"expectedVersion\":{{studyVersion}}}" },
+      "url": "{{baseUrl}}/api/v1/study-sessions/{{studyId}}/completion" } },
+    { "name": "09 S06 Abandon", "request": { "method": "DELETE", "header": [
+      { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "X-Environment-Context-Version", "value": "{{contextVersion}}" },
+      { "key": "If-Match", "value": "\"study-{{studyVersion}}\"" }
+    ], "url": "{{baseUrl}}/api/v1/study-sessions/{{studyId}}" } }
+  ]
+}
