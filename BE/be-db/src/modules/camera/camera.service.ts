@@ -14,6 +14,17 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
 type CameraWithParts = CameraRequest & { media: CameraMedia[]; detectionCandidates: DetectionCandidate[] };
+export interface SelectedCameraSource {
+  accountId: string;
+  environmentId: string;
+  originSessionId: string;
+  contextVersion: bigint;
+  requestId: string;
+  candidateId: string;
+  label: string;
+  box: { x1: number; y1: number; x2: number; y2: number };
+  mediaKey: string;
+}
 
 function response(row: CameraRequest, candidates: DetectionCandidate[] = []): CameraResponse {
   return {
@@ -175,6 +186,26 @@ export class CameraService {
       }
       return { requestId, candidateId, label: candidate.label, box: { x1: candidate.boxX1, y1: candidate.boxY1, x2: candidate.boxX2, y2: candidate.boxY2 }, uncertainty: candidate.uncertainty as 'LOW' | 'MEDIUM' | 'HIGH' };
     });
+  }
+
+  async selectedSourceInTransaction(tx: Prisma.TransactionClient, actor: AuthorizedAccountActor, requestId: string, contextVersion: bigint, candidateId: string): Promise<SelectedCameraSource> {
+    const row = await this.requireContext(tx, actor, requestId, contextVersion);
+    const candidate = row.detectionCandidates.find((item) => item.id === candidateId);
+    const asset = row.media.find((item) => item.variant === 'ORIENTED' && !item.deletedAt);
+    if (row.useExpiresAt <= this.clock() || !asset) throw new CameraError('IMAGE_EXPIRED');
+    if (row.status !== 'SELECTED' || row.selectedCandidateId !== candidateId || !candidate) throw new CameraError('CANDIDATE_INVALID');
+    return {
+      accountId: row.accountId, environmentId: row.environmentId, originSessionId: row.originSessionId,
+      contextVersion: row.contextVersion, requestId, candidateId, label: candidate.label,
+      box: { x1: candidate.boxX1, y1: candidate.boxY1, x2: candidate.boxX2, y2: candidate.boxY2 },
+      mediaKey: asset.privateObjectKey,
+    };
+  }
+
+  async selectedSource(actor: AuthorizedAccountActor, requestId: string, contextVersion: bigint, candidateId: string): Promise<SelectedCameraSource & { orientedJpeg: Buffer }> {
+    const source = await this.prisma.$transaction((tx) => this.selectedSourceInTransaction(tx, actor, requestId, contextVersion, candidateId));
+    const orientedJpeg = await this.media.read(source.mediaKey);
+    return { ...source, orientedJpeg };
   }
 
   private async requireContext(tx: Prisma.TransactionClient, actor: AuthorizedAccountActor, requestId: string, contextVersion: bigint): Promise<CameraWithParts> {

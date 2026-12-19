@@ -48,6 +48,9 @@ describe('four-language saved vocabulary content', () => {
   });
 
   it('rejects incomplete, wrong-script, mismatched reading and stale audio', () => {
+    expect(validateVocabularyContent('ZH', {
+      ...base, term: '杯子', exampleTarget: '这是杯子。', readingText: 'beizi', readingKind: 'PINYIN',
+    })).toContain('READING_TONE_REQUIRED');
     expect(
       validateVocabularyContent('ZH', {
         ...base,

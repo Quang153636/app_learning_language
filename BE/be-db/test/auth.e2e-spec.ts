@@ -13,6 +13,9 @@ import { PrismaService } from '../src/platform/persistence/prisma.service';
 import { CameraMediaStore } from '../src/modules/camera/camera-media.store';
 import { CameraWorker } from '../src/modules/camera/camera.worker';
 import { OBJECT_DETECTION_PORT } from '../src/modules/camera/ai-ports';
+import { VOCABULARY_GENERATION_PORT, FixtureVocabularyGenerationAdapter } from '../src/modules/vocabulary/generation.port';
+import { VocabularyWorker } from '../src/modules/vocabulary/vocabulary.worker';
+import type { VocabularyContent } from '../src/modules/vocabulary/domain/vocabulary-content';
 import { PracticeProgressService } from '../src/modules/progress/practice-progress.service';
 import { PROGRESS_CLOCK } from '../src/modules/progress/learning-calendar.service';
 
@@ -22,6 +25,7 @@ describe('Authentication HTTP slice', () => {
   const sent: { email: string; code: string }[] = [];
   const emails: string[] = [];
   let logicalNow: Date | null = null;
+  const vocabularyFixtures = new Map<string, VocabularyContent>();
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
@@ -40,6 +44,8 @@ describe('Authentication HTTP slice', () => {
         { instanceId: 'block-1', label: 'red block', box: { x1: 0.1, y1: 0.1, x2: 0.3, y2: 0.8 }, uncertainty: 'LOW' },
         { instanceId: 'block-2', label: 'red block', box: { x1: 0.6, y1: 0.1, x2: 0.8, y2: 0.8 }, uncertainty: 'LOW' },
       ] })
+      .overrideProvider(VOCABULARY_GENERATION_PORT)
+      .useValue(new FixtureVocabularyGenerationAdapter(vocabularyFixtures))
       .compile();
     app = module.createNestApplication();
     configureHttp(app);
@@ -67,9 +73,10 @@ describe('Authentication HTTP slice', () => {
       await prisma.otpRateState.deleteMany({ where: { emailKey } });
       if (claim?.accountId) {
         const captures = await prisma.cameraRequest.findMany({ where: { accountId: claim.accountId } });
+        const drafts = await prisma.vocabularyDraft.findMany({ where: { accountId: claim.accountId }, select: { id: true } });
         const assets = await prisma.cameraMedia.findMany({ where: { requestId: { in: captures.map((item) => item.id) } } });
         for (const asset of assets) await app.get(CameraMediaStore).remove(asset.privateObjectKey);
-        await prisma.durableJob.deleteMany({ where: { sourceRef: { in: captures.map((item) => item.id) } } });
+        await prisma.durableJob.deleteMany({ where: { sourceRef: { in: [...captures.map((item) => item.id), ...drafts.map((item) => item.id)] } } });
         await prisma.detectionCandidate.deleteMany({ where: { requestId: { in: captures.map((item) => item.id) } } });
         await prisma.cameraMedia.deleteMany({ where: { requestId: { in: captures.map((item) => item.id) } } });
         await prisma.cameraRequest.deleteMany({ where: { accountId: claim.accountId } });
@@ -103,6 +110,7 @@ describe('Authentication HTTP slice', () => {
         await prisma.vocabularyItem.deleteMany({
           where: { accountId: claim.accountId },
         });
+        await prisma.vocabularyDraft.deleteMany({ where: { accountId: claim.accountId } });
         await prisma.operationReceipt.deleteMany({
           where: { scopeId: claim.accountId },
         });
@@ -134,7 +142,7 @@ describe('Authentication HTTP slice', () => {
       }
     }
     await app?.close();
-  });
+  }, 60_000);
 
   async function registeredSession() {
     const email = `${randomUUID()}@example.test`;
@@ -227,6 +235,48 @@ describe('Authentication HTTP slice', () => {
     await request(app.getHttpServer()).get(accepted.headers.location)
       .set('Authorization', `Bearer ${token}`)
       .set('X-Environment-Context-Version', '1').expect(401);
+  });
+
+  it('serves V01–V05 with fixture generation, review, atomic save and Library visibility', async () => {
+    const token = await registeredSession();
+    const env = await request(app.getHttpServer()).post('/api/v1/me/environments')
+      .set('Authorization', `Bearer ${token}`).set('Idempotency-Key', randomUUID())
+      .send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' }).expect(201);
+    const headers = { Authorization: `Bearer ${token}`, 'X-Environment-Context-Version': '1' };
+    const image = await sharp(Buffer.from('<svg width="100" height="50"><rect width="100" height="50" fill="white"/><rect x="10" y="5" width="20" height="35" fill="red"/></svg>')).png().toBuffer();
+    const capture = await request(app.getHttpServer()).post(`/api/v1/environments/${env.body.id}/camera-requests`)
+      .set(headers).set('Idempotency-Key', randomUUID()).field('cloudPurposeAccepted', 'true')
+      .attach('image', image, { filename: 'capture.png', contentType: 'image/png' }).expect(202);
+    await app.get(CameraWorker).tick();
+    const detected = await request(app.getHttpServer()).get(`/api/v1/camera-requests/${capture.body.requestId}`).set(headers).expect(200);
+    const candidateId = detected.body.candidates[0].candidateId as string;
+    await request(app.getHttpServer()).post(`/api/v1/camera-requests/${capture.body.requestId}/selections`)
+      .set(headers).send({ candidateId, expectedVersion: detected.body.version }).expect(201);
+    vocabularyFixtures.set(`EN:${candidateId}`, { term: 'cup', meaningVi: 'cốc', exampleTarget: 'This is a cup.', exampleVi: 'Đây là một cái cốc.', contentVersion: 1 });
+    const draftPath = `/api/v1/camera-requests/${capture.body.requestId}/candidates/${candidateId}/drafts`;
+    await request(app.getHttpServer()).post(draftPath).expect(401);
+    await request(app.getHttpServer()).post(`/api/v1/camera-requests/${capture.body.requestId}/candidates/${randomUUID()}/drafts`)
+      .set(headers).expect(400);
+    const created = await request(app.getHttpServer()).post(draftPath).set(headers).expect(202);
+    await app.get(VocabularyWorker).tick();
+    const path = `/api/v1/vocabulary-drafts/${created.body.draftId}`;
+    const ready = await request(app.getHttpServer()).get(path).set(headers).expect(200);
+    expect(ready.body).toMatchObject({ status: 'READY', sourceCandidateId: candidateId, content: { term: 'cup' }, duplicateCandidates: [] });
+    const edited = await request(app.getHttpServer()).patch(path).set(headers)
+      .send({ expectedVersion: ready.body.version, meaningVi: 'cái cốc' }).expect(200);
+    const collection = await request(app.getHttpServer()).post(`/api/v1/environments/${env.body.id}/collections`)
+      .set(headers).send({ name: 'Objects' }).expect(201);
+    const intent = { expectedVersion: edited.body.version, sourceRequestId: capture.body.requestId, sourceCandidateId: candidateId,
+      duplicateReview: { decision: 'CREATE_NEW', reviewedCandidates: [] }, collectionIds: [collection.body.id] };
+    const key = randomUUID();
+    const saved = await request(app.getHttpServer()).post(`${path}/save`).set(headers).set('Idempotency-Key', key).send(intent).expect(201);
+    expect(saved.body).toMatchObject({ replayed: false, term: 'cup', meaningVi: 'cái cốc', environmentId: env.body.id });
+    const replay = await request(app.getHttpServer()).post(`${path}/save`).set(headers).set('Idempotency-Key', key).send(intent).expect(200);
+    expect(replay.body.itemId).toBe(saved.body.itemId);
+    const library = await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/vocabulary`)
+      .set(headers).expect(200);
+    expect(library.body.items.some((item: { id: string }) => item.id === saved.body.itemId)).toBe(true);
+    vocabularyFixtures.delete(`EN:${candidateId}`);
   });
 
   it('keeps E01 and E03/E04 scoped to the authenticated Account', async () => {

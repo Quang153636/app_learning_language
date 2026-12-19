@@ -1,4 +1,5 @@
 import {
+  buildGeminiCountTokensRequest,
   GeminiObjectDetectionAdapter,
   type GeminiGenerate,
 } from './gemini-object-detection.adapter';
@@ -46,6 +47,14 @@ describe('Gemini object detection port', () => {
         automaticContinuation: false,
         httpOptions: { retryOptions: { attempts: 1 } },
       },
+    });
+    const generationRequest = generate.mock.calls[0][0];
+    const countRequest = buildGeminiCountTokensRequest(input.orientedJpeg);
+    expect(countRequest.generateContentRequest.model).toBe('models/gemini-3.8-flash');
+    expect(countRequest.generateContentRequest.contents[0].parts).toEqual(generationRequest.contents);
+    expect(countRequest.generateContentRequest.generationConfig).toEqual({
+      responseMimeType: generationRequest.config?.responseMimeType,
+      responseJsonSchema: generationRequest.config?.responseJsonSchema,
     });
   });
 
@@ -103,6 +112,22 @@ describe('Gemini object detection port', () => {
     expect(sdkTimeout).toHaveBeenCalledTimes(1);
   });
 
+  it('retains only a safe transport category for ambiguous provider errors', async () => {
+    for (const [failure, category] of [
+      [new DOMException('secret response detail', 'AbortError'), 'CLIENT_ABORT_OR_TIMEOUT'],
+      [Object.assign(new Error('secret response detail'), { status: 503 }), 'HTTP_5XX'],
+      [new TypeError('secret response detail'), 'NETWORK_OR_TLS'],
+    ] as const) {
+      const generate = jest.fn(async () => { throw failure; }) as jest.MockedFunction<GeminiGenerate>;
+      const adapter = new GeminiObjectDetectionAdapter(generate, 6, { reservation: 3000 });
+      await expect(adapter.detect(input)).rejects.toMatchObject({
+        code: 'OUTCOME_UNKNOWN', transportCategory: category,
+      });
+      await expect(adapter.detect(input)).rejects.toThrow('PILOT_HALTED');
+      expect(generate).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it('blocks a seventh smoke request before transport and keeps empty results truthful', async () => {
     const generate = jest.fn(async () => ({
       text: '{"boxes":[]}',
@@ -124,5 +149,55 @@ describe('Gemini object detection port', () => {
       new GeminiObjectDetectionAdapter(generate).detect({ ...input, signal }),
     ).rejects.toThrow('REQUEST_INVALIDATED');
     expect(generate).not.toHaveBeenCalled();
+  });
+
+  it('requires actual input usage and stops when it exceeds the pilot reservation', async () => {
+    const observed = jest.fn();
+    const missing = jest.fn(async () => ({
+      text: '{"boxes":[]}', candidates: [{ finishReason: 'STOP' }],
+    })) as jest.MockedFunction<GeminiGenerate>;
+    const missingAdapter = new GeminiObjectDetectionAdapter(missing, 6, {
+      reservation: 3000, onUsage: observed,
+    });
+    await expect(missingAdapter.detect(input)).rejects.toThrow('AI_USAGE_MISSING');
+    await expect(missingAdapter.detect(input)).rejects.toThrow('PILOT_HALTED');
+    expect(missing).toHaveBeenCalledTimes(1);
+    expect(observed).not.toHaveBeenCalled();
+
+    const exceeded = jest.fn(async () => ({
+      text: '{"boxes":[]}', candidates: [{ finishReason: 'STOP' }],
+      usageMetadata: { promptTokenCount: 3001 },
+    })) as jest.MockedFunction<GeminiGenerate>;
+    const exceededAdapter = new GeminiObjectDetectionAdapter(exceeded, 6, {
+      reservation: 3000, onUsage: observed,
+    });
+    await expect(exceededAdapter.detect(input)).rejects.toThrow('AI_RESERVATION_EXCEEDED');
+    await expect(exceededAdapter.detect(input)).rejects.toThrow('PILOT_HALTED');
+    expect(exceeded).toHaveBeenCalledTimes(1);
+    expect(observed).toHaveBeenCalledWith(3001);
+  });
+
+  it('reports valid actual input usage before returning pilot candidates', async () => {
+    const observed = jest.fn();
+    const generate = jest.fn(async () => ({
+      text: '{"boxes":[]}', candidates: [{ finishReason: 'STOP' }],
+      usageMetadata: { promptTokenCount: 1193 },
+    })) as jest.MockedFunction<GeminiGenerate>;
+    const adapter = new GeminiObjectDetectionAdapter(generate, 6, {
+      reservation: 3000, onUsage: observed,
+    });
+    await expect(adapter.detect(input)).resolves.toEqual([]);
+    expect(observed).toHaveBeenCalledWith(1193);
+  });
+
+  it('hard stops the pilot after malformed provider output', async () => {
+    const generate = jest.fn(async () => ({
+      text: 'not-json', candidates: [{ finishReason: 'STOP' }],
+      usageMetadata: { promptTokenCount: 1193 },
+    })) as jest.MockedFunction<GeminiGenerate>;
+    const adapter = new GeminiObjectDetectionAdapter(generate, 6, { reservation: 3000 });
+    await expect(adapter.detect(input)).rejects.toThrow('DETECTION_INVALID');
+    await expect(adapter.detect(input)).rejects.toThrow('PILOT_HALTED');
+    expect(generate).toHaveBeenCalledTimes(1);
   });
 });

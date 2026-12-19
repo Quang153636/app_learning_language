@@ -1,0 +1,2 @@
+ALTER INDEX "vocabulary_draft_account_id_source_request_ref_source_candidate"
+RENAME TO "vocabulary_draft_source_unique";

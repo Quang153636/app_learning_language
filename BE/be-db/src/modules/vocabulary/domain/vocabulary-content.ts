@@ -70,6 +70,12 @@ export function validateVocabularyContent(
   )
     errors.push('READING_INVALID');
   if (
+    language === 'ZH' &&
+    hasReading &&
+    !/[\u0300\u0301\u0304\u030c1-5]/u.test(content.readingText!.normalize('NFD'))
+  )
+    errors.push('READING_TONE_REQUIRED');
+  if (
     language === 'JA' &&
     hasReading &&
     !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(content.readingText!)

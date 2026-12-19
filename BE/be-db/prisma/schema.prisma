@@ -52,6 +52,7 @@ model Account {
   studyAssessments       StudyAssessment[]
   environmentDays        EnvironmentDay[]
   cameraRequests          CameraRequest[]
+  vocabularyDrafts        VocabularyDraft[]
 
   @@map("account")
 }
@@ -211,6 +212,7 @@ model LearningEnvironment {
   credits DailyItemCredit[]
   vocabularyProgress VocabularyProgress[]
   cameraRequests CameraRequest[]
+  vocabularyDrafts VocabularyDraft[]
 
   @@unique([accountId, id])
   @@index([accountId, createdAt])
@@ -369,6 +371,7 @@ model VocabularyItem {
   audioObjectKey      String?                @map("audio_object_key")
   audioContentVersion Int?                   @map("audio_content_version")
   sourceLabel         String?                @map("source_label")
+  sourceDraftId       String?                @unique @map("source_draft_id") @db.Uuid
   contentVersion      Int                    @default(1) @map("content_version")
   materialVersion     Int                    @default(1) @map("material_version")
   savedAt             DateTime               @default(now()) @map("saved_at") @db.Timestamptz(6)
@@ -381,11 +384,53 @@ model VocabularyItem {
   studyOptions        StudyOption[]
   credits DailyItemCredit[]
   progress VocabularyProgress?
+  sourceDraft VocabularyDraft? @relation(fields: [sourceDraftId], references: [id], onDelete: SetNull)
 
   @@unique([environmentId, id])
   @@index([environmentId, savedAt, id])
   @@index([environmentId, termKey])
   @@map("vocabulary_item")
+}
+
+model VocabularyDraft {
+  id                 String @id @default(uuid()) @db.Uuid
+  accountId          String @map("account_id") @db.Uuid
+  environmentId      String @map("environment_id") @db.Uuid
+  originSessionId    String @map("origin_session_id") @db.Uuid
+  contextVersion     BigInt @map("context_version")
+  languageCode       String @map("language_code")
+  sourceRequestRef   String @map("source_request_ref") @db.Uuid
+  sourceCandidateRef String @map("source_candidate_ref") @db.Uuid
+  sourceLabel        String @map("source_label")
+  boxX1              Float @map("box_x1")
+  boxY1              Float @map("box_y1")
+  boxX2              Float @map("box_x2")
+  boxY2              Float @map("box_y2")
+  status             String
+  version            Int @default(1)
+  generation         Int @default(1)
+  failureCode        String? @map("failure_code")
+  term               String?
+  termKey            String? @map("term_key")
+  readingText        String? @map("reading_text")
+  readingKind        String? @map("reading_kind")
+  partOfSpeech       String? @map("part_of_speech")
+  meaningVi          String? @map("meaning_vi")
+  exampleTarget      String? @map("example_target")
+  exampleVi          String? @map("example_vi")
+  contentVersion     Int @default(1) @map("content_version")
+  audioContentVersion Int? @map("audio_content_version")
+  savedItemId        String? @map("saved_item_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  expiresAt          DateTime? @map("expires_at") @db.Timestamptz(6)
+  account            Account @relation(fields: [accountId], references: [id])
+  environment        LearningEnvironment @relation(fields: [accountId, environmentId], references: [accountId, id])
+  savedItem          VocabularyItem?
+
+  @@unique([accountId, sourceRequestRef, sourceCandidateRef], map: "vocabulary_draft_source_unique")
+  @@index([accountId, environmentId, status])
+  @@map("vocabulary_draft")
 }
 
 model Collection {
