@@ -27,6 +27,11 @@ export class EnvironmentService {
     private readonly access: AccountAccessService,
   ) {}
 
+  async liveOriginLanguageInTransaction(tx: Prisma.TransactionClient, accountId: string, environmentId: string): Promise<LearningLanguage | null> {
+    const origin = await tx.learningEnvironment.findFirst({ where: { id: environmentId, accountId, inaccessibleAt: null }, select: { languageCode: true } });
+    return origin ? origin.languageCode as LearningLanguage : null;
+  }
+
   async createWithinTransaction(
     _tx: Prisma.TransactionClient,
     _accountId: string,

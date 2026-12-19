@@ -31,6 +31,6 @@ import { ProgressStatisticsController } from './progress-statistics.controller';
     ProgressStatisticsController,
     OwnedEnvironmentController,
   ],
-  exports: [GoalService, LearningCalendarService, PracticeProgressService],
+  exports: [GoalService, LearningCalendarService, PracticeProgressService, ProgressOverviewService],
 })
 export class ProgressModule {}

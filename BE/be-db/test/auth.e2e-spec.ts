@@ -77,6 +77,8 @@ describe('Authentication HTTP slice', () => {
       await prisma.registrationAttempt.deleteMany({ where: { emailKey } });
       await prisma.otpRateState.deleteMany({ where: { emailKey } });
       if (claim?.accountId) {
+        await prisma.accountBlock.deleteMany({ where: { OR: [{ blockerAccountId: claim.accountId }, { blockedAccountId: claim.accountId }] } });
+        await prisma.profilePolicyAction.deleteMany({ where: { accountId: claim.accountId } });
         const captures = await prisma.cameraRequest.findMany({ where: { accountId: claim.accountId } });
         const drafts = await prisma.vocabularyDraft.findMany({ where: { accountId: claim.accountId }, select: { id: true } });
         const assets = await prisma.cameraMedia.findMany({ where: { requestId: { in: captures.map((item) => item.id) } } });
@@ -143,6 +145,8 @@ describe('Authentication HTTP slice', () => {
         await prisma.passwordCredential.deleteMany({
           where: { accountId: claim.accountId },
         });
+        await prisma.profileNameRevision.deleteMany({ where: { accountId: claim.accountId } });
+        await prisma.profile.deleteMany({ where: { accountId: claim.accountId } });
         await prisma.account.deleteMany({ where: { id: claim.accountId } });
       }
     }
@@ -182,6 +186,66 @@ describe('Authentication HTTP slice', () => {
       .expect(201);
     return login.body.token as string;
   }
+
+  it('keeps Profile revision and age declaration private without granting Community access', async () => {
+    const token = await registeredSession();
+    const headers = { Authorization: `Bearer ${token}` };
+    const session = await request(app.getHttpServer()).get('/api/v1/me/session').set(headers).expect(200);
+    expect(await prisma.profile.count({ where: { accountId: session.body.accountId } })).toBe(1);
+    const initial = await request(app.getHttpServer()).get('/api/v1/me/profile').set(headers).expect(200);
+    expect(initial.body).toMatchObject({ displayName: 'Learner', ageEligibility: 'UNKNOWN', communityEligible: false, totalXp: 0, totalSavedWords: 0 });
+    await request(app.getHttpServer()).post('/api/v1/me/profile/name-revisions').set(headers).send({ name: 'No version' }).expect(428);
+    await request(app.getHttpServer()).post('/api/v1/me/profile/name-revisions')
+      .set(headers).set('If-Match', initial.headers.etag).send({ name: '\u200b' }).expect(400);
+    const revision = await request(app.getHttpServer()).post('/api/v1/me/profile/name-revisions')
+      .set(headers).set('If-Match', initial.headers.etag).send({ name: 'New Learner' }).expect(202);
+    expect(revision.body).toMatchObject({ proposedName: 'New Learner', status: 'PENDING', profileVersion: 2 });
+    const afterName = await request(app.getHttpServer()).get('/api/v1/me/profile').set(headers).expect(200);
+    expect(afterName.body).toMatchObject({ displayName: 'Learner', pendingNameRevision: { proposedName: 'New Learner' } });
+    await request(app.getHttpServer()).post('/api/v1/me/profile/name-revisions')
+      .set(headers).set('If-Match', initial.headers.etag).send({ name: 'Stale' }).expect(412);
+    const age = await request(app.getHttpServer()).post('/api/v1/me/age-declarations')
+      .set(headers).set('If-Match', afterName.headers.etag).send({ declaration: 'UNDER_18' }).expect(200);
+    expect(age.body).toMatchObject({ ageEligibility: 'UNDER_18', communityEligible: false, version: 3 });
+    await request(app.getHttpServer()).post('/api/v1/me/age-declarations')
+      .set(headers).set('If-Match', afterName.headers.etag).send({ declaration: 'UNDER_18' }).expect(412);
+    await request(app.getHttpServer()).post('/api/v1/me/age-declarations')
+      .set(headers).set('If-Match', '"profile-3"').send({ declaration: 'DECLARED_ADULT' }).expect(409);
+    await request(app.getHttpServer()).get(`/api/v1/community/profiles/${session.body.accountId}`).set(headers).expect(404);
+    await request(app.getHttpServer()).get('/api/v1/me/profile').expect(401);
+  });
+
+  it('manages account-wide blocks with the real session and relation version while UGC stays closed', async () => {
+    const firstToken = await registeredSession(); const secondToken = await registeredSession();
+    const first = { Authorization: `Bearer ${firstToken}` }, second = { Authorization: `Bearer ${secondToken}` };
+    const firstId = (await request(app.getHttpServer()).get('/api/v1/me/session').set(first).expect(200)).body.accountId as string;
+    const secondId = (await request(app.getHttpServer()).get('/api/v1/me/session').set(second).expect(200)).body.accountId as string;
+    await request(app.getHttpServer()).put(`/api/v1/me/blocked-accounts/${secondId}`).set(first).expect(428);
+    await request(app.getHttpServer()).put(`/api/v1/me/blocked-accounts/${secondId}`).set(first).set('If-Match', '"block-0"').send({ hidden: true }).expect(400);
+    await request(app.getHttpServer()).put(`/api/v1/me/blocked-accounts/${firstId}`).set(first).set('If-Match', '"block-0"').expect(400);
+    await request(app.getHttpServer()).put(`/api/v1/me/blocked-accounts/${firstId.toUpperCase()}`).set(first).set('If-Match', '"block-0"').expect(400);
+    const blocked = await request(app.getHttpServer()).put(`/api/v1/me/blocked-accounts/${secondId}`).set(first).set('If-Match', '"block-0"').expect(200);
+    expect(blocked.body).toMatchObject({ accountId: secondId, active: true, version: 1 });
+    const own = await request(app.getHttpServer()).get(`/api/v1/me/blocked-accounts?accountId=${secondId}`).set(first).expect(200);
+    expect(own.body.items).toMatchObject([{ accountId: secondId, active: true, version: 1 }]);
+    await request(app.getHttpServer()).get(`/api/v1/me/blocked-accounts?accountId=${secondId}&cursor=${firstId}`).set(first).expect(400);
+    const other = await request(app.getHttpServer()).get(`/api/v1/me/blocked-accounts?accountId=${firstId}`).set(second).expect(200);
+    expect(other.body.items).toEqual([{ accountId: firstId, active: false, version: 0 }]);
+    await request(app.getHttpServer()).delete(`/api/v1/me/blocked-accounts/${secondId}`).set(first).set('If-Match', '"block-0"').expect(412);
+    await request(app.getHttpServer()).delete(`/api/v1/me/blocked-accounts/${secondId}`).set(first).set('If-Match', '"block-1"').expect(204);
+    await request(app.getHttpServer()).put(`/api/v1/me/blocked-accounts/${secondId}`).set(first).set('If-Match', '"block-1"').expect(412);
+    await request(app.getHttpServer()).get('/api/v1/environments/00000000-0000-4000-8000-000000000001/community/feed').set(first).expect(404);
+    await request(app.getHttpServer()).get('/api/v1/community/posts/00000000-0000-4000-8000-000000000001').set(first).expect(404);
+    await request(app.getHttpServer()).get('/api/v1/community/posts/00000000-0000-4000-8000-000000000001/comments').set(first).expect(404);
+    await request(app.getHttpServer()).put('/api/v1/community/posts/00000000-0000-4000-8000-000000000001/like').set(first).send({}).expect(404);
+    await request(app.getHttpServer()).delete('/api/v1/community/posts/00000000-0000-4000-8000-000000000001/like').set(first).expect(404);
+    await request(app.getHttpServer()).put('/api/v1/community/posts/00000000-0000-4000-8000-000000000001/bookmark').set(first).send({}).expect(404);
+    await request(app.getHttpServer()).delete('/api/v1/community/posts/00000000-0000-4000-8000-000000000001/bookmark').set(first).expect(404);
+    await request(app.getHttpServer()).post('/api/v1/community/reports').set(first).send({}).expect(404);
+    await request(app.getHttpServer()).get('/api/v1/me/moderation-cases').set(first).expect(404);
+    await request(app.getHttpServer()).post('/api/v1/moderation-cases/00000000-0000-4000-8000-000000000001/decisions').set(first).send({}).expect(404);
+    await request(app.getHttpServer()).get('/api/v1/me/blocked-accounts').expect(401);
+  });
 
   it('protects Camera C01/C02 with a real opaque session, exact owner and active context', async () => {
     const token = await registeredSession();
@@ -297,7 +361,12 @@ describe('Authentication HTTP slice', () => {
     ttsFixtures.set('EN:cup:', wav);
     await request(app.getHttpServer()).post('/api/v1/pronunciation-requests').set(headers).send(itemAudio).expect(202);
     await app.get(PronunciationWorker).tick();
-    const availableAudio = await request(app.getHttpServer()).get('/api/v1/pronunciations').set(headers).query(itemAudio).expect(200);
+    let availableAudio = await request(app.getHttpServer()).get('/api/v1/pronunciations').set(headers).query(itemAudio).expect(200);
+    const audioDeadline = Date.now() + 3_000;
+    while (availableAudio.body.status === 'PROCESSING' && Date.now() < audioDeadline) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      availableAudio = await request(app.getHttpServer()).get('/api/v1/pronunciations').set(headers).query(itemAudio).expect(200);
+    }
     expect(availableAudio.body.status).toBe('AVAILABLE');
     await request(app.getHttpServer()).get(availableAudio.body.playbackUrl).expect(401);
     const playback = await request(app.getHttpServer()).get(availableAudio.body.playbackUrl).set(headers).expect(200);
@@ -326,6 +395,9 @@ describe('Authentication HTTP slice', () => {
     const creditAfterEdit = (await request(app.getHttpServer()).get('/api/v1/me/environments')
       .set('Authorization', `Bearer ${token}`).expect(200)).body[0].progress;
     expect(creditAfterEdit).toMatchObject({ distinctItemsToday: creditBeforeEdit.distinctItemsToday, xpToday: creditBeforeEdit.xpToday });
+    const privateProfile = await request(app.getHttpServer()).get('/api/v1/me/profile').set(headers).expect(200);
+    expect(privateProfile.body).toMatchObject({ totalXp: 5, totalSavedWords: 1,
+      environments: [{ id: env.body.id, language: 'EN', xp: 5, savedWords: 1 }] });
     await request(app.getHttpServer()).get('/api/v1/pronunciations').set(headers)
       .query({ itemId: saved.body.itemId, contentVersion: 2 }).expect(409);
     await request(app.getHttpServer()).get(availableAudio.body.playbackUrl).set(headers).expect(409);

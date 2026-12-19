@@ -7,6 +7,9 @@ import { LibraryModule } from './modules/library/library.module';
 import { IdentityAccessModule } from './modules/identity-access/identity-access.module';
 import { StudyModule } from './modules/study/study.module';
 import { CameraModule } from './modules/camera/camera.module';
+import { ProfileModule } from './modules/profile/profile.module';
+import { CommunityModule } from './modules/community/community.module';
+import { ModerationModule } from './modules/moderation/moderation.module';
 
 @Module({
   imports: [
@@ -18,6 +21,9 @@ import { CameraModule } from './modules/camera/camera.module';
     IdentityAccessModule,
     StudyModule,
     CameraModule,
+    ProfileModule,
+    CommunityModule,
+    ModerationModule,
   ],
 })
 export class AppModule {}

@@ -12,6 +12,8 @@ import {
 import * as argon2 from 'argon2';
 import { emailKey } from './domain/email-key';
 import { validateNewPassword } from './domain/password-policy';
+import { normalizeDisplayName } from '../profile/domain/display-name';
+import { createRegistrationProfileInTransaction } from '../profile/profile-registration';
 
 function digest(value: string): string {
   return createHash('sha256').update(value).digest('hex');
@@ -77,15 +79,15 @@ export class AuthService {
     input: StartEmailRegistration,
   ): Promise<{ attemptId: string; flowSecret: string }> {
     const address = emailKey(input.email);
-    const name = input.displayName.trim();
+    let name: string;
+    try { name = normalizeDisplayName(input.displayName); }
+    catch { throw new Error('REGISTRATION_INVALID'); }
     if (
       !input.termsAccepted ||
       !input.privacyAcknowledged ||
       input.termsVersion !== this.settings.termsVersion ||
       input.privacyVersion !== this.settings.privacyVersion ||
-      Array.from(name).length < 1 ||
-      Array.from(name).length > 60 ||
-      /[\p{Cc}\p{Cf}]/u.test(name)
+      !name
     )
       throw new Error('REGISTRATION_INVALID');
     await validateNewPassword(input.password, this.screen);
@@ -423,6 +425,7 @@ export class AuthService {
           createdAt: now,
         },
       });
+      await createRegistrationProfileInTransaction(tx, accountId, current.displayName);
       await tx.passwordCredential.create({
         data: { accountId, passwordHash: current.passwordHash, updatedAt: now },
       });

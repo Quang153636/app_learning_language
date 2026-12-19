@@ -63,6 +63,8 @@ describe('Identity Email/Password slice on real PostgreSQL', () => {
           await prisma.passwordCredential.deleteMany({
             where: { accountId: claim.accountId },
           });
+          await prisma.profileNameRevision.deleteMany({ where: { accountId: claim.accountId } });
+          await prisma.profile.deleteMany({ where: { accountId: claim.accountId } });
           await prisma.account.deleteMany({ where: { id: claim.accountId } });
         }
     }
@@ -126,6 +128,7 @@ describe('Identity Email/Password slice on real PostgreSQL', () => {
   it('uses a matching OTP once, marks the pending email verified and grants no session', async () => {
     const input = registration();
     const { attemptId, flowSecret } = await auth.startEmailRegistration(input);
+    const sessionsBeforeVerification = await prisma.authSession.count();
     await auth.issueInitialOtp(attemptId, flowSecret);
     expect(
       await auth.verifyInitialOtp(attemptId, flowSecret, mail.at(-1)!.code),
@@ -140,7 +143,7 @@ describe('Identity Email/Password slice on real PostgreSQL', () => {
     await expect(
       auth.verifyInitialOtp(attemptId, flowSecret, mail.at(-1)!.code),
     ).rejects.toThrow();
-    expect(await prisma.authSession.count()).toBe(0);
+    expect(await prisma.authSession.count()).toBe(sessionsBeforeVerification);
   });
 
   it('does not issue another initial-verification OTP after that email is verified', async () => {

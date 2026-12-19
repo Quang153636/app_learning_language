@@ -53,8 +53,221 @@ model Account {
   environmentDays        EnvironmentDay[]
   cameraRequests          CameraRequest[]
   vocabularyDrafts        VocabularyDraft[]
+  profile                 Profile?
+  profileNameRevisions    ProfileNameRevision[]
+  profilePolicyActions    ProfilePolicyAction[]
+  blocksMade              AccountBlock[] @relation("Blocker")
+  blocksReceived          AccountBlock[] @relation("Blocked")
+  communityPosts          CommunityPost[]
+  communityComments       CommunityComment[]
+  communityRevisions      CommunityContentRevision[]
+  communityInteractions   CommunityInteraction[]
+  moderationReports        ModerationCase[] @relation("ModerationReporter")
+  moderationSubjects       ModerationCase[] @relation("ModerationSubject")
 
   @@map("account")
+}
+
+model Profile {
+  accountId      String   @id @map("account_id") @db.Uuid
+  displayName    String   @map("display_name")
+  ageEligibility String   @default("UNKNOWN") @map("age_eligibility")
+  ageDeclaredAt  DateTime? @map("age_declared_at") @db.Timestamptz(6)
+  version        Int      @default(1)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  account        Account  @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  acceptedNameRevisionId String? @map("accepted_name_revision_id") @db.Uuid
+  acceptedNameRevision ProfileNameRevision? @relation("AcceptedNameRevision", fields: [acceptedNameRevisionId, accountId], references: [id, accountId], onDelete: Restrict, onUpdate: NoAction, map: "profile_accepted_name_revision_account_fkey")
+
+  @@map("profile")
+}
+
+model ProfileNameRevision {
+  id           String    @id @default(uuid()) @db.Uuid
+  accountId    String    @map("account_id") @db.Uuid
+  revisionNo   Int       @map("revision_no")
+  proposedName String    @map("proposed_name")
+  status       String
+  submittedAt  DateTime  @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  decidedAt    DateTime? @map("decided_at") @db.Timestamptz(6)
+  account      Account   @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  moderationDecisions ModerationDecision[]
+  acceptedByProfile Profile[] @relation("AcceptedNameRevision")
+
+  @@unique([accountId, revisionNo])
+  @@unique([id, accountId], map: "profile_name_revision_id_account_key")
+  @@index([accountId, status])
+  @@map("profile_name_revision")
+}
+
+model ProfilePolicyAction {
+  id            BigInt   @id @default(autoincrement())
+  accountId     String   @map("account_id") @db.Uuid
+  policyKind    String   @map("policy_kind")
+  policyVersion String   @map("policy_version")
+  actionKind    String   @map("action_kind")
+  actedAt       DateTime @default(now()) @map("acted_at") @db.Timestamptz(6)
+  account       Account  @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([accountId, policyKind, id])
+  @@map("profile_policy_action")
+}
+
+model AccountBlock {
+  blockerAccountId String    @map("blocker_account_id") @db.Uuid
+  blockedAccountId String    @map("blocked_account_id") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  removedAt        DateTime? @map("removed_at") @db.Timestamptz(6)
+  version          Int       @default(1)
+  blocker          Account   @relation("Blocker", fields: [blockerAccountId], references: [id], onDelete: Restrict)
+  blocked          Account   @relation("Blocked", fields: [blockedAccountId], references: [id], onDelete: Restrict)
+
+  @@id([blockerAccountId, blockedAccountId])
+  @@index([blockedAccountId, removedAt])
+  @@map("account_block")
+}
+
+model CommunityPost {
+  id                  String   @id @default(uuid()) @db.Uuid
+  authorAccountId     String   @map("author_account_id") @db.Uuid
+  originEnvironmentId String   @map("origin_environment_id") @db.Uuid
+  languageCode        String   @map("language_code")
+  title               String?
+  body                String?
+  visibility          String   @default("PENDING")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  editedAt            DateTime? @map("edited_at") @db.Timestamptz(6)
+  deletedAt           DateTime? @map("deleted_at") @db.Timestamptz(6)
+  version             Int      @default(1)
+  acceptedRevisionId String? @map("accepted_revision_id") @db.Uuid
+  acceptedRevision CommunityContentRevision? @relation("AcceptedPostRevision", fields: [acceptedRevisionId, id], references: [id, postId], onDelete: Restrict, onUpdate: NoAction, map: "community_post_accepted_revision_target_fkey")
+  author              Account @relation(fields: [authorAccountId], references: [id], onDelete: Restrict)
+  origin              LearningEnvironment @relation(fields: [authorAccountId, originEnvironmentId], references: [accountId, id], onDelete: Restrict)
+  comments            CommunityComment[]
+  interactions        CommunityInteraction[]
+  revisions           CommunityContentRevision[] @relation("PostRevisions")
+
+  @@unique([id, authorAccountId, originEnvironmentId])
+  @@index([languageCode, visibility, createdAt, id])
+  @@map("community_post")
+}
+
+model CommunityComment {
+  id                  String   @id @default(uuid()) @db.Uuid
+  postId              String   @map("post_id") @db.Uuid
+  parentCommentId     String?  @map("parent_comment_id") @db.Uuid
+  authorAccountId     String   @map("author_account_id") @db.Uuid
+  originEnvironmentId String   @map("origin_environment_id") @db.Uuid
+  body                String?
+  visibility          String   @default("PENDING")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  editedAt            DateTime? @map("edited_at") @db.Timestamptz(6)
+  deletedAt           DateTime? @map("deleted_at") @db.Timestamptz(6)
+  version             Int      @default(1)
+  acceptedRevisionId String? @map("accepted_revision_id") @db.Uuid
+  acceptedRevision CommunityContentRevision? @relation("AcceptedCommentRevision", fields: [acceptedRevisionId, id], references: [id, commentId], onDelete: Restrict, onUpdate: NoAction, map: "community_comment_accepted_revision_target_fkey")
+  author              Account @relation(fields: [authorAccountId], references: [id], onDelete: Restrict)
+  origin              LearningEnvironment @relation(fields: [authorAccountId, originEnvironmentId], references: [accountId, id], onDelete: Restrict)
+  post                CommunityPost @relation(fields: [postId], references: [id], onDelete: Restrict)
+  parent              CommunityComment? @relation("ReplyTree", fields: [parentCommentId, postId], references: [id, postId], onDelete: Restrict)
+  replies             CommunityComment[] @relation("ReplyTree")
+  revisions           CommunityContentRevision[] @relation("CommentRevisions")
+
+  @@unique([id, authorAccountId, originEnvironmentId])
+  @@unique([id, postId])
+  @@index([postId, visibility, createdAt, id])
+  @@map("community_comment")
+}
+
+model CommunityContentRevision {
+  id                  String   @id @default(uuid()) @db.Uuid
+  authorAccountId     String   @map("author_account_id") @db.Uuid
+  originEnvironmentId String   @map("origin_environment_id") @db.Uuid
+  postId              String?  @map("post_id") @db.Uuid
+  commentId           String?  @map("comment_id") @db.Uuid
+  revisionNo          Int      @map("revision_no")
+  title               String?
+  body                String
+  mediaAction         String?  @map("media_action")
+  status              String   @default("PENDING")
+  submittedAt         DateTime @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  decidedAt           DateTime? @map("decided_at") @db.Timestamptz(6)
+  author              Account @relation(fields: [authorAccountId], references: [id], onDelete: Restrict)
+  origin              LearningEnvironment @relation(fields: [authorAccountId, originEnvironmentId], references: [accountId, id], onDelete: Restrict)
+  post                CommunityPost? @relation("PostRevisions", fields: [postId, authorAccountId, originEnvironmentId], references: [id, authorAccountId, originEnvironmentId], onDelete: Restrict)
+  comment             CommunityComment? @relation("CommentRevisions", fields: [commentId, authorAccountId, originEnvironmentId], references: [id, authorAccountId, originEnvironmentId], onDelete: Restrict)
+  moderationDecisions ModerationDecision[]
+  acceptedByPost CommunityPost[] @relation("AcceptedPostRevision")
+  acceptedByComment CommunityComment[] @relation("AcceptedCommentRevision")
+
+  @@unique([postId, revisionNo])
+  @@unique([commentId, revisionNo])
+  @@unique([id, postId], map: "community_revision_id_post_id_key")
+  @@unique([id, commentId], map: "community_revision_id_comment_id_key")
+  @@map("community_content_revision")
+}
+
+model CommunityInteraction {
+  postId              String @map("post_id") @db.Uuid
+  actorAccountId      String @map("actor_account_id") @db.Uuid
+  originEnvironmentId String @map("origin_environment_id") @db.Uuid
+  kind                String
+  active              Boolean @default(true)
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  changedAt           DateTime @default(now()) @map("changed_at") @db.Timestamptz(6)
+  version             Int @default(1)
+  post                CommunityPost @relation(fields: [postId], references: [id], onDelete: Restrict)
+  actor               Account @relation(fields: [actorAccountId], references: [id], onDelete: Restrict)
+  origin              LearningEnvironment @relation(fields: [actorAccountId, originEnvironmentId], references: [accountId, id], onDelete: Restrict, map: "community_interaction_actor_account_id_origin_environment_id_fk")
+
+  @@id([postId, actorAccountId, kind])
+  @@index([kind, active, changedAt])
+  @@map("community_interaction")
+}
+
+model ModerationCase {
+  id                   String    @id @default(uuid()) @db.Uuid
+  caseKind             String    @map("case_kind")
+  reporterAccountId    String?   @map("reporter_account_id") @db.Uuid
+  subjectAccountId     String    @map("subject_account_id") @db.Uuid
+  subjectEnvironmentId String?   @map("subject_environment_id") @db.Uuid
+  targetKind           String    @map("target_kind")
+  targetId             String    @map("target_id") @db.Uuid
+  targetRevisionId     String?   @map("target_revision_id") @db.Uuid
+  targetVersion        Int?      @map("target_version")
+  submissionKey        String?   @map("submission_key")
+  reasonCode           String    @map("reason_code")
+  status               String    @default("REPORTED")
+  parentCaseId         String?   @map("parent_case_id") @db.Uuid
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  closedAt             DateTime? @map("closed_at") @db.Timestamptz(6)
+  version              Int       @default(1)
+  reporter             Account?  @relation("ModerationReporter", fields: [reporterAccountId], references: [id], onDelete: Restrict)
+  subject              Account   @relation("ModerationSubject", fields: [subjectAccountId], references: [id], onDelete: Restrict)
+  decisions            ModerationDecision[]
+
+  @@unique([reporterAccountId, submissionKey])
+  @@index([subjectAccountId, status, createdAt])
+  @@map("moderation_case")
+}
+
+model ModerationDecision {
+  id                    BigInt   @id @default(autoincrement())
+  caseId                String   @map("case_id") @db.Uuid
+  reviewerRef           String   @map("reviewer_ref")
+  authorityRef          String   @map("authority_ref")
+  actionKind            String   @map("action_kind")
+  reasonCode            String   @map("reason_code")
+  contentRevisionId     String?  @map("content_revision_id") @db.Uuid
+  profileNameRevisionId String?  @map("profile_name_revision_id") @db.Uuid
+  decidedAt             DateTime @default(now()) @map("decided_at") @db.Timestamptz(6)
+  case                  ModerationCase @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  contentRevision       CommunityContentRevision? @relation(fields: [contentRevisionId], references: [id], onDelete: Restrict)
+  profileNameRevision   ProfileNameRevision? @relation(fields: [profileNameRevisionId], references: [id], onDelete: Restrict)
+
+  @@index([caseId, decidedAt])
+  @@unique([caseId], map: "moderation_decision_one_per_case")
+  @@map("moderation_decision")
 }
 
 // Identity-owned local slice. Social method mapping and account recovery follow later.
@@ -213,6 +426,10 @@ model LearningEnvironment {
   vocabularyProgress VocabularyProgress[]
   cameraRequests CameraRequest[]
   vocabularyDrafts VocabularyDraft[]
+  communityPosts CommunityPost[]
+  communityComments CommunityComment[]
+  communityRevisions CommunityContentRevision[]
+  communityInteractions CommunityInteraction[]
 
   @@unique([accountId, id])
   @@index([accountId, createdAt])

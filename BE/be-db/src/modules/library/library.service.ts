@@ -62,6 +62,15 @@ export class LibraryService {
     private readonly calendar: LearningCalendarService,
   ) {}
 
+  async countSavedItemsByEnvironment(actor: AuthorizedAccountActor): Promise<Map<string, number>> {
+    const owned = await this.environments.listOwned(actor);
+    if (!owned.length) return new Map();
+    const rows = await this.prisma.vocabularyItem.groupBy({ by: ['environmentId'],
+      where: { accountId: actor.accountId, environmentId: { in: owned.map((item) => item.id) }, deletedAt: null },
+      _count: { _all: true } });
+    return new Map(rows.map((row) => [row.environmentId, row._count._all]));
+  }
+
   async createCollection(
     actor: AuthorizedAccountActor,
     environmentId: string,

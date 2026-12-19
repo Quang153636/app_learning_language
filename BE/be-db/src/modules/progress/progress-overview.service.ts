@@ -41,6 +41,17 @@ export class ProgressOverviewService {
     private readonly access: AccountAccessService,
   ) {}
 
+  async accountXpByEnvironment(actor: AuthorizedAccountActor): Promise<Map<string, number>> {
+    return this.prisma.$transaction(async (tx) => {
+      const owned = await this.environments.listOwnedInTransaction(tx, actor);
+      if (!owned.length) return new Map();
+      const rows = await tx.environmentDay.groupBy({ by: ['environmentId'],
+        where: { accountId: actor.accountId, environmentId: { in: owned.map((item) => item.id) } },
+        _sum: { xpTotal: true } });
+      return new Map(rows.map((row) => [row.environmentId, row._sum.xpTotal ?? 0]));
+    });
+  }
+
   async activeOverview(
     actor: AuthorizedAccountActor,
     environmentId: string,

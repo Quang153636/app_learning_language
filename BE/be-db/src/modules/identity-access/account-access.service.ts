@@ -5,6 +5,15 @@ import { AccountAccessError } from './account-access.error';
 
 @Injectable()
 export class AccountAccessService {
+  async isAddressableAccountInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<boolean> {
+    const account = await tx.account.findUnique({ where: { id: accountId }, select: { inaccessibleAt: true } });
+    return !!account && !account.inaccessibleAt;
+  }
+
+  async isActiveAccountInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<boolean> {
+    const account = await tx.account.findUnique({ where: { id: accountId }, select: { status: true, inaccessibleAt: true } });
+    return account?.status === 'ACTIVE' && !account.inaccessibleAt;
+  }
   async requireActive(
     tx: Prisma.TransactionClient,
     actor: AuthorizedAccountActor,
