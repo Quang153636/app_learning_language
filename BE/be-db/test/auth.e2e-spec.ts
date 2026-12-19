@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import Ajv from 'ajv';
 import sharp from 'sharp';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
@@ -24,6 +27,32 @@ import { EnvironmentDeletionMediaWorker } from '../src/flows/environment-lifecyc
 import { ENVIRONMENT_DELETE_CLOCK } from '../src/flows/environment-lifecycle/delete-environment.flow';
 import { CommunityContentService } from '../src/modules/community/community-content.service';
 import { ModerationService } from '../src/modules/moderation/moderation.service';
+
+const localContract = JSON.parse(readFileSync(path.resolve(process.cwd(), '../../FE/docs/PHASE_C7_3_LOCAL_OPENAPI.json'), 'utf8')) as {
+  paths: Record<string, Record<string, { operationId: string; responses: Record<string, { content?: Record<string, { schema: object }> }> }>>;
+  components: object;
+};
+const contractValidator = new Ajv({ strict: false, allErrors: true });
+contractValidator.addFormat('uuid', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu);
+contractValidator.addFormat('date-time', { type: 'string', validate: (value: string) => !Number.isNaN(Date.parse(value)) && value.endsWith('Z') });
+contractValidator.addFormat('email', /^[^@\s]+@[^@\s]+$/u);
+contractValidator.addFormat('password', { type: 'string', validate: () => true });
+const responseValidators = new Map<string, ReturnType<typeof contractValidator.compile>>();
+for (const pathItem of Object.values(localContract.paths)) {
+  for (const operation of Object.values(pathItem)) {
+    for (const [status, response] of Object.entries(operation.responses)) {
+      const schema = response.content?.['application/json']?.schema;
+      if (schema) responseValidators.set(`${operation.operationId}:${status}`,
+        contractValidator.compile({ ...schema, components: localContract.components }));
+    }
+  }
+}
+
+function expectLocalResponse(id: string, status: number, body: unknown): void {
+  const validate = responseValidators.get(`${id}:${status}`);
+  if (!validate) throw new Error(`OPENAPI_RESPONSE_MISSING:${id}:${status}`);
+  if (!validate(body)) throw new Error(`OPENAPI_RESPONSE_MISMATCH:${id}:${JSON.stringify(validate.errors)}`);
+}
 
 describe('Authentication HTTP slice', () => {
   let app: INestApplication;
@@ -330,7 +359,7 @@ describe('Authentication HTTP slice', () => {
       environmentId: created.body.id, term: 'old', termKey: 'old', meaningVi: 'cũ', exampleTarget: 'Old.', exampleVi: 'Cũ.' } });
     const capture = await prisma.cameraRequest.create({ data: { accountId: session.body.accountId,
       environmentId: created.body.id, originSessionId: session.body.sessionId, contextVersion: 1n,
-      imageDigest: 'a'.repeat(64), width: 1, height: 1, status: 'INVALIDATED', receivedAt: now,
+      imageDigest: 'a'.repeat(64), width: 1, height: 1, status: 'FAILED', failureCode: 'PROVIDER_UNAVAILABLE', receivedAt: now,
       useExpiresAt: new Date(now.getTime() + 3_600_000), cleanupDueAt: new Date(now.getTime() + 7_200_000) } });
     const key = await app.get(CameraMediaStore).write(capture.id, Buffer.from('synthetic local test bytes'));
     await prisma.cameraMedia.create({ data: { requestId: capture.id, variant: 'ORIENTED', privateObjectKey: key, deleteDueAt: new Date(now.getTime() + 7_200_000) } });
@@ -477,7 +506,8 @@ describe('Authentication HTTP slice', () => {
     expect(await prisma.profile.count({ where: { accountId: session.body.accountId } })).toBe(1);
     const initial = await request(app.getHttpServer()).get('/api/v1/me/profile').set(headers).expect(200);
     expect(initial.body).toMatchObject({ displayName: 'Learner', ageEligibility: 'UNKNOWN', communityEligible: false, totalXp: 0, totalSavedWords: 0 });
-    await request(app.getHttpServer()).post('/api/v1/me/profile/name-revisions').set(headers).send({ name: 'No version' }).expect(428);
+    const missingVersion = await request(app.getHttpServer()).post('/api/v1/me/profile/name-revisions').set(headers).send({ name: 'No version' }).expect(428);
+    expect(missingVersion.body).toMatchObject({ code: 'VERSION_REQUIRED', title: 'Precondition Required' });
     await request(app.getHttpServer()).post('/api/v1/me/profile/name-revisions')
       .set(headers).set('If-Match', initial.headers.etag).send({ name: '\u200b' }).expect(400);
     const revision = await request(app.getHttpServer()).post('/api/v1/me/profile/name-revisions')
@@ -485,8 +515,9 @@ describe('Authentication HTTP slice', () => {
     expect(revision.body).toMatchObject({ proposedName: 'New Learner', status: 'PENDING', profileVersion: 2 });
     const afterName = await request(app.getHttpServer()).get('/api/v1/me/profile').set(headers).expect(200);
     expect(afterName.body).toMatchObject({ displayName: 'Learner', pendingNameRevision: { proposedName: 'New Learner' } });
-    await request(app.getHttpServer()).post('/api/v1/me/profile/name-revisions')
+    const staleVersion = await request(app.getHttpServer()).post('/api/v1/me/profile/name-revisions')
       .set(headers).set('If-Match', initial.headers.etag).send({ name: 'Stale' }).expect(412);
+    expect(staleVersion.body).toMatchObject({ code: 'VERSION_CONFLICT', title: 'Precondition Failed' });
     const age = await request(app.getHttpServer()).post('/api/v1/me/age-declarations')
       .set(headers).set('If-Match', afterName.headers.etag).send({ declaration: 'UNDER_18' }).expect(200);
     expect(age.body).toMatchObject({ ageEligibility: 'UNDER_18', communityEligible: false, version: 3 });
@@ -615,11 +646,19 @@ describe('Authentication HTTP slice', () => {
       .set('X-Environment-Context-Version', '1').expect(401);
   });
 
-  it('serves V01–V05 with fixture generation, review, atomic save and Library visibility', async () => {
+  describe('Camera to Vocabulary, Library, Study and Progress fixture flow', () => {
+    let base: { token: string; env: request.Response; headers: Record<string, string>; candidateId: string;
+      saved: request.Response; detail: request.Response; collection: request.Response; itemPath: string };
+    let reviewed: { availableAudio: request.Response; studied: request.Response; acceptedQuestion: string;
+      acceptedAssessment: request.Response; pendingStudy: request.Response;
+      creditBeforeEdit: { distinctItemsToday: number; xpToday: number }; revised: request.Response };
+
+  it('creates a draft from an owned Camera candidate and saves it atomically to Library', async () => {
     const token = await registeredSession();
     const env = await request(app.getHttpServer()).post('/api/v1/me/environments')
       .set('Authorization', `Bearer ${token}`).set('Idempotency-Key', randomUUID())
       .send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' }).expect(201);
+    expectLocalResponse('E02', 201, env.body);
     const headers = { Authorization: `Bearer ${token}`, 'X-Environment-Context-Version': '1' };
     const image = await sharp(Buffer.from('<svg width="100" height="50"><rect width="100" height="50" fill="white"/><rect x="10" y="5" width="20" height="35" fill="red"/></svg>')).png().toBuffer();
     const capture = await request(app.getHttpServer()).post(`/api/v1/environments/${env.body.id}/camera-requests`)
@@ -661,10 +700,17 @@ describe('Authentication HTTP slice', () => {
     expect(replay.body.itemId).toBe(saved.body.itemId);
     const library = await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/vocabulary`)
       .set(headers).expect(200);
+    expectLocalResponse('L01', 200, library.body);
     expect(library.body.items.some((item: { id: string }) => item.id === saved.body.itemId)).toBe(true);
     const itemPath = `/api/v1/vocabulary-items/${saved.body.itemId}`;
     const detail = await request(app.getHttpServer()).get(itemPath).set(headers).expect(200);
+    expectLocalResponse('V06', 200, detail.body);
     expect(detail.body).toMatchObject({ term: 'cup', status: 'NOT_STUDIED', contentVersion: 2 });
+    base = { token, env, headers, candidateId, saved, detail, collection, itemPath };
+  });
+
+  it('serves audio and Flashcard credit, then invalidates stale study material on edit', async () => {
+    const { token, env, headers, saved, detail, itemPath } = base;
     const itemAudio = { itemId: saved.body.itemId, contentVersion: 2 };
     const wav = Buffer.from('524946462400000057415645666d74201000000001000100401f0000803e0000020010006461746100000000', 'hex');
     ttsFixtures.set('EN:cup:', wav);
@@ -684,26 +730,41 @@ describe('Authentication HTTP slice', () => {
     const studyPath = `/api/v1/environments/${env.body.id}/study-sessions`;
     const studied = await request(app.getHttpServer()).post(studyPath).set(headers).set('Idempotency-Key', randomUUID())
       .send({ mode: 'FLASHCARD', sourceKind: 'ALL' }).expect(201);
+    expectLocalResponse('S01', 201, studied.body);
     const acceptedQuestion = studied.body.questions[0].id as string;
     await request(app.getHttpServer()).post(`/api/v1/study-sessions/${studied.body.id}/questions/${acceptedQuestion}/reveal`)
       .set(headers).send({ expectedVersion: 1 }).expect(200);
     const acceptedAssessment = await request(app.getHttpServer()).put(`/api/v1/study-sessions/${studied.body.id}/questions/${acceptedQuestion}/assessment`)
       .set(headers).send({ rating: 'REMEMBERED', expectedVersion: 1 }).expect(200);
+    expectLocalResponse('S03', 200, acceptedAssessment.body);
+    const overview = await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/progress/overview`).set(headers).expect(200);
+    expectLocalResponse('P01', 200, overview.body);
+    expect(overview.body.xpToday).toBe(acceptedAssessment.body.progress.xpToday);
+    const statistics = await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/progress/statistics`).set(headers).expect(200);
+    expectLocalResponse('P02', 200, statistics.body);
     const pendingStudy = await request(app.getHttpServer()).post(studyPath).set(headers).set('Idempotency-Key', randomUUID())
       .send({ mode: 'FLASHCARD', sourceKind: 'ALL' }).expect(201);
     const creditBeforeEdit = (await request(app.getHttpServer()).get('/api/v1/me/environments')
       .set('Authorization', `Bearer ${token}`).expect(200)).body[0].progress;
     const revised = await request(app.getHttpServer()).patch(itemPath).set(headers).set('If-Match', detail.headers.etag)
       .send({ term: 'mug', duplicateReview: { decision: 'CREATE_NEW', reviewedCandidates: [] } }).expect(200);
+    expectLocalResponse('V07', 200, revised.body);
     expect(revised.body).toMatchObject({ term: 'mug', materialVersion: 2, status: 'NEEDS_REVIEW' });
     const invalidatedStudy = await request(app.getHttpServer()).get(`/api/v1/study-sessions/${pendingStudy.body.id}`).set(headers).expect(200);
     expect(invalidatedStudy.body.questions[0].status).toBe('INVALID');
     const historyAfterEdit = await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/practice-history`).set(headers).expect(200);
+    expectLocalResponse('S07', 200, historyAfterEdit.body);
     expect(historyAfterEdit.body.items).toHaveLength(1);
     expect(historyAfterEdit.body.items[0].assessmentId).toBe(acceptedAssessment.body.assessmentId);
     const creditAfterEdit = (await request(app.getHttpServer()).get('/api/v1/me/environments')
       .set('Authorization', `Bearer ${token}`).expect(200)).body[0].progress;
     expect(creditAfterEdit).toMatchObject({ distinctItemsToday: creditBeforeEdit.distinctItemsToday, xpToday: creditBeforeEdit.xpToday });
+    reviewed = { availableAudio, studied, acceptedQuestion, acceptedAssessment, pendingStudy, creditBeforeEdit, revised };
+  });
+
+  it('redacts deleted content and rejects stale context after an Environment switch', async () => {
+    const { token, env, headers, candidateId, saved, detail, collection, itemPath } = base;
+    const { availableAudio, studied, acceptedQuestion, acceptedAssessment, pendingStudy, creditBeforeEdit, revised } = reviewed;
     const privateProfile = await request(app.getHttpServer()).get('/api/v1/me/profile').set(headers).expect(200);
     expect(privateProfile.body).toMatchObject({ totalXp: 5, totalSavedWords: 1,
       environments: [{ id: env.body.id, language: 'EN', xp: 5, savedWords: 1 }] });
@@ -732,8 +793,26 @@ describe('Authentication HTTP slice', () => {
       .toEqual(expect.arrayContaining([expect.objectContaining({ id: collection.body.id, itemCount: 0 })]));
     expect((await request(app.getHttpServer()).get('/api/v1/me/environments').set('Authorization', `Bearer ${token}`).expect(200)).body[0].progress)
       .toMatchObject({ distinctItemsToday: creditBeforeEdit.distinctItemsToday, xpToday: creditBeforeEdit.xpToday });
+    const secondEnvironment = await request(app.getHttpServer()).post('/api/v1/me/environments')
+      .set('Authorization', `Bearer ${token}`).set('Idempotency-Key', randomUUID())
+      .send({ language: 'JA', goal: 10 }).expect(201);
+    const switched = await request(app.getHttpServer()).put('/api/v1/me/active-environment')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ environmentId: secondEnvironment.body.id, expectedContextVersion: '1' }).expect(200);
+    expectLocalResponse('E03', 200, switched.body);
+    await request(app.getHttpServer()).post(`/api/v1/environments/${env.body.id}/collections`)
+      .set(headers).send({ name: 'Stale context write' }).expect(409);
+    const switchedBack = await request(app.getHttpServer()).put('/api/v1/me/active-environment')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ environmentId: env.body.id, expectedContextVersion: switched.body.contextVersion }).expect(200);
+    const restoredCollections = await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/collections`)
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Environment-Context-Version', switchedBack.body.contextVersion).expect(200);
+    expectLocalResponse('L02', 200, restoredCollections.body);
+    expect(restoredCollections.body.items.map((item: { name: string }) => item.name)).not.toContain('Stale context write');
     vocabularyFixtures.delete(`EN:${candidateId}`);
     ttsFixtures.delete('EN:cup:');
+  });
   });
 
   it('keeps E01 and E03/E04 scoped to the authenticated Account', async () => {
@@ -817,6 +896,7 @@ describe('Authentication HTTP slice', () => {
       .get('/api/v1/me/session')
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
+    expectLocalResponse('I11', 200, session.body);
     const accountId = session.body.accountId as string;
     const environment = await request(app.getHttpServer())
       .post('/api/v1/me/environments')
@@ -2104,7 +2184,11 @@ describe('Authentication HTTP slice', () => {
       accountId: login.body.accountId,
       sessionId: login.body.sessionId,
       activeEnvironmentId: null,
+      status: 'ACTIVE',
+      absoluteExpiresAt: login.body.absoluteExpiresAt,
+      idleExpiresAt: expect.any(String),
     });
+    expect(new Date(session.body.idleExpiresAt as string).getTime()).toBeGreaterThan(Date.now());
     const reauth = await request(app.getHttpServer())
       .post('/api/v1/me/reauthentications')
       .set('Authorization', `Bearer ${token}`)

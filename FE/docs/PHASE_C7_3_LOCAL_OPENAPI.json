@@ -1,0 +1,3821 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LINGOLENS Phase D local Backend handoff",
+    "version": "C7.3-local",
+    "description": "Selected 22 learning operations plus 8 conditional Identity bootstrap operations. Synthetic/local use only; no production or fixture AI approval."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:3000",
+      "description": "Local Backend only"
+    }
+  ],
+  "paths": {
+    "/api/v1/registrations/email": {
+      "post": {
+        "operationId": "I01",
+        "tags": [
+          "Conditional local Identity"
+        ],
+        "description": "Development/test bootstrap only; B3/B8 secure Flutter carrier remains conditional.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationAttempt"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registrations/{attemptId}/verification-requests": {
+      "post": {
+        "operationId": "I03",
+        "tags": [
+          "Conditional local Identity"
+        ],
+        "description": "Development/test bootstrap only; B3/B8 secure Flutter carrier remains conditional.",
+        "parameters": [
+          {
+            "name": "attemptId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlowSecret"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registrations/{attemptId}/email-verifications": {
+      "post": {
+        "operationId": "I04",
+        "tags": [
+          "Conditional local Identity"
+        ],
+        "description": "Development/test bootstrap only; B3/B8 secure Flutter carrier remains conditional.",
+        "parameters": [
+          {
+            "name": "attemptId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpCheck"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verified"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registrations/{attemptId}/completion": {
+      "post": {
+        "operationId": "I05",
+        "tags": [
+          "Conditional local Identity"
+        ],
+        "description": "Development/test bootstrap only; B3/B8 secure Flutter carrier remains conditional.",
+        "parameters": [
+          {
+            "name": "attemptId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationCompletion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountEntry"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions": {
+      "post": {
+        "operationId": "I10",
+        "tags": [
+          "Conditional local Identity"
+        ],
+        "description": "Development/test bootstrap only; B3/B8 secure Flutter carrier remains conditional.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionEntry"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/session": {
+      "get": {
+        "operationId": "I11",
+        "tags": [
+          "Conditional local Identity"
+        ],
+        "description": "Development/test bootstrap only; B3/B8 secure Flutter carrier remains conditional.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionContext"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "I12",
+        "tags": [
+          "Conditional local Identity"
+        ],
+        "description": "Development/test bootstrap only; B3/B8 secure Flutter carrier remains conditional.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Completed, no response body",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/sessions": {
+      "delete": {
+        "operationId": "I13",
+        "tags": [
+          "Conditional local Identity"
+        ],
+        "description": "Development/test bootstrap only; B3/B8 secure Flutter carrier remains conditional.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Completed, no response body",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/environments": {
+      "get": {
+        "operationId": "E01",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "E02",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvironmentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentCreated"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/active-environment": {
+      "put": {
+        "operationId": "E03",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvironmentSwitch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentActive"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/environments/{environmentId}/goal": {
+      "patch": {
+        "operationId": "E04",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"goal-[1-9][0-9]*\"$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalState"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/environments/{environmentId}/vocabulary": {
+      "get": {
+        "operationId": "L01",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "newest",
+                "oldest"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "collectionId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NOT_STUDIED",
+                "LEARNING",
+                "NEEDS_REVIEW",
+                "MASTERED"
+              ]
+            }
+          },
+          {
+            "name": "reviewDue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VocabularyPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/environments/{environmentId}/collections": {
+      "get": {
+        "operationId": "L02",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "L03",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionName"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Collection"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/collections/{collectionId}": {
+      "patch": {
+        "operationId": "L04",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "collectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"collection-[1-9][0-9]*\"$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionName"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Collection"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/environments/{environmentId}/collection-memberships": {
+      "post": {
+        "operationId": "L05",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipAdd"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/collections/{collectionId}/items/{itemId}": {
+      "delete": {
+        "operationId": "L06",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "collectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"collection-[1-9][0-9]*\"$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Completed, no response body",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vocabulary-items/{itemId}": {
+      "get": {
+        "operationId": "V06",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VocabularyItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "V07",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"vocabulary-[1-9][0-9]*\"$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VocabularyEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VocabularyItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/environments/{environmentId}/study-sessions": {
+      "post": {
+        "operationId": "S01",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Phase D local handoff permits FLASHCARD only; runtime Quiz is outside this scope.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudySession"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/study-sessions/{studySessionId}": {
+      "get": {
+        "operationId": "S02",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "studySessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudySession"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "S06",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "studySessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"study-[1-9][0-9]*\"$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Completed, no response body",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/study-sessions/{studySessionId}/questions/{questionId}/reveal": {
+      "post": {
+        "operationId": "S02a",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "studySessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpectedVersion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyQuestion"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/study-sessions/{studySessionId}/questions/{questionId}/assessment": {
+      "put": {
+        "operationId": "S03",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "studySessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlashcardAssessment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Assessment"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/study-sessions/{studySessionId}/pause": {
+      "post": {
+        "operationId": "S04",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "studySessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpectedVersion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudySession"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/study-sessions/{studySessionId}/completion": {
+      "post": {
+        "operationId": "S05",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "studySessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpectedVersion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudySession"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/environments/{environmentId}/practice-history": {
+      "get": {
+        "operationId": "S07",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "fromDayOrdinal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            }
+          },
+          {
+            "name": "toDayOrdinal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/environments/{environmentId}/progress/overview": {
+      "get": {
+        "operationId": "P01",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressOverview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/environments/{environmentId}/progress/statistics": {
+      "get": {
+        "operationId": "P02",
+        "tags": [
+          "Local learning"
+        ],
+        "description": "Scoped local development/test interface.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "overall"
+              ],
+              "default": "day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted local state",
+            "headers": {
+              "x-correlation-id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressStatistics"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BackendSession": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Backend opaque session; not a JWT or provider token."
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "code",
+          "correlationId",
+          "retry"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "correlationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "retry": {
+            "type": "string",
+            "enum": [
+              "none",
+              "later"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "RegistrationStart": {
+        "type": "object",
+        "required": [
+          "email",
+          "displayName",
+          "password",
+          "termsAccepted",
+          "privacyAcknowledged",
+          "termsVersion",
+          "privacyVersion"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 15,
+            "format": "password"
+          },
+          "termsAccepted": {
+            "type": "boolean"
+          },
+          "privacyAcknowledged": {
+            "type": "boolean"
+          },
+          "termsVersion": {
+            "type": "string"
+          },
+          "privacyVersion": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RegistrationAttempt": {
+        "type": "object",
+        "required": [
+          "attemptId",
+          "flowSecret"
+        ],
+        "properties": {
+          "attemptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flowSecret": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FlowSecret": {
+        "type": "object",
+        "required": [
+          "flowSecret"
+        ],
+        "properties": {
+          "flowSecret": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OtpCheck": {
+        "type": "object",
+        "required": [
+          "flowSecret",
+          "code"
+        ],
+        "properties": {
+          "flowSecret": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RegistrationCompletion": {
+        "type": "object",
+        "required": [
+          "flowSecret",
+          "termsVersion",
+          "privacyVersion",
+          "termsAccepted",
+          "privacyAcknowledged"
+        ],
+        "properties": {
+          "flowSecret": {
+            "type": "string"
+          },
+          "termsVersion": {
+            "type": "string"
+          },
+          "privacyVersion": {
+            "type": "string"
+          },
+          "termsAccepted": {
+            "type": "boolean"
+          },
+          "privacyAcknowledged": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SignIn": {
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "rememberMe"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string"
+          },
+          "rememberMe": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Accepted": {
+        "type": "object",
+        "required": [
+          "accepted"
+        ],
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Verified": {
+        "type": "object",
+        "required": [
+          "verified"
+        ],
+        "properties": {
+          "verified": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AccountEntry": {
+        "type": "object",
+        "required": [
+          "accountId"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SessionEntry": {
+        "type": "object",
+        "required": [
+          "token",
+          "sessionId",
+          "accountId",
+          "absoluteExpiresAt"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "absoluteExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SessionContext": {
+        "type": "object",
+        "required": [
+          "accountId",
+          "sessionId",
+          "status",
+          "absoluteExpiresAt",
+          "idleExpiresAt",
+          "activeEnvironmentId",
+          "contextVersion"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE"
+            ]
+          },
+          "absoluteExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "idleExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "activeEnvironmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "contextVersion": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "EnvironmentCreate": {
+        "type": "object",
+        "required": [
+          "language",
+          "goal"
+        ],
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "EN",
+              "ZH",
+              "JA",
+              "KO"
+            ]
+          },
+          "goal": {
+            "type": "integer",
+            "enum": [
+              5,
+              10,
+              20
+            ]
+          },
+          "confirmedLearningZone": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "EnvironmentSwitch": {
+        "type": "object",
+        "required": [
+          "environmentId",
+          "expectedContextVersion"
+        ],
+        "properties": {
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedContextVersion": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "EnvironmentActive": {
+        "type": "object",
+        "required": [
+          "environmentId",
+          "contextVersion"
+        ],
+        "properties": {
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contextVersion": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GoalChange": {
+        "type": "object",
+        "required": [
+          "goal"
+        ],
+        "properties": {
+          "goal": {
+            "type": "integer",
+            "enum": [
+              5,
+              10,
+              20
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "GoalState": {
+        "type": "object",
+        "required": [
+          "currentGoal",
+          "pendingGoal",
+          "pendingFromOrdinal",
+          "version"
+        ],
+        "properties": {
+          "currentGoal": {
+            "type": "integer"
+          },
+          "pendingGoal": {
+            "type": "integer",
+            "nullable": true
+          },
+          "pendingFromOrdinal": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProgressOverview": {
+        "type": "object",
+        "required": [
+          "environmentId",
+          "learningDayId",
+          "learningDayOrdinal",
+          "goalTarget",
+          "pendingGoal",
+          "distinctItemsToday",
+          "xpToday",
+          "goalCompleted",
+          "streak",
+          "dueCount",
+          "vocabularyStates"
+        ],
+        "properties": {
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learningDayId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learningDayOrdinal": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "goalTarget": {
+            "type": "integer"
+          },
+          "pendingGoal": {
+            "type": "integer",
+            "nullable": true
+          },
+          "distinctItemsToday": {
+            "type": "integer"
+          },
+          "xpToday": {
+            "type": "integer"
+          },
+          "goalCompleted": {
+            "type": "boolean"
+          },
+          "streak": {
+            "type": "object",
+            "required": [
+              "current",
+              "longest",
+              "atRisk"
+            ],
+            "properties": {
+              "current": {
+                "type": "integer"
+              },
+              "longest": {
+                "type": "integer"
+              },
+              "atRisk": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "dueCount": {
+            "type": "integer"
+          },
+          "vocabularyStates": {
+            "type": "object",
+            "required": [
+              "NOT_STUDIED",
+              "LEARNING",
+              "NEEDS_REVIEW",
+              "MASTERED"
+            ],
+            "properties": {
+              "NOT_STUDIED": {
+                "type": "integer"
+              },
+              "LEARNING": {
+                "type": "integer"
+              },
+              "NEEDS_REVIEW": {
+                "type": "integer"
+              },
+              "MASTERED": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "EnvironmentSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "environmentEtag",
+          "language",
+          "active",
+          "currentGoal",
+          "pendingGoal",
+          "pendingFromOrdinal",
+          "goalVersion",
+          "goalEtag",
+          "progress"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "environmentEtag": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "currentGoal": {
+            "type": "integer"
+          },
+          "pendingGoal": {
+            "type": "integer",
+            "nullable": true
+          },
+          "pendingFromOrdinal": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "nullable": true
+          },
+          "goalVersion": {
+            "type": "integer"
+          },
+          "goalEtag": {
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/ProgressOverview"
+          }
+        },
+        "additionalProperties": false
+      },
+      "EnvironmentCreated": {
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "environmentEtag",
+          "language",
+          "active",
+          "currentGoal",
+          "pendingGoal",
+          "pendingFromOrdinal",
+          "goalVersion",
+          "goalEtag"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "environmentEtag": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "currentGoal": {
+            "type": "integer"
+          },
+          "pendingGoal": {
+            "type": "integer",
+            "nullable": true
+          },
+          "pendingFromOrdinal": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "nullable": true
+          },
+          "goalVersion": {
+            "type": "integer"
+          },
+          "goalEtag": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CollectionName": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "additionalProperties": false
+      },
+      "Collection": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "itemCount"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "itemCount": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CollectionPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor",
+          "hasMore"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Collection"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MembershipPair": {
+        "type": "object",
+        "required": [
+          "collectionId",
+          "itemId",
+          "expectedVersion"
+        ],
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "MembershipAdd": {
+        "type": "object",
+        "required": [
+          "pairs"
+        ],
+        "properties": {
+          "pairs": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/MembershipPair"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "AcceptedPair": {
+        "type": "object",
+        "required": [
+          "collectionId",
+          "itemId"
+        ],
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MembershipResult": {
+        "type": "object",
+        "required": [
+          "acceptedPairs",
+          "collections"
+        ],
+        "properties": {
+          "acceptedPairs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AcceptedPair"
+            }
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Collection"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "VocabularyBrowseItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "environmentId",
+          "term",
+          "readingText",
+          "readingKind",
+          "meaningVi",
+          "exampleTarget",
+          "exampleVi",
+          "savedAt",
+          "contentVersion",
+          "materialVersion",
+          "status",
+          "reviewDue"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term": {
+            "type": "string",
+            "nullable": true
+          },
+          "readingText": {
+            "type": "string",
+            "nullable": true
+          },
+          "readingKind": {
+            "type": "string",
+            "nullable": true
+          },
+          "meaningVi": {
+            "type": "string",
+            "nullable": true
+          },
+          "exampleTarget": {
+            "type": "string",
+            "nullable": true
+          },
+          "exampleVi": {
+            "type": "string",
+            "nullable": true
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "contentVersion": {
+            "type": "integer"
+          },
+          "materialVersion": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_STUDIED",
+              "LEARNING",
+              "NEEDS_REVIEW",
+              "MASTERED"
+            ]
+          },
+          "reviewDue": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VocabularyPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor",
+          "hasMore"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VocabularyBrowseItem"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReviewedCandidate": {
+        "type": "object",
+        "required": [
+          "id",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DuplicateReview": {
+        "type": "object",
+        "required": [
+          "decision",
+          "reviewedCandidates"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "CREATE_NEW",
+              "DISTINCT_SENSE",
+              "USE_EXISTING"
+            ]
+          },
+          "reviewedCandidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewedCandidate"
+            }
+          },
+          "existingItemId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VocabularyEdit": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "term": {
+            "type": "string"
+          },
+          "meaningVi": {
+            "type": "string"
+          },
+          "exampleTarget": {
+            "type": "string"
+          },
+          "exampleVi": {
+            "type": "string"
+          },
+          "readingText": {
+            "type": "string"
+          },
+          "readingKind": {
+            "type": "string",
+            "enum": [
+              "IPA",
+              "PINYIN",
+              "KANA",
+              "HANGUL_AID"
+            ]
+          },
+          "duplicateReview": {
+            "$ref": "#/components/schemas/DuplicateReview"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VocabularyItem": {
+        "type": "object",
+        "required": [
+          "itemId",
+          "environmentId",
+          "language",
+          "sourceLabel",
+          "term",
+          "meaningVi",
+          "exampleTarget",
+          "exampleVi",
+          "readingText",
+          "readingKind",
+          "partOfSpeech",
+          "contentVersion",
+          "materialVersion",
+          "savedAt",
+          "status",
+          "reviewDue",
+          "nextDueOrdinal"
+        ],
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "language": {
+            "type": "string"
+          },
+          "sourceLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "term": {
+            "type": "string"
+          },
+          "meaningVi": {
+            "type": "string"
+          },
+          "exampleTarget": {
+            "type": "string"
+          },
+          "exampleVi": {
+            "type": "string"
+          },
+          "readingText": {
+            "type": "string",
+            "nullable": true
+          },
+          "readingKind": {
+            "type": "string",
+            "nullable": true
+          },
+          "partOfSpeech": {
+            "type": "string",
+            "nullable": true
+          },
+          "contentVersion": {
+            "type": "integer"
+          },
+          "materialVersion": {
+            "type": "integer"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reviewDue": {
+            "type": "boolean"
+          },
+          "nextDueOrdinal": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "StudyStart": {
+        "type": "object",
+        "required": [
+          "mode",
+          "sourceKind"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "FLASHCARD"
+            ]
+          },
+          "sourceKind": {
+            "type": "string",
+            "enum": [
+              "ALL",
+              "COLLECTION"
+            ]
+          },
+          "collectionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExpectedVersion": {
+        "type": "object",
+        "required": [
+          "expectedVersion"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "FlashcardAssessment": {
+        "type": "object",
+        "required": [
+          "rating",
+          "expectedVersion"
+        ],
+        "properties": {
+          "rating": {
+            "type": "string",
+            "enum": [
+              "REMEMBERED",
+              "NOT_REMEMBERED"
+            ]
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "StudyOption": {
+        "type": "object",
+        "required": [
+          "id",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "StudyQuestion": {
+        "type": "object",
+        "required": [
+          "id",
+          "sequence",
+          "front",
+          "revealed",
+          "version",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sequence": {
+            "type": "integer"
+          },
+          "front": {
+            "type": "string"
+          },
+          "revealed": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "TERM_TO_MEANING",
+              "MEANING_TO_TERM"
+            ]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudyOption"
+            }
+          },
+          "selectedOptionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "correctOptionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "correctAnswer": {
+            "type": "string"
+          },
+          "isCorrect": {
+            "type": "boolean"
+          },
+          "back": {
+            "type": "string"
+          },
+          "readingText": {
+            "type": "string",
+            "nullable": true
+          },
+          "exampleTarget": {
+            "type": "string",
+            "nullable": true
+          },
+          "exampleVi": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "StudySession": {
+        "type": "object",
+        "required": [
+          "id",
+          "environmentId",
+          "mode",
+          "sourceKind",
+          "sourceCollectionId",
+          "status",
+          "version",
+          "questions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "sourceKind": {
+            "type": "string"
+          },
+          "sourceCollectionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudyQuestion"
+            }
+          },
+          "assessedCount": {
+            "type": "integer"
+          },
+          "rememberedCount": {
+            "type": "integer"
+          },
+          "notRememberedCount": {
+            "type": "integer"
+          },
+          "correctCount": {
+            "type": "integer"
+          },
+          "incorrectCount": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AssessmentProgress": {
+        "type": "object",
+        "required": [
+          "distinctItemsToday",
+          "xpToday",
+          "goalCompleted",
+          "vocabularyStatus",
+          "nextDueOrdinal"
+        ],
+        "properties": {
+          "distinctItemsToday": {
+            "type": "integer"
+          },
+          "xpToday": {
+            "type": "integer"
+          },
+          "goalCompleted": {
+            "type": "boolean"
+          },
+          "vocabularyStatus": {
+            "type": "string"
+          },
+          "nextDueOrdinal": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Assessment": {
+        "type": "object",
+        "required": [
+          "assessmentId",
+          "questionId",
+          "learningDayId",
+          "originalOrder",
+          "effectiveResult",
+          "version",
+          "progress"
+        ],
+        "properties": {
+          "assessmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "questionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "learningDayId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "originalOrder": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "effectiveResult": {
+            "type": "string",
+            "enum": [
+              "POSITIVE",
+              "NEGATIVE"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "selectedOptionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "correctOptionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "correctAnswer": {
+            "type": "string"
+          },
+          "isCorrect": {
+            "type": "boolean"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/AssessmentProgress"
+          }
+        },
+        "additionalProperties": false
+      },
+      "HistoryEntry": {
+        "type": "object",
+        "required": [
+          "assessmentId",
+          "itemId",
+          "redacted",
+          "sessionId",
+          "sessionStatus",
+          "mode",
+          "learningDayId",
+          "originalOrder",
+          "acceptedAt",
+          "effectiveResult",
+          "rating",
+          "materialVersion"
+        ],
+        "properties": {
+          "assessmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "redacted": {
+            "type": "boolean"
+          },
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sessionStatus": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "learningDayId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "originalOrder": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effectiveResult": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "string",
+            "nullable": true
+          },
+          "materialVersion": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "HistoryPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor",
+          "hasMore"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntry"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProgressStatistics": {
+        "type": "object",
+        "required": [
+          "environmentId",
+          "range",
+          "fromLearningDayId",
+          "toLearningDayId",
+          "savedItems",
+          "distinctPracticedItems",
+          "totalAttempts",
+          "xpEarned",
+          "completedGoalDays",
+          "streak",
+          "dueCount",
+          "vocabularyStates",
+          "flashcard",
+          "quiz",
+          "days"
+        ],
+        "properties": {
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "range": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "overall"
+            ]
+          },
+          "fromLearningDayId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "toLearningDayId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "savedItems": {
+            "type": "integer"
+          },
+          "distinctPracticedItems": {
+            "type": "integer"
+          },
+          "totalAttempts": {
+            "type": "integer"
+          },
+          "xpEarned": {
+            "type": "integer"
+          },
+          "completedGoalDays": {
+            "type": "integer"
+          },
+          "streak": {
+            "type": "object",
+            "required": [
+              "current",
+              "longest",
+              "atRisk"
+            ],
+            "properties": {
+              "current": {
+                "type": "integer"
+              },
+              "longest": {
+                "type": "integer"
+              },
+              "atRisk": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "dueCount": {
+            "type": "integer"
+          },
+          "vocabularyStates": {
+            "type": "object",
+            "required": [
+              "NOT_STUDIED",
+              "LEARNING",
+              "NEEDS_REVIEW",
+              "MASTERED"
+            ],
+            "properties": {
+              "NOT_STUDIED": {
+                "type": "integer"
+              },
+              "LEARNING": {
+                "type": "integer"
+              },
+              "NEEDS_REVIEW": {
+                "type": "integer"
+              },
+              "MASTERED": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          },
+          "flashcard": {
+            "type": "object",
+            "required": [
+              "remembered",
+              "notRemembered"
+            ],
+            "properties": {
+              "remembered": {
+                "type": "integer"
+              },
+              "notRemembered": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          },
+          "quiz": {
+            "type": "object",
+            "required": [
+              "correct",
+              "incorrect"
+            ],
+            "properties": {
+              "correct": {
+                "type": "integer"
+              },
+              "incorrect": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "learningDayId",
+                "ordinal",
+                "calendarLabel",
+                "distinctItems",
+                "attempts",
+                "xp",
+                "goalCompleted"
+              ],
+              "properties": {
+                "learningDayId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "ordinal": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                },
+                "calendarLabel": {
+                  "type": "string"
+                },
+                "distinctItems": {
+                  "type": "integer"
+                },
+                "attempts": {
+                  "type": "integer"
+                },
+                "xp": {
+                  "type": "integer"
+                },
+                "goalCompleted": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "EnvironmentList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EnvironmentSummary"
+        }
+      }
+    }
+  }
+}

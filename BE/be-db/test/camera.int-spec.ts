@@ -94,6 +94,35 @@ describe('C4 Camera with real PostgreSQL', () => {
     await expect(camera.submit(owner.actor, owner.environmentId, 1n, key, true, { buffer: Buffer.from('bad'), mimetype: 'image/png' })).rejects.toMatchObject({ code: 'IMAGE_INVALID' });
   });
 
+  it('waits for an in-flight detection when an explicit tick overlaps another tick', async () => {
+    const owner = await fixture();
+    const capture = await submit(owner);
+    let releaseDetection!: () => void;
+    let detectionStarted!: () => void;
+    const started = new Promise<void>((resolve) => { detectionStarted = resolve; });
+    const held = new Promise<void>((resolve) => { releaseDetection = resolve; });
+    setup({ detect: async () => {
+      detectionStarted();
+      await held;
+      return boxes;
+    } });
+    const first = worker.tick();
+    await started;
+    const overlapping = worker.tick();
+    let overlappingSettled = false;
+    void overlapping.then(() => { overlappingSettled = true; });
+    try {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(overlappingSettled).toBe(false);
+    } finally {
+      releaseDetection();
+      await Promise.all([first, overlapping]);
+    }
+    const result = await camera.read(owner.actor, capture.requestId, 1n);
+    expect(result.status).toBe('DETECTED');
+    expect(result.candidates).toHaveLength(2);
+  });
+
   it('rejects revoked origin session and late result after a context switch', async () => {
     const owner = await fixture();
     const capture = await submit(owner);

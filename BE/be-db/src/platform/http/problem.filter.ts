@@ -34,6 +34,12 @@ export class ProblemFilter implements ExceptionFilter {
                 ? 'FORBIDDEN'
                 : status === 409
                   ? 'CONFLICT'
+          : status === 412
+            ? 'VERSION_CONFLICT'
+          : status === 428
+            ? 'PRECONDITION_REQUIRED'
+          : status === 422
+            ? 'UNPROCESSABLE_CONTENT'
           : status === 410
             ? 'GONE'
             : status === 413
@@ -54,6 +60,12 @@ export class ProblemFilter implements ExceptionFilter {
               ? 'Forbidden'
               : status === 409
                 ? 'Conflict'
+          : status === 412
+            ? 'Precondition Failed'
+          : status === 428
+            ? 'Precondition Required'
+          : status === 422
+            ? 'Unprocessable Content'
           : status === 410
             ? 'Gone'
             : status === 413

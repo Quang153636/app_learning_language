@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { IsBoolean, IsString } from 'class-validator';
 import { AuthService } from './auth.service';
-import { mapAuthError } from './auth-http.error';
+import { AuthHttpError, mapAuthError } from './auth-http.error';
 import {
   AuthSessionGuard,
   type AuthenticatedRequest,
@@ -129,12 +129,23 @@ export class AuthController {
   @Get('me/session')
   @UseGuards(AuthSessionGuard)
   async current(@Req() request: AuthenticatedRequest) {
-    const active = await this.prisma.activeEnvironment.findUnique({
-      where: { accountId: request.authContext.accountId },
+    const session = await this.prisma.authSession.findUnique({
+      where: { id: request.authContext.sessionId },
+      include: { account: { include: { activeEnvironment: true } } },
     });
+    const now = Date.now();
+    const idleExpiresAt = session ? new Date(session.lastUserActivityAt.getTime() + session.idleSeconds * 1000) : null;
+    if (!session || session.accountId !== request.authContext.accountId || session.revokedAt ||
+      session.account.status !== 'ACTIVE' || session.account.inaccessibleAt ||
+      session.absoluteExpiresAt.getTime() <= now || idleExpiresAt!.getTime() <= now)
+      throw new AuthHttpError('SESSION_EXPIRED', 401);
+    const active = session.account.activeEnvironment;
     return {
       accountId: request.authContext.accountId,
       sessionId: request.authContext.sessionId,
+      status: session.account.status,
+      absoluteExpiresAt: session.absoluteExpiresAt.toISOString(),
+      idleExpiresAt: idleExpiresAt!.toISOString(),
       activeEnvironmentId: active?.environmentId ?? null,
       contextVersion: active?.contextVersion?.toString() ?? '0',
     };

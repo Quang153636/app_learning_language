@@ -15,7 +15,7 @@ import { DetectionProviderError } from './detection-provider.error';
 @Injectable()
 export class CameraWorker implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>;
-  private running = false;
+  private cycle: Promise<void> | null = null;
   private ticks = 0;
   private invalidationCursor: string | null = null;
   private readonly logger = new SafeLogger();
@@ -38,19 +38,21 @@ export class CameraWorker implements OnModuleInit, OnModuleDestroy {
     if (this.timer) clearInterval(this.timer);
   }
 
-  async tick(): Promise<void> {
-    if (this.running) return;
-    this.running = true;
-    try {
-      await this.recoverStalled();
-      if (this.ticks % 5 === 0) await this.invalidateStale();
-      await this.processPending();
-      await this.cleanup();
-      if (++this.ticks % 60 === 0) {
-        const live = await this.prisma.cameraMedia.findMany({ where: { deletedAt: null }, select: { privateObjectKey: true } });
-        await this.media.sweepOrphans(new Set(live.map((item) => item.privateObjectKey)), new Date(Date.now() - 10 * 60_000));
-      }
-    } finally { this.running = false; }
+  tick(): Promise<void> {
+    if (this.cycle) return this.cycle;
+    this.cycle = this.runCycle().finally(() => { this.cycle = null; });
+    return this.cycle;
+  }
+
+  private async runCycle(): Promise<void> {
+    await this.recoverStalled();
+    if (this.ticks % 5 === 0) await this.invalidateStale();
+    await this.processPending();
+    await this.cleanup();
+    if (++this.ticks % 60 === 0) {
+      const live = await this.prisma.cameraMedia.findMany({ where: { deletedAt: null }, select: { privateObjectKey: true } });
+      await this.media.sweepOrphans(new Set(live.map((item) => item.privateObjectKey)), new Date(Date.now() - 10 * 60_000));
+    }
   }
 
   private async invalidateStale(): Promise<void> {

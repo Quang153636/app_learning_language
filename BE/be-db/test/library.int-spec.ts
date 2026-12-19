@@ -83,28 +83,23 @@ describe('C2 Library application interface with real PostgreSQL', () => {
   });
 
   afterAll(async () => {
-    for (const accountId of accountIds) {
-      await prisma.studyOption.deleteMany({ where: { question: { session: { accountId } } } });
-      await prisma.studyQuestion.deleteMany({ where: { session: { accountId } } });
-      await prisma.studySession.deleteMany({ where: { accountId } });
-      await prisma.collectionMembership.deleteMany({
-        where: { collection: { accountId } },
-      });
-      await prisma.collection.deleteMany({ where: { accountId } });
-      await prisma.vocabularyItem.deleteMany({ where: { accountId } });
-      await prisma.operationReceipt.deleteMany({
-        where: { scopeId: accountId },
-      });
-      await prisma.environmentGoal.deleteMany({
-        where: { environment: { accountId } },
-      });
-      await prisma.activeEnvironment.deleteMany({ where: { accountId } });
-      await prisma.learningDay.deleteMany({ where: { accountId } });
-      await prisma.learningCalendar.deleteMany({ where: { accountId } });
-      await prisma.learningEnvironment.deleteMany({ where: { accountId } });
-      await prisma.authSession.deleteMany({ where: { accountId } });
-      await prisma.account.deleteMany({ where: { id: accountId } });
-    }
+    await prisma.$transaction(async (tx) => {
+      const owned = { in: accountIds };
+      await tx.studyOption.deleteMany({ where: { question: { session: { accountId: owned } } } });
+      await tx.studyQuestion.deleteMany({ where: { session: { accountId: owned } } });
+      await tx.studySession.deleteMany({ where: { accountId: owned } });
+      await tx.collectionMembership.deleteMany({ where: { collection: { accountId: owned } } });
+      await tx.collection.deleteMany({ where: { accountId: owned } });
+      await tx.vocabularyItem.deleteMany({ where: { accountId: owned } });
+      await tx.operationReceipt.deleteMany({ where: { scopeId: owned } });
+      await tx.environmentGoal.deleteMany({ where: { environment: { accountId: owned } } });
+      await tx.activeEnvironment.deleteMany({ where: { accountId: owned } });
+      await tx.learningDay.deleteMany({ where: { accountId: owned } });
+      await tx.learningCalendar.deleteMany({ where: { accountId: owned } });
+      await tx.learningEnvironment.deleteMany({ where: { accountId: owned } });
+      await tx.authSession.deleteMany({ where: { accountId: owned } });
+      await tx.account.deleteMany({ where: { id: owned } });
+    });
     await prisma.$disconnect();
   });
 
