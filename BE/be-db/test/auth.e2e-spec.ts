@@ -15,6 +15,8 @@ import { CameraWorker } from '../src/modules/camera/camera.worker';
 import { OBJECT_DETECTION_PORT } from '../src/modules/camera/ai-ports';
 import { VOCABULARY_GENERATION_PORT, FixtureVocabularyGenerationAdapter } from '../src/modules/vocabulary/generation.port';
 import { VocabularyWorker } from '../src/modules/vocabulary/vocabulary.worker';
+import { PronunciationWorker } from '../src/modules/vocabulary/pronunciation.worker';
+import { FixtureTtsAdapter, TTS_PORT } from '../src/modules/vocabulary/tts.port';
 import type { VocabularyContent } from '../src/modules/vocabulary/domain/vocabulary-content';
 import { PracticeProgressService } from '../src/modules/progress/practice-progress.service';
 import { PROGRESS_CLOCK } from '../src/modules/progress/learning-calendar.service';
@@ -26,6 +28,7 @@ describe('Authentication HTTP slice', () => {
   const emails: string[] = [];
   let logicalNow: Date | null = null;
   const vocabularyFixtures = new Map<string, VocabularyContent>();
+  const ttsFixtures = new Map<string, Buffer>();
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
@@ -46,6 +49,8 @@ describe('Authentication HTTP slice', () => {
       ] })
       .overrideProvider(VOCABULARY_GENERATION_PORT)
       .useValue(new FixtureVocabularyGenerationAdapter(vocabularyFixtures))
+      .overrideProvider(TTS_PORT)
+      .useValue(new FixtureTtsAdapter(ttsFixtures))
       .compile();
     app = module.createNestApplication();
     configureHttp(app);
@@ -264,6 +269,14 @@ describe('Authentication HTTP slice', () => {
     expect(ready.body).toMatchObject({ status: 'READY', sourceCandidateId: candidateId, content: { term: 'cup' }, duplicateCandidates: [] });
     const edited = await request(app.getHttpServer()).patch(path).set(headers)
       .send({ expectedVersion: ready.body.version, meaningVi: 'cái cốc' }).expect(200);
+    const draftAudio = { draftId: ready.body.draftId, contentVersion: edited.body.content.contentVersion };
+    await request(app.getHttpServer()).get('/api/v1/pronunciations').set(headers).query(draftAudio).expect(200, {
+      status: 'UNAVAILABLE', contentVersion: draftAudio.contentVersion, playbackUrl: null, failureCode: null,
+    });
+    const requestedAudio = await request(app.getHttpServer()).post('/api/v1/pronunciation-requests').set(headers).send(draftAudio).expect(202);
+    expect(requestedAudio.headers.location).toContain('/api/v1/pronunciations?');
+    await app.get(PronunciationWorker).tick();
+    expect((await request(app.getHttpServer()).get('/api/v1/pronunciations').set(headers).query(draftAudio).expect(200)).body.status).toBe('FAILED');
     const collection = await request(app.getHttpServer()).post(`/api/v1/environments/${env.body.id}/collections`)
       .set(headers).send({ name: 'Objects' }).expect(201);
     const intent = { expectedVersion: edited.body.version, sourceRequestId: capture.body.requestId, sourceCandidateId: candidateId,
@@ -276,7 +289,51 @@ describe('Authentication HTTP slice', () => {
     const library = await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/vocabulary`)
       .set(headers).expect(200);
     expect(library.body.items.some((item: { id: string }) => item.id === saved.body.itemId)).toBe(true);
+    const itemPath = `/api/v1/vocabulary-items/${saved.body.itemId}`;
+    const detail = await request(app.getHttpServer()).get(itemPath).set(headers).expect(200);
+    expect(detail.body).toMatchObject({ term: 'cup', status: 'NOT_STUDIED', contentVersion: 2 });
+    const itemAudio = { itemId: saved.body.itemId, contentVersion: 2 };
+    const wav = Buffer.from('524946462400000057415645666d74201000000001000100401f0000803e0000020010006461746100000000', 'hex');
+    ttsFixtures.set('EN:cup:', wav);
+    await request(app.getHttpServer()).post('/api/v1/pronunciation-requests').set(headers).send(itemAudio).expect(202);
+    await app.get(PronunciationWorker).tick();
+    const availableAudio = await request(app.getHttpServer()).get('/api/v1/pronunciations').set(headers).query(itemAudio).expect(200);
+    expect(availableAudio.body.status).toBe('AVAILABLE');
+    await request(app.getHttpServer()).get(availableAudio.body.playbackUrl).expect(401);
+    const playback = await request(app.getHttpServer()).get(availableAudio.body.playbackUrl).set(headers).expect(200);
+    expect(playback.headers['content-type']).toContain('audio/wav');
+    expect(playback.body).toEqual(wav);
+    const studyPath = `/api/v1/environments/${env.body.id}/study-sessions`;
+    const studied = await request(app.getHttpServer()).post(studyPath).set(headers).set('Idempotency-Key', randomUUID())
+      .send({ mode: 'FLASHCARD', sourceKind: 'ALL' }).expect(201);
+    const acceptedQuestion = studied.body.questions[0].id as string;
+    await request(app.getHttpServer()).post(`/api/v1/study-sessions/${studied.body.id}/questions/${acceptedQuestion}/reveal`)
+      .set(headers).send({ expectedVersion: 1 }).expect(200);
+    const acceptedAssessment = await request(app.getHttpServer()).put(`/api/v1/study-sessions/${studied.body.id}/questions/${acceptedQuestion}/assessment`)
+      .set(headers).send({ rating: 'REMEMBERED', expectedVersion: 1 }).expect(200);
+    const pendingStudy = await request(app.getHttpServer()).post(studyPath).set(headers).set('Idempotency-Key', randomUUID())
+      .send({ mode: 'FLASHCARD', sourceKind: 'ALL' }).expect(201);
+    const creditBeforeEdit = (await request(app.getHttpServer()).get('/api/v1/me/environments')
+      .set('Authorization', `Bearer ${token}`).expect(200)).body[0].progress;
+    const revised = await request(app.getHttpServer()).patch(itemPath).set(headers).set('If-Match', detail.headers.etag)
+      .send({ term: 'mug', duplicateReview: { decision: 'CREATE_NEW', reviewedCandidates: [] } }).expect(200);
+    expect(revised.body).toMatchObject({ term: 'mug', materialVersion: 2, status: 'NEEDS_REVIEW' });
+    const invalidatedStudy = await request(app.getHttpServer()).get(`/api/v1/study-sessions/${pendingStudy.body.id}`).set(headers).expect(200);
+    expect(invalidatedStudy.body.questions[0].status).toBe('INVALID');
+    const historyAfterEdit = await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/practice-history`).set(headers).expect(200);
+    expect(historyAfterEdit.body.items).toHaveLength(1);
+    expect(historyAfterEdit.body.items[0].assessmentId).toBe(acceptedAssessment.body.assessmentId);
+    const creditAfterEdit = (await request(app.getHttpServer()).get('/api/v1/me/environments')
+      .set('Authorization', `Bearer ${token}`).expect(200)).body[0].progress;
+    expect(creditAfterEdit).toMatchObject({ distinctItemsToday: creditBeforeEdit.distinctItemsToday, xpToday: creditBeforeEdit.xpToday });
+    await request(app.getHttpServer()).get('/api/v1/pronunciations').set(headers)
+      .query({ itemId: saved.body.itemId, contentVersion: 2 }).expect(409);
+    await request(app.getHttpServer()).get(availableAudio.body.playbackUrl).set(headers).expect(409);
+    await request(app.getHttpServer()).patch(itemPath).set(headers).send({ term: 'wrong' }).expect(428);
+    await request(app.getHttpServer()).patch(itemPath).set(headers).set('If-Match', detail.headers.etag)
+      .send({ term: 'bowl', duplicateReview: { decision: 'CREATE_NEW', reviewedCandidates: [] } }).expect(412);
     vocabularyFixtures.delete(`EN:${candidateId}`);
+    ttsFixtures.delete('EN:cup:');
   });
 
   it('keeps E01 and E03/E04 scoped to the authenticated Account', async () => {

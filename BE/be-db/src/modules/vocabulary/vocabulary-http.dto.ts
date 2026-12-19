@@ -30,3 +30,19 @@ export class SaveDraftBody {
   @IsDefined() @ValidateNested() @Type(() => DuplicateReviewBody) duplicateReview!: DuplicateReviewBody;
   @IsArray() @ArrayMaxSize(50) @IsUUID(undefined, { each: true }) collectionIds: string[] = [];
 }
+
+export class EditSavedVocabularyBody {
+  @IsOptional() @IsString() @MaxLength(200) term?: string;
+  @IsOptional() @IsString() @MaxLength(1000) meaningVi?: string;
+  @IsOptional() @IsString() @MaxLength(1000) exampleTarget?: string;
+  @IsOptional() @IsString() @MaxLength(1000) exampleVi?: string;
+  @IsOptional() @IsString() @MaxLength(200) readingText?: string;
+  @IsOptional() @IsIn(['IPA','PINYIN','KANA','HANGUL_AID']) readingKind?: 'IPA' | 'PINYIN' | 'KANA' | 'HANGUL_AID';
+  @IsOptional() @ValidateNested() @Type(() => DuplicateReviewBody) duplicateReview?: DuplicateReviewBody;
+}
+
+export class PronunciationReferenceDto {
+  @IsOptional() @IsUUID() draftId?: string;
+  @IsOptional() @IsUUID() itemId?: string;
+  @Type(() => Number) @IsInt() @Min(1) contentVersion!: number;
+}

@@ -50,6 +50,30 @@ export class LearningCalendarService {
     return this.openDay(tx, accountId, this.clock());
   }
 
+  async currentOrdinalForReadInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<bigint> {
+    const now = this.clock();
+    const calendar = await tx.learningCalendar.findUnique({ where: { accountId } });
+    if (!calendar) throw new ProgressError('CALENDAR_MISSING');
+    const latest = await tx.learningDay.findFirst({ where: { accountId }, orderBy: { ordinal: 'desc' } });
+    if (latest && now >= latest.startsAt && now < latest.endsAt) return latest.ordinal;
+    if (latest && now < latest.startsAt) throw new ProgressError('CLOCK_BEFORE_CURRENT_DAY');
+    let ordinal = latest ? latest.ordinal + 1n : 1n;
+    let start = latest ? latest.endsAt : ordinaryDayAt(now, calendar.currentZone).startsAt;
+    let zone = calendar.currentZone;
+    let pending = calendar.pendingZone;
+    let transitionStart = calendar.transitionStartedAt;
+    if (latest?.isTransition && pending) { zone = pending; pending = null; transitionStart = null; }
+    while (true) {
+      const transition = pending !== null && transitionStart !== null && start.getTime() === transitionStart.getTime();
+      const boundary = transition ? transitionDayFrom(start, pending!) : ordinaryDayAt(start, zone);
+      if (transition && now >= boundary.endsAt) { zone = pending!; pending = null; transitionStart = null; }
+      if (now < boundary.endsAt) return ordinal;
+      start = boundary.endsAt;
+      ordinal += 1n;
+      if (ordinal > 1000000n) throw new ProgressError('CALENDAR_RANGE_INVALID');
+    }
+  }
+
   async changeGoal(
     actor: AuthorizedAccountActor,
     environmentId: string,

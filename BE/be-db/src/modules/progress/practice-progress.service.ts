@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../platform/persistence/generated/client';
 import { LearningCalendarService } from './learning-calendar.service';
 import { projectItem } from './domain/progress-policy';
+import type { VocabularyStatus } from './domain/progress-policy';
 import { ProgressError } from './progress.error';
 
 export interface PracticeProgressResult {
@@ -16,6 +17,25 @@ export interface PracticeProgressResult {
 @Injectable()
 export class PracticeProgressService {
   constructor(private readonly calendar: LearningCalendarService) {}
+
+  async readItemStateInTransaction(tx: Prisma.TransactionClient, accountId: string, environmentId: string, itemId: string, materialVersion: number): Promise<{ status: VocabularyStatus; reviewDue: boolean; nextDueOrdinal: string | null }> {
+    const ordinal = await this.calendar.currentOrdinalForReadInTransaction(tx, accountId);
+    const progress = await tx.vocabularyProgress.findUnique({ where: { vocabularyItemId: itemId } });
+    if (!progress) return { status: 'NOT_STUDIED', reviewDue: false, nextDueOrdinal: null };
+    if (progress.environmentId !== environmentId || progress.materialVersion !== materialVersion)
+      return { status: 'NEEDS_REVIEW', reviewDue: true, nextDueOrdinal: ordinal.toString() };
+    const reviewDue = progress.nextDueOrdinal !== null && progress.nextDueOrdinal <= ordinal;
+    return { status: reviewDue ? 'NEEDS_REVIEW' : progress.status as VocabularyStatus, reviewDue, nextDueOrdinal: progress.nextDueOrdinal?.toString() ?? null };
+  }
+
+  async markMaterialChangeInTransaction(tx: Prisma.TransactionClient, accountId: string, environmentId: string, itemId: string, materialVersion: number): Promise<void> {
+    const day = await this.calendar.currentDayInTransaction(tx, accountId);
+    await tx.vocabularyProgress.upsert({ where: { vocabularyItemId: itemId }, create: {
+      vocabularyItemId: itemId, environmentId, materialVersion, status: 'NEEDS_REVIEW', nextDueOrdinal: day.ordinal,
+    }, update: {
+      materialVersion, status: 'NEEDS_REVIEW', nextDueOrdinal: day.ordinal, version: { increment: 1 },
+    } });
+  }
 
   async acceptInTransaction(
     tx: Prisma.TransactionClient,
