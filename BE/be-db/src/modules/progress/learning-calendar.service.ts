@@ -50,6 +50,10 @@ export class LearningCalendarService {
     return this.openDay(tx, accountId, this.clock());
   }
 
+  async currentDayAtInTransaction(tx: Prisma.TransactionClient, accountId: string, now: Date): Promise<LearningDayState> {
+    return this.openDay(tx, accountId, now);
+  }
+
   async currentOrdinalForReadInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<bigint> {
     const now = this.clock();
     const calendar = await tx.learningCalendar.findUnique({ where: { accountId } });

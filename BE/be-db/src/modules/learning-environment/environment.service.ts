@@ -27,6 +27,13 @@ export class EnvironmentService {
     private readonly access: AccountAccessService,
   ) {}
 
+  async activeOwnedEnvironmentInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<ActiveSelection | null> {
+    const selected = await tx.activeEnvironment.findUnique({ where: { accountId } });
+    if (!selected?.environmentId) return null;
+    const origin = await tx.learningEnvironment.findFirst({ where: { id: selected.environmentId, accountId, inaccessibleAt: null }, select: { id: true } });
+    return origin ? { environmentId: origin.id, contextVersion: selected.contextVersion } : null;
+  }
+
   async liveOriginLanguageInTransaction(tx: Prisma.TransactionClient, accountId: string, environmentId: string): Promise<LearningLanguage | null> {
     const origin = await tx.learningEnvironment.findFirst({ where: { id: environmentId, accountId, inaccessibleAt: null }, select: { languageCode: true } });
     return origin ? origin.languageCode as LearningLanguage : null;

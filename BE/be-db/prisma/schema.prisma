@@ -62,6 +62,8 @@ model Account {
   communityComments       CommunityComment[]
   communityRevisions      CommunityContentRevision[]
   communityInteractions   CommunityInteraction[]
+  notificationPreference  NotificationPreference?
+  notificationInbox       NotificationInbox[]
   moderationReports        ModerationCase[] @relation("ModerationReporter")
   moderationSubjects       ModerationCase[] @relation("ModerationSubject")
 
@@ -223,6 +225,41 @@ model CommunityInteraction {
   @@id([postId, actorAccountId, kind])
   @@index([kind, active, changedAt])
   @@map("community_interaction")
+}
+
+model NotificationPreference {
+  accountId        String   @id @map("account_id") @db.Uuid
+  learningEnabled  Boolean  @default(false) @map("learning_enabled")
+  communityEnabled Boolean  @default(false) @map("community_enabled")
+  version          Int      @default(1)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  account          Account  @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@map("notification_preference")
+}
+
+model NotificationInbox {
+  id                 String   @id @default(uuid()) @db.Uuid
+  sequence           BigInt   @unique @default(autoincrement())
+  recipientAccountId String   @map("recipient_account_id") @db.Uuid
+  kind               String
+  sourceEventKey     String   @map("source_event_key")
+  learningDayId      String?  @map("learning_day_id") @db.Uuid
+  environmentId      String?  @map("environment_id") @db.Uuid
+  targetKind         String?  @map("target_kind")
+  targetId           String?  @map("target_id") @db.Uuid
+  summaryKey         String?  @map("summary_key")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  readAt             DateTime? @map("read_at") @db.Timestamptz(6)
+  invalidatedAt      DateTime? @map("invalidated_at") @db.Timestamptz(6)
+  recipient          Account @relation(fields: [recipientAccountId], references: [id], onDelete: Restrict)
+  environment        LearningEnvironment? @relation(fields: [recipientAccountId, environmentId], references: [accountId, id], onDelete: Restrict, map: "notification_inbox_recipient_environment_fkey")
+  learningDay        LearningDay? @relation(fields: [recipientAccountId, learningDayId], references: [accountId, id], onDelete: Restrict, map: "notification_inbox_recipient_learning_day_fkey")
+
+  @@unique([recipientAccountId, sourceEventKey])
+  @@index([recipientAccountId, sequence])
+  @@index([recipientAccountId, kind, createdAt])
+  @@map("notification_inbox")
 }
 
 model ModerationCase {
@@ -430,6 +467,7 @@ model LearningEnvironment {
   communityComments CommunityComment[]
   communityRevisions CommunityContentRevision[]
   communityInteractions CommunityInteraction[]
+  notificationInbox NotificationInbox[]
 
   @@unique([accountId, id])
   @@index([accountId, createdAt])
@@ -548,6 +586,7 @@ model LearningDay {
 
   environmentDays EnvironmentDay[]
   assessments StudyAssessment[]
+  notificationInbox NotificationInbox[]
 
   @@unique([accountId, ordinal])
   @@unique([accountId, id])

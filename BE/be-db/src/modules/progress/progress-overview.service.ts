@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../platform/persistence/prisma.service';
 import type { AuthorizedAccountActor } from '../identity-access/actor-context';
 import { EnvironmentService } from '../learning-environment/environment.service';
-import { LearningCalendarService } from './learning-calendar.service';
+import { LearningCalendarService, type LearningDayState } from './learning-calendar.service';
 import { projectStreak } from './domain/progress-policy';
 import { ProgressError } from './progress.error';
 import { AccountAccessService } from '../identity-access/account-access.service';
@@ -68,6 +68,13 @@ export class ProgressOverviewService {
     });
   }
 
+  async reminderReasonsInTransaction(tx: Prisma.TransactionClient, accountId: string, environmentId: string,
+    day: LearningDayState): Promise<{ goal: boolean; review: boolean; streak: boolean }> {
+    const overview = await this.projectInTransaction(tx, { accountId } as AuthorizedAccountActor, environmentId, day);
+    return { goal: !overview.goalCompleted, review: overview.dueCount > 0,
+      streak: overview.streak.current > 0 && !overview.goalCompleted };
+  }
+
   async ownedOverview(
     actor: AuthorizedAccountActor,
     environmentId: string,
@@ -106,8 +113,9 @@ export class ProgressOverviewService {
     tx: Prisma.TransactionClient,
     actor: AuthorizedAccountActor,
     environmentId: string,
+    dayOverride?: LearningDayState,
   ): Promise<ProgressOverview> {
-    const day = await this.calendar.currentDayInTransaction(
+    const day = dayOverride ?? await this.calendar.currentDayInTransaction(
       tx,
       actor.accountId,
     );

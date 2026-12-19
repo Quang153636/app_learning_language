@@ -77,6 +77,8 @@ describe('Authentication HTTP slice', () => {
       await prisma.registrationAttempt.deleteMany({ where: { emailKey } });
       await prisma.otpRateState.deleteMany({ where: { emailKey } });
       if (claim?.accountId) {
+        await prisma.notificationInbox.deleteMany({ where: { recipientAccountId: claim.accountId } });
+        await prisma.notificationPreference.deleteMany({ where: { accountId: claim.accountId } });
         await prisma.accountBlock.deleteMany({ where: { OR: [{ blockerAccountId: claim.accountId }, { blockedAccountId: claim.accountId }] } });
         await prisma.profilePolicyAction.deleteMany({ where: { accountId: claim.accountId } });
         const captures = await prisma.cameraRequest.findMany({ where: { accountId: claim.accountId } });
@@ -213,6 +215,27 @@ describe('Authentication HTTP slice', () => {
       .set(headers).set('If-Match', '"profile-3"').send({ declaration: 'DECLARED_ADULT' }).expect(409);
     await request(app.getHttpServer()).get(`/api/v1/community/profiles/${session.body.accountId}`).set(headers).expect(404);
     await request(app.getHttpServer()).get('/api/v1/me/profile').expect(401);
+  });
+
+  it('reads and updates account-wide optional notification preferences with a strong version', async () => {
+    const token = await registeredSession(); const headers = { Authorization: `Bearer ${token}` };
+    await request(app.getHttpServer()).get('/api/v1/me/notification-preferences').expect(401);
+    const initial = await request(app.getHttpServer()).get('/api/v1/me/notification-preferences').set(headers).expect(200);
+    expect(initial.body).toEqual({ learningEnabled: false, communityEnabled: false, version: 0 });
+    await request(app.getHttpServer()).patch('/api/v1/me/notification-preferences').set(headers).send({ learningEnabled: true }).expect(428);
+    await request(app.getHttpServer()).patch('/api/v1/me/notification-preferences').set(headers).set('If-Match', initial.headers.etag)
+      .send({ securityEnabled: false }).expect(400);
+    const changed = await request(app.getHttpServer()).patch('/api/v1/me/notification-preferences').set(headers)
+      .set('If-Match', initial.headers.etag).send({ learningEnabled: true }).expect(200);
+    expect(changed.body).toEqual({ learningEnabled: true, communityEnabled: false, version: 1 });
+    await request(app.getHttpServer()).patch('/api/v1/me/notification-preferences').set(headers).set('If-Match', initial.headers.etag)
+      .send({ communityEnabled: true }).expect(412);
+    const finalState = await request(app.getHttpServer()).get('/api/v1/me/notification-preferences').set(headers).expect(200);
+    expect(finalState.body).toEqual(changed.body);
+    await request(app.getHttpServer()).get('/api/v1/me/notifications').set(headers).expect(404);
+    await request(app.getHttpServer()).get('/api/v1/me/notifications/unread-count').set(headers).expect(404);
+    await request(app.getHttpServer()).put(`/api/v1/me/notifications/${randomUUID()}/read`).set(headers).expect(404);
+    await request(app.getHttpServer()).post('/api/v1/me/notifications/read-all').set(headers).send({}).expect(404);
   });
 
   it('manages account-wide blocks with the real session and relation version while UGC stays closed', async () => {

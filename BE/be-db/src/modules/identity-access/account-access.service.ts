@@ -5,6 +5,19 @@ import { AccountAccessError } from './account-access.error';
 
 @Injectable()
 export class AccountAccessService {
+  async hasValidSessionInTransaction(tx: Prisma.TransactionClient, accountId: string, now: Date): Promise<boolean> {
+    const sessions = await tx.authSession.findMany({ where: { accountId, revokedAt: null, issuedAt: { lte: now }, absoluteExpiresAt: { gt: now } },
+      select: { lastUserActivityAt: true, idleSeconds: true } });
+    return sessions.some((session) => now.getTime() < session.lastUserActivityAt.getTime() + session.idleSeconds * 1000);
+  }
+  async requireActiveAccountInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<void> {
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(accountId)) throw new AccountAccessError('ACCOUNT_UNAVAILABLE');
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM account WHERE id = ${accountId}::uuid FOR UPDATE
+    `;
+    if (locked.length !== 1 || !await this.isActiveAccountInTransaction(tx, accountId))
+      throw new AccountAccessError('ACCOUNT_UNAVAILABLE');
+  }
   async isAddressableAccountInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<boolean> {
     const account = await tx.account.findUnique({ where: { id: accountId }, select: { inaccessibleAt: true } });
     return !!account && !account.inaccessibleAt;
@@ -18,21 +31,8 @@ export class AccountAccessService {
     tx: Prisma.TransactionClient,
     actor: AuthorizedAccountActor,
   ): Promise<void> {
-    if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(actor.accountId)) {
-      throw new AccountAccessError('ACCOUNT_UNAVAILABLE');
-    }
-    // Serialize C1 account-level create/switch decisions and future status changes.
-    const locked = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM account WHERE id = ${actor.accountId}::uuid FOR UPDATE
-    `;
-    if (locked.length !== 1)
-      throw new AccountAccessError('ACCOUNT_UNAVAILABLE');
-    const account = await tx.account.findUnique({
-      where: { id: actor.accountId },
-    });
-    if (account?.status !== 'ACTIVE' || account.inaccessibleAt) {
-      throw new AccountAccessError('ACCOUNT_UNAVAILABLE');
-    }
+    // Serialize account-level decisions before checking the original session.
+    await this.requireActiveAccountInTransaction(tx, actor.accountId);
     // HTTP actors carry the original Backend session; fixture-only actors do not.
     if (actor.sessionId) {
       const rows = await tx.$queryRaw<{ id: string }[]>`

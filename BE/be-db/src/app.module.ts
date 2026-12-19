@@ -10,6 +10,7 @@ import { CameraModule } from './modules/camera/camera.module';
 import { ProfileModule } from './modules/profile/profile.module';
 import { CommunityModule } from './modules/community/community.module';
 import { ModerationModule } from './modules/moderation/moderation.module';
+import { NotificationModule } from './modules/notifications/notification.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { ModerationModule } from './modules/moderation/moderation.module';
     ProfileModule,
     CommunityModule,
     ModerationModule,
+    NotificationModule,
   ],
 })
 export class AppModule {}
