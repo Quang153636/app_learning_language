@@ -20,6 +20,10 @@ import { FixtureTtsAdapter, TTS_PORT } from '../src/modules/vocabulary/tts.port'
 import type { VocabularyContent } from '../src/modules/vocabulary/domain/vocabulary-content';
 import { PracticeProgressService } from '../src/modules/progress/practice-progress.service';
 import { PROGRESS_CLOCK } from '../src/modules/progress/learning-calendar.service';
+import { EnvironmentDeletionMediaWorker } from '../src/flows/environment-lifecycle/environment-deletion-media.worker';
+import { ENVIRONMENT_DELETE_CLOCK } from '../src/flows/environment-lifecycle/delete-environment.flow';
+import { CommunityContentService } from '../src/modules/community/community-content.service';
+import { ModerationService } from '../src/modules/moderation/moderation.service';
 
 describe('Authentication HTTP slice', () => {
   let app: INestApplication;
@@ -27,6 +31,7 @@ describe('Authentication HTTP slice', () => {
   const sent: { email: string; code: string }[] = [];
   const emails: string[] = [];
   let logicalNow: Date | null = null;
+  let deletionNow: Date | null = null;
   const vocabularyFixtures = new Map<string, VocabularyContent>();
   const ttsFixtures = new Map<string, Buffer>();
 
@@ -42,6 +47,8 @@ describe('Authentication HTTP slice', () => {
       .useValue({ isCompromised: async () => false })
       .overrideProvider(PROGRESS_CLOCK)
       .useValue(() => logicalNow ?? new Date())
+      .overrideProvider(ENVIRONMENT_DELETE_CLOCK)
+      .useValue(() => deletionNow ?? new Date())
       .overrideProvider(OBJECT_DETECTION_PORT)
       .useValue({ detect: async () => [
         { instanceId: 'block-1', label: 'red block', box: { x1: 0.1, y1: 0.1, x2: 0.3, y2: 0.8 }, uncertainty: 'LOW' },
@@ -77,6 +84,18 @@ describe('Authentication HTTP slice', () => {
       await prisma.registrationAttempt.deleteMany({ where: { emailKey } });
       await prisma.otpRateState.deleteMany({ where: { emailKey } });
       if (claim?.accountId) {
+        const deletionIds = (await prisma.environmentDeletionReceipt.findMany({ where: { accountId: claim.accountId }, select: { id: true } })).map((row) => row.id);
+        await prisma.durableJob.deleteMany({ where: { jobKind: 'ENVIRONMENT_DELETE_MEDIA', sourceRef: { in: deletionIds } } });
+        await prisma.moderationDecision.deleteMany({ where: { case: { subjectAccountId: claim.accountId } } });
+        await prisma.moderationCase.deleteMany({ where: { subjectAccountId: claim.accountId } });
+        await prisma.communityInteraction.deleteMany({ where: { OR: [
+          { actorAccountId: claim.accountId }, { post: { authorAccountId: claim.accountId } },
+        ] } });
+        await prisma.communityPost.updateMany({ where: { authorAccountId: claim.accountId }, data: { acceptedRevisionId: null } });
+        await prisma.communityComment.updateMany({ where: { authorAccountId: claim.accountId }, data: { acceptedRevisionId: null, parentCommentId: null } });
+        await prisma.communityContentRevision.deleteMany({ where: { authorAccountId: claim.accountId } });
+        await prisma.communityComment.deleteMany({ where: { authorAccountId: claim.accountId } });
+        await prisma.communityPost.deleteMany({ where: { authorAccountId: claim.accountId } });
         await prisma.notificationInbox.deleteMany({ where: { recipientAccountId: claim.accountId } });
         await prisma.notificationPreference.deleteMany({ where: { accountId: claim.accountId } });
         await prisma.accountBlock.deleteMany({ where: { OR: [{ blockerAccountId: claim.accountId }, { blockedAccountId: claim.accountId }] } });
@@ -149,6 +168,7 @@ describe('Authentication HTTP slice', () => {
         });
         await prisma.profileNameRevision.deleteMany({ where: { accountId: claim.accountId } });
         await prisma.profile.deleteMany({ where: { accountId: claim.accountId } });
+        await prisma.environmentDeletionReceipt.deleteMany({ where: { accountId: claim.accountId } });
         await prisma.account.deleteMany({ where: { id: claim.accountId } });
       }
     }
@@ -188,6 +208,267 @@ describe('Authentication HTTP slice', () => {
       .expect(201);
     return login.body.token as string;
   }
+
+  it('E05 accepts exact owner deletion with reauthentication and switches to the chosen surviving Environment', async () => {
+    const token = await registeredSession();
+    const headers = { Authorization: `Bearer ${token}` };
+    const first = await request(app.getHttpServer()).post('/api/v1/me/environments').set(headers)
+      .set('Idempotency-Key', randomUUID()).send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' }).expect(201);
+    const second = await request(app.getHttpServer()).post('/api/v1/me/environments').set(headers)
+      .set('Idempotency-Key', randomUUID()).send({ language: 'ZH', goal: 10 }).expect(201);
+    const session = await request(app.getHttpServer()).get('/api/v1/me/session').set(headers).expect(200);
+    const accountId = session.body.accountId as string;
+    const sessionId = session.body.sessionId as string;
+    const item = await prisma.vocabularyItem.create({ data: { accountId, environmentId: first.body.id,
+      term: 'cup', termKey: 'cup', meaningVi: 'cốc', exampleTarget: 'A cup.', exampleVi: 'Một cái cốc.' } });
+    const survivingItem = await prisma.vocabularyItem.create({ data: { accountId, environmentId: second.body.id,
+      term: '本', termKey: '本', meaningVi: 'sách', exampleTarget: '本です。', exampleVi: 'Đó là sách.' } });
+    const collection = await prisma.collection.create({ data: { accountId, environmentId: first.body.id, name: 'Objects', nameKey: 'objects' } });
+    await prisma.collectionMembership.create({ data: { environmentId: first.body.id, collectionId: collection.id, vocabularyItemId: item.id } });
+    const day = await prisma.learningDay.create({ data: { accountId, ordinal: 1n,
+      startsAt: new Date('2026-12-18T00:00:00Z'), endsAt: new Date('2026-12-20T00:00:00Z'), zoneName: 'UTC', calendarLabel: '2026-12-18' } });
+    const environmentDay = await prisma.environmentDay.create({ data: { accountId, environmentId: first.body.id,
+      learningDayId: day.id, goalTarget: 5, distinctPracticedCount: 1, xpTotal: 5 } });
+    const survivingDay = await prisma.environmentDay.create({ data: { accountId, environmentId: second.body.id,
+      learningDayId: day.id, goalTarget: 10, distinctPracticedCount: 0, xpTotal: 0 } });
+    const study = await prisma.studySession.create({ data: { accountId, environmentId: first.body.id, originSessionId: sessionId,
+      contextVersion: 1n, mode: 'FLASHCARD', sourceKind: 'ALL', status: 'COMPLETED' } });
+    const question = await prisma.studyQuestion.create({ data: { environmentId: first.body.id, sessionId: study.id,
+      vocabularyItemId: item.id, itemMaterialVersion: 1, sequence: 1, front: 'cup', back: 'cốc', status: 'ANSWERED' } });
+    const assessment = await prisma.studyAssessment.create({ data: { questionId: question.id, accountId, environmentId: first.body.id,
+      learningDayId: day.id, originalSequence: 1n, effectiveKind: 'POSITIVE', rating: 'REMEMBERED' } });
+    await prisma.dailyItemCredit.create({ data: { environmentDayId: environmentDay.id, environmentId: first.body.id,
+      vocabularyItemId: item.id, sourceAssessmentId: assessment.id, xpAwarded: 5 } });
+    await prisma.vocabularyProgress.create({ data: { vocabularyItemId: item.id, environmentId: first.body.id,
+      materialVersion: 1, status: 'LEARNING', lastResultId: assessment.id } });
+    const removedPost = await prisma.communityPost.create({ data: { authorAccountId: accountId,
+      originEnvironmentId: first.body.id, languageCode: 'EN', visibility: 'PENDING' } });
+    const removedRevision = await prisma.communityContentRevision.create({ data: { authorAccountId: accountId,
+      originEnvironmentId: first.body.id, postId: removedPost.id, revisionNo: 1, title: 'Objects', body: 'A cup.', status: 'ACCEPTED' } });
+    await prisma.communityPost.update({ where: { id: removedPost.id }, data: { acceptedRevisionId: removedRevision.id, title: 'Objects', body: 'A cup.', visibility: 'VISIBLE' } });
+    const dependentComment = await prisma.communityComment.create({ data: { postId: removedPost.id, authorAccountId: accountId,
+      originEnvironmentId: second.body.id, visibility: 'PENDING' } });
+    await prisma.communityContentRevision.create({ data: { authorAccountId: accountId, originEnvironmentId: second.body.id,
+      commentId: dependentComment.id, revisionNo: 1, body: 'Related reply', status: 'PENDING' } });
+    const survivingPost = await prisma.communityPost.create({ data: { authorAccountId: accountId,
+      originEnvironmentId: second.body.id, languageCode: 'ZH', visibility: 'PENDING' } });
+    await prisma.moderationCase.create({ data: { caseKind: 'REVIEW', subjectAccountId: accountId,
+      subjectEnvironmentId: first.body.id, targetKind: 'POST', targetId: removedPost.id,
+      targetRevisionId: removedRevision.id, targetVersion: 1, reasonCode: 'SCREENING', status: 'UNDER_REVIEW' } });
+    const oldDecisionAt = new Date(Date.now() - 100 * 86_400_000);
+    const oldCase = await prisma.moderationCase.create({ data: { caseKind: 'REPORT', reporterAccountId: accountId,
+      subjectAccountId: accountId, subjectEnvironmentId: first.body.id, targetKind: 'POST', targetId: removedPost.id,
+      targetRevisionId: removedRevision.id, targetVersion: 1, submissionKey: randomUUID(), reasonCode: 'SPAM',
+      status: 'CLOSED', closedAt: oldDecisionAt } });
+    await prisma.moderationDecision.create({ data: { caseId: oldCase.id, reviewerRef: 'local-fixture',
+      authorityRef: 'local-fixture', actionKind: 'HIDE_CONTENT', reasonCode: 'SPAM', decidedAt: oldDecisionAt } });
+    await prisma.notificationInbox.create({ data: { recipientAccountId: accountId, kind: 'LEARNING',
+      sourceEventKey: `TEST_ENV:${first.body.id}`, environmentId: first.body.id, learningDayId: day.id } });
+    await prisma.notificationInbox.create({ data: { recipientAccountId: accountId, kind: 'COMMUNITY',
+      sourceEventKey: `TEST_POST:${removedPost.id}`, targetKind: 'POST', targetId: removedPost.id } });
+    const securityNotice = await prisma.notificationInbox.create({ data: { recipientAccountId: accountId, kind: 'SECURITY_ACCOUNT',
+      sourceEventKey: `TEST_SECURITY:${randomUUID()}` } });
+    const grant = await request(app.getHttpServer()).post('/api/v1/me/reauthentications').set(headers)
+      .send({ password: 'A long safe password 2026!', operationScope: 'ENVIRONMENT_DELETE' }).expect(201);
+    const path = `/api/v1/me/environments/${first.body.id}/deletion-confirmations`;
+    const requestKey = randomUUID();
+    const deletionHeaders = { ...headers, 'Idempotency-Key': requestKey, 'If-Match': first.body.environmentEtag,
+      'X-Environment-Context-Version': '1' };
+    const body = { confirmDeletion: true, replacementEnvironmentId: second.body.id, reauthenticationGrant: grant.body.grant };
+    await request(app.getHttpServer()).post(path).set(deletionHeaders).send({ ...body, confirmDeletion: false }).expect(400);
+    await request(app.getHttpServer()).post(path).set(headers).set('Idempotency-Key', requestKey)
+      .set('X-Environment-Context-Version', '1').send(body).expect(428);
+    await request(app.getHttpServer()).post(path).set(deletionHeaders).send({ ...body, replacementEnvironmentId: null }).expect(409);
+    await request(app.getHttpServer()).post(path).set({ ...deletionHeaders, 'If-Match': '"environment-2"' }).send(body).expect(412);
+    await request(app.getHttpServer()).post(path).set({ ...deletionHeaders, 'X-Environment-Context-Version': '2' }).send(body).expect(412);
+    await request(app.getHttpServer()).post(path).set(deletionHeaders).send({ ...body, reauthenticationGrant: 'a'.repeat(64) }).expect(403);
+    expect(await prisma.learningEnvironment.findUnique({ where: { id: first.body.id } })).not.toBeNull();
+    const deleted = await request(app.getHttpServer()).post(path).set(deletionHeaders).send(body).expect(200);
+    expect(deleted.body).toMatchObject({ environmentId: first.body.id, activeEnvironmentId: second.body.id, status: 'COMPLETE_ACTIVE' });
+    const replay = await request(app.getHttpServer()).post(path).set(deletionHeaders).send(body).expect(200);
+    expect(replay.body.deletionId).toBe(deleted.body.deletionId);
+    await request(app.getHttpServer()).post(path).set(deletionHeaders).send({ ...body, replacementEnvironmentId: null }).expect(409);
+    const active = await request(app.getHttpServer()).get('/api/v1/me/session').set(headers).expect(200);
+    expect(active.body.activeEnvironmentId).toBe(second.body.id);
+    const owned = await request(app.getHttpServer()).get('/api/v1/me/environments').set(headers).expect(200);
+    expect(owned.body.map((row: { id: string }) => row.id)).toEqual([second.body.id]);
+    expect(await prisma.vocabularyItem.count({ where: { environmentId: first.body.id } })).toBe(0);
+    expect(await prisma.collection.count({ where: { environmentId: first.body.id } })).toBe(0);
+    expect(await prisma.studyAssessment.count({ where: { environmentId: first.body.id } })).toBe(0);
+    expect(await prisma.environmentDay.count({ where: { environmentId: first.body.id } })).toBe(0);
+    expect(await prisma.environmentDay.findUnique({ where: { id: survivingDay.id } })).toMatchObject({ id: survivingDay.id });
+    expect(await prisma.learningDay.findUnique({ where: { id: day.id } })).not.toBeNull();
+    expect(await prisma.dailyItemCredit.count({ where: { environmentId: first.body.id } })).toBe(0);
+    expect(await prisma.vocabularyItem.findUnique({ where: { id: survivingItem.id } })).toMatchObject({ id: survivingItem.id, term: '本' });
+    await request(app.getHttpServer()).post(`/api/v1/environments/${first.body.id}/study-sessions`).set(headers)
+      .set('X-Environment-Context-Version', '1').set('Idempotency-Key', randomUUID())
+      .send({ mode: 'FLASHCARD', sourceKind: 'ALL' }).expect(409);
+    await request(app.getHttpServer()).get(`/api/v1/vocabulary-items/${item.id}`).set(headers)
+      .set('X-Environment-Context-Version', '2').expect(404);
+    expect(await prisma.communityPost.findUnique({ where: { id: removedPost.id } })).toBeNull();
+    expect(await prisma.communityComment.findUnique({ where: { id: dependentComment.id } })).toBeNull();
+    expect(await prisma.communityPost.findUnique({ where: { id: survivingPost.id } })).toMatchObject({ id: survivingPost.id });
+    expect(await prisma.notificationInbox.count({ where: { OR: [{ environmentId: first.body.id }, { targetId: removedPost.id }] } })).toBe(0);
+    expect(await prisma.notificationInbox.findUnique({ where: { id: securityNotice.id } })).toMatchObject({ id: securityNotice.id });
+    const pendingAudit = await prisma.moderationCase.findFirstOrThrow({ where: { targetId: removedPost.id, status: 'TARGET_DELETED' } });
+    expect(pendingAudit).toMatchObject({ targetRevisionId: null, targetDeletedAt: expect.any(Date) });
+    expect(await prisma.moderationCase.findUnique({ where: { id: oldCase.id } })).toBeNull();
+    const deletedAt = pendingAudit.targetDeletedAt!;
+    await app.get(ModerationService).purgeExpiredDeletedTargets(new Date(deletedAt.getTime() + 179 * 86_400_000));
+    expect(await prisma.moderationCase.findUnique({ where: { id: pendingAudit.id } })).not.toBeNull();
+    await app.get(ModerationService).purgeExpiredDeletedTargets(new Date(deletedAt.getTime() + 180 * 86_400_000));
+    expect(await prisma.moderationCase.findUnique({ where: { id: pendingAudit.id } })).toBeNull();
+  });
+
+  it('E05 removes the last Environment, completes private Camera cleanup, and recreates the language with a new identity', async () => {
+    const token = await registeredSession(); const headers = { Authorization: `Bearer ${token}` };
+    const created = await request(app.getHttpServer()).post('/api/v1/me/environments').set(headers)
+      .set('Idempotency-Key', randomUUID()).send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' }).expect(201);
+    const session = await request(app.getHttpServer()).get('/api/v1/me/session').set(headers).expect(200);
+    const now = new Date(); deletionNow = now;
+    const oldItem = await prisma.vocabularyItem.create({ data: { accountId: session.body.accountId,
+      environmentId: created.body.id, term: 'old', termKey: 'old', meaningVi: 'cũ', exampleTarget: 'Old.', exampleVi: 'Cũ.' } });
+    const capture = await prisma.cameraRequest.create({ data: { accountId: session.body.accountId,
+      environmentId: created.body.id, originSessionId: session.body.sessionId, contextVersion: 1n,
+      imageDigest: 'a'.repeat(64), width: 1, height: 1, status: 'INVALIDATED', receivedAt: now,
+      useExpiresAt: new Date(now.getTime() + 3_600_000), cleanupDueAt: new Date(now.getTime() + 7_200_000) } });
+    const key = await app.get(CameraMediaStore).write(capture.id, Buffer.from('synthetic local test bytes'));
+    await prisma.cameraMedia.create({ data: { requestId: capture.id, variant: 'ORIENTED', privateObjectKey: key, deleteDueAt: new Date(now.getTime() + 7_200_000) } });
+    const grant = await request(app.getHttpServer()).post('/api/v1/me/reauthentications').set(headers)
+      .send({ password: 'A long safe password 2026!', operationScope: 'ENVIRONMENT_DELETE' }).expect(201);
+    const requestKey = randomUUID();
+    const body = { confirmDeletion: true, replacementEnvironmentId: null, reauthenticationGrant: grant.body.grant };
+    const path = `/api/v1/me/environments/${created.body.id}/deletion-confirmations`;
+    const deletionHeaders = { ...headers, 'Idempotency-Key': requestKey, 'If-Match': created.body.environmentEtag,
+      'X-Environment-Context-Version': '1' };
+    const accepted = await request(app.getHttpServer()).post(path).set(deletionHeaders).send(body).expect(200);
+    expect(accepted.body).toMatchObject({ environmentId: created.body.id, activeEnvironmentId: null,
+      contextVersion: '2', status: 'PENDING_ACTIVE_CLEANUP' });
+    expect((await request(app.getHttpServer()).get('/api/v1/me/session').set(headers).expect(200)).body.activeEnvironmentId).toBeNull();
+    expect(await prisma.cameraRequest.count({ where: { environmentId: created.body.id } })).toBe(0);
+    expect(await app.get(CameraMediaStore).read(key)).toEqual(Buffer.from('synthetic local test bytes'));
+    const remove = jest.spyOn(app.get(CameraMediaStore), 'remove').mockRejectedValueOnce(new Error('synthetic local media failure'));
+    try {
+      await app.get(EnvironmentDeletionMediaWorker).tick();
+      expect((await prisma.environmentDeletionReceipt.findUniqueOrThrow({ where: { id: accepted.body.deletionId } })).status).toBe('PENDING_ACTIVE_CLEANUP');
+      expect(await app.get(CameraMediaStore).read(key)).toEqual(Buffer.from('synthetic local test bytes'));
+      deletionNow = new Date(now.getTime() + 61_000);
+      await app.get(EnvironmentDeletionMediaWorker).tick();
+    } finally { remove.mockRestore(); deletionNow = null; }
+    await expect(app.get(CameraMediaStore).read(key)).rejects.toMatchObject({ code: 'ENOENT' });
+    const receipt = await prisma.environmentDeletionReceipt.findUniqueOrThrow({ where: { id: accepted.body.deletionId } });
+    expect(receipt.status).toBe('COMPLETE_ACTIVE');
+    expect(receipt.completedAt).toBeInstanceOf(Date);
+    expect(receipt.expiresAt.getTime() - receipt.completedAt!.getTime()).toBe(30 * 86_400_000);
+    const overdue = await prisma.environmentDeletionReceipt.create({ data: { accountId: session.body.accountId,
+      environmentId: randomUUID(), activeEnvironmentId: null, contextVersionAfter: 2n,
+      status: 'PENDING_ACTIVE_CLEANUP', acceptedAt: now, cleanupDueAt: new Date(now.getTime() + 86_400_000),
+      expiresAt: new Date(now.getTime() + 31 * 86_400_000) } });
+    const overdueJob = await prisma.durableJob.create({ data: { jobKind: 'ENVIRONMENT_DELETE_MEDIA',
+      sourceKind: 'ENVIRONMENT_DELETION', sourceRef: overdue.id, dedupeKey: `ENVIRONMENT_DELETE_MEDIA:${overdue.id}`,
+      dueAt: now, expiresAt: overdue.cleanupDueAt, status: 'PENDING', payloadMinimal: { keys: [`${randomUUID()}.jpg`] } } });
+    deletionNow = new Date(overdue.cleanupDueAt.getTime() + 1);
+    try { await app.get(EnvironmentDeletionMediaWorker).tick(); }
+    finally { deletionNow = null; }
+    expect((await prisma.durableJob.findUniqueOrThrow({ where: { id: overdueJob.id } })).status).toBe('FAILED');
+    expect((await prisma.environmentDeletionReceipt.findUniqueOrThrow({ where: { id: overdue.id } })).completedAt).toBeNull();
+    const slow = await prisma.environmentDeletionReceipt.create({ data: { accountId: session.body.accountId,
+      environmentId: randomUUID(), activeEnvironmentId: null, contextVersionAfter: 2n,
+      status: 'PENDING_ACTIVE_CLEANUP', acceptedAt: now, cleanupDueAt: new Date(now.getTime() + 86_400_000),
+      expiresAt: new Date(now.getTime() + 31 * 86_400_000) } });
+    const slowJob = await prisma.durableJob.create({ data: { jobKind: 'ENVIRONMENT_DELETE_MEDIA',
+      sourceKind: 'ENVIRONMENT_DELETION', sourceRef: slow.id, dedupeKey: `ENVIRONMENT_DELETE_MEDIA:${slow.id}`,
+      dueAt: now, expiresAt: slow.cleanupDueAt, status: 'PENDING', payloadMinimal: { keys: [`${randomUUID()}.jpg`] } } });
+    const store = app.get(CameraMediaStore); const actualRemove = store.remove.bind(store);
+    const slowRemove = jest.spyOn(store, 'remove').mockImplementationOnce(async (mediaKey) => {
+      await actualRemove(mediaKey); deletionNow = new Date(slow.cleanupDueAt.getTime() + 1);
+    });
+    deletionNow = now;
+    try { await app.get(EnvironmentDeletionMediaWorker).tick(); }
+    finally { slowRemove.mockRestore(); deletionNow = null; }
+    expect((await prisma.durableJob.findUniqueOrThrow({ where: { id: slowJob.id } })).status).toBe('FAILED');
+    expect((await prisma.environmentDeletionReceipt.findUniqueOrThrow({ where: { id: slow.id } })).completedAt).toBeNull();
+    const persistent = await prisma.environmentDeletionReceipt.create({ data: { accountId: session.body.accountId,
+      environmentId: randomUUID(), activeEnvironmentId: null, contextVersionAfter: 2n,
+      status: 'PENDING_ACTIVE_CLEANUP', acceptedAt: now, cleanupDueAt: new Date(now.getTime() + 86_400_000),
+      expiresAt: new Date(now.getTime() + 31 * 86_400_000) } });
+    const persistentJob = await prisma.durableJob.create({ data: { jobKind: 'ENVIRONMENT_DELETE_MEDIA',
+      sourceKind: 'ENVIRONMENT_DELETION', sourceRef: persistent.id, dedupeKey: `ENVIRONMENT_DELETE_MEDIA:${persistent.id}`,
+      dueAt: now, expiresAt: persistent.cleanupDueAt, status: 'PENDING', payloadMinimal: { keys: [`${randomUUID()}.jpg`] } } });
+    const persistentFailure = jest.spyOn(store, 'remove').mockRejectedValue(new Error('synthetic persistent failure'));
+    try {
+      for (const offset of [0, 61_000, 122_000]) {
+        deletionNow = new Date(now.getTime() + offset);
+        await app.get(EnvironmentDeletionMediaWorker).tick();
+      }
+    } finally { persistentFailure.mockRestore(); deletionNow = null; }
+    expect((await prisma.durableJob.findUniqueOrThrow({ where: { id: persistentJob.id } })).status).toBe('FAILED');
+    expect((await prisma.environmentDeletionReceipt.findUniqueOrThrow({ where: { id: persistent.id } })).completedAt).toBeNull();
+    const recovered = await prisma.environmentDeletionReceipt.create({ data: { accountId: session.body.accountId,
+      environmentId: randomUUID(), activeEnvironmentId: null, contextVersionAfter: 2n,
+      status: 'PENDING_ACTIVE_CLEANUP', acceptedAt: now, cleanupDueAt: new Date(now.getTime() + 86_400_000),
+      expiresAt: new Date(now.getTime() + 31 * 86_400_000) } });
+    const recoveredJob = await prisma.durableJob.create({ data: { jobKind: 'ENVIRONMENT_DELETE_MEDIA',
+      sourceKind: 'ENVIRONMENT_DELETION', sourceRef: recovered.id, dedupeKey: `ENVIRONMENT_DELETE_MEDIA:${recovered.id}`,
+      dueAt: now, expiresAt: recovered.cleanupDueAt, status: 'RUNNING', attemptCount: 1,
+      leaseOwner: 'stale-worker', leaseUntil: new Date(now.getTime() - 1), payloadMinimal: { keys: [`${randomUUID()}.jpg`] } } });
+    deletionNow = now;
+    try { await app.get(EnvironmentDeletionMediaWorker).tick(); }
+    finally { deletionNow = null; }
+    expect(await prisma.durableJob.findUnique({ where: { id: recoveredJob.id } })).toBeNull();
+    expect((await prisma.environmentDeletionReceipt.findUniqueOrThrow({ where: { id: recovered.id } })).status).toBe('COMPLETE_ACTIVE');
+    const replay = await request(app.getHttpServer()).post(path).set(deletionHeaders).send(body).expect(200);
+    expect(replay.body).toMatchObject({ deletionId: accepted.body.deletionId, activeEnvironmentId: null, status: 'COMPLETE_ACTIVE' });
+    const recreated = await request(app.getHttpServer()).post('/api/v1/me/environments').set(headers)
+      .set('Idempotency-Key', randomUUID()).send({ language: 'EN', goal: 10, confirmedLearningZone: 'Asia/Tokyo' }).expect(201);
+    expect(recreated.body.id).not.toBe(created.body.id);
+    expect(await prisma.vocabularyItem.findUnique({ where: { id: oldItem.id } })).toBeNull();
+    const owned = await request(app.getHttpServer()).get('/api/v1/me/environments').set(headers).expect(200);
+    expect(owned.body.map((row: { id: string }) => row.id)).toEqual([recreated.body.id]);
+    expect(owned.body[0].progress).toMatchObject({ xpToday: 0, distinctItemsToday: 0 });
+    const oldReplay = await request(app.getHttpServer()).post(path).set(deletionHeaders).send(body).expect(200);
+    expect(oldReplay.body.activeEnvironmentId).toBeNull();
+    deletionNow = new Date(receipt.expiresAt.getTime() + 1);
+    try { await app.get(EnvironmentDeletionMediaWorker).tick(); }
+    finally { deletionNow = null; }
+    expect(await prisma.environmentDeletionReceipt.findUnique({ where: { id: accepted.body.deletionId } })).toBeNull();
+    expect(await prisma.operationReceipt.findFirst({ where: { operationKind: 'DELETE_ENVIRONMENT', outcomeRef: accepted.body.deletionId } })).toBeNull();
+    await request(app.getHttpServer()).post(path).set(deletionHeaders).send(body).expect(404);
+  });
+
+  it('E05 rolls back failed owner cleanup, rejects a foreign owner, and coalesces concurrent replay', async () => {
+    const token = await registeredSession(); const headers = { Authorization: `Bearer ${token}` };
+    const foreignToken = await registeredSession(); const foreignHeaders = { Authorization: `Bearer ${foreignToken}` };
+    const first = await request(app.getHttpServer()).post('/api/v1/me/environments').set(headers)
+      .set('Idempotency-Key', randomUUID()).send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' }).expect(201);
+    const second = await request(app.getHttpServer()).post('/api/v1/me/environments').set(headers)
+      .set('Idempotency-Key', randomUUID()).send({ language: 'JA', goal: 5 }).expect(201);
+    const foreignGrant = await request(app.getHttpServer()).post('/api/v1/me/reauthentications').set(foreignHeaders)
+      .send({ password: 'A long safe password 2026!', operationScope: 'ENVIRONMENT_DELETE' }).expect(201);
+    const path = `/api/v1/me/environments/${second.body.id}/deletion-confirmations`;
+    const requestKey = randomUUID();
+    const body = { confirmDeletion: true, replacementEnvironmentId: null, reauthenticationGrant: foreignGrant.body.grant };
+    const deletionHeaders = { ...headers, 'Idempotency-Key': requestKey, 'If-Match': second.body.environmentEtag,
+      'X-Environment-Context-Version': '1' };
+    await request(app.getHttpServer()).post(path).set({ ...deletionHeaders, ...foreignHeaders }).send(body).expect(404);
+    const grant = await request(app.getHttpServer()).post('/api/v1/me/reauthentications').set(headers)
+      .send({ password: 'A long safe password 2026!', operationScope: 'ENVIRONMENT_DELETE' }).expect(201);
+    body.reauthenticationGrant = grant.body.grant;
+    const failure = jest.spyOn(app.get(CommunityContentService), 'removeEnvironmentInTransaction').mockRejectedValueOnce(new Error('synthetic cleanup failure'));
+    try { await request(app.getHttpServer()).post(path).set(deletionHeaders).send(body).expect(500); }
+    finally { failure.mockRestore(); }
+    expect(await prisma.learningEnvironment.findUnique({ where: { id: second.body.id } })).not.toBeNull();
+    expect((await request(app.getHttpServer()).get('/api/v1/me/session').set(headers).expect(200)).body.activeEnvironmentId).toBe(first.body.id);
+    expect(await prisma.operationReceipt.count({ where: { scopeKind: 'ACCOUNT', operationKind: 'DELETE_ENVIRONMENT', requestKey } })).toBe(0);
+    const [one, two] = await Promise.all([
+      request(app.getHttpServer()).post(path).set(deletionHeaders).send(body),
+      request(app.getHttpServer()).post(path).set(deletionHeaders).send(body),
+    ]);
+    expect([one.status, two.status]).toEqual([200, 200]);
+    expect(one.body.deletionId).toBe(two.body.deletionId);
+    expect(await prisma.learningEnvironment.findUnique({ where: { id: second.body.id } })).toBeNull();
+    expect((await request(app.getHttpServer()).get('/api/v1/me/session').set(headers).expect(200)).body.activeEnvironmentId).toBe(first.body.id);
+  });
 
   it('keeps Profile revision and age declaration private without granting Community access', async () => {
     const token = await registeredSession();
@@ -236,6 +517,11 @@ describe('Authentication HTTP slice', () => {
     await request(app.getHttpServer()).get('/api/v1/me/notifications/unread-count').set(headers).expect(404);
     await request(app.getHttpServer()).put(`/api/v1/me/notifications/${randomUUID()}/read`).set(headers).expect(404);
     await request(app.getHttpServer()).post('/api/v1/me/notifications/read-all').set(headers).send({}).expect(404);
+    const deviceId = randomUUID();
+    await request(app.getHttpServer()).get(`/api/v1/me/devices/${deviceId}/push-binding`).set(headers).expect(404);
+    await request(app.getHttpServer()).put(`/api/v1/me/devices/${deviceId}/push-binding`).set(headers)
+      .send({ token: 'fixture-only' }).expect(404);
+    await request(app.getHttpServer()).delete(`/api/v1/me/devices/${deviceId}/push-binding`).set(headers).expect(404);
   });
 
   it('manages account-wide blocks with the real session and relation version while UGC stays closed', async () => {
@@ -427,6 +713,25 @@ describe('Authentication HTTP slice', () => {
     await request(app.getHttpServer()).patch(itemPath).set(headers).send({ term: 'wrong' }).expect(428);
     await request(app.getHttpServer()).patch(itemPath).set(headers).set('If-Match', detail.headers.etag)
       .send({ term: 'bowl', duplicateReview: { decision: 'CREATE_NEW', reviewedCandidates: [] } }).expect(412);
+    await request(app.getHttpServer()).post(`${itemPath}/deletion-confirmations`).set(headers)
+      .set('If-Match', detail.headers.etag).send({ confirmDeletion: true }).expect(412);
+    await request(app.getHttpServer()).post(`${itemPath}/deletion-confirmations`).set(headers)
+      .set('If-Match', revised.headers.etag).send({ confirmDeletion: true }).expect(204);
+    await request(app.getHttpServer()).get(itemPath).set(headers).expect(404);
+    const redactedHistory = await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/practice-history`).set(headers).expect(200);
+    expect(redactedHistory.body.items[0]).toMatchObject({ assessmentId: acceptedAssessment.body.assessmentId, itemId: null, redacted: true });
+    const redactedStudy = await request(app.getHttpServer()).get(`/api/v1/study-sessions/${studied.body.id}`).set(headers).expect(200);
+    expect(redactedStudy.body.questions[0]).toMatchObject({ front: '', status: 'ANSWERED' });
+    expect(redactedStudy.body.questions[0]).not.toHaveProperty('itemId');
+    await request(app.getHttpServer()).post(`/api/v1/study-sessions/${pendingStudy.body.id}/questions/${pendingStudy.body.questions[0].id}/reveal`)
+      .set(headers).send({ expectedVersion: 1 }).expect(409);
+    await request(app.getHttpServer()).put(`/api/v1/study-sessions/${studied.body.id}/questions/${acceptedQuestion}/assessment`)
+      .set(headers).send({ rating: 'NOT_REMEMBERED', expectedVersion: 1 }).expect(409);
+    await request(app.getHttpServer()).get(availableAudio.body.playbackUrl).set(headers).expect(404);
+    expect((await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/collections`).set(headers).expect(200)).body.items)
+      .toEqual(expect.arrayContaining([expect.objectContaining({ id: collection.body.id, itemCount: 0 })]));
+    expect((await request(app.getHttpServer()).get('/api/v1/me/environments').set('Authorization', `Bearer ${token}`).expect(200)).body[0].progress)
+      .toMatchObject({ distinctItemsToday: creditBeforeEdit.distinctItemsToday, xpToday: creditBeforeEdit.xpToday });
     vocabularyFixtures.delete(`EN:${candidateId}`);
     ttsFixtures.delete('EN:cup:');
   });
@@ -756,6 +1061,13 @@ describe('Authentication HTTP slice', () => {
         'X-Environment-Context-Version': '1',
       })
       .expect(409);
+    await request(app.getHttpServer()).post(`/api/v1/collections/${collectionId}/deletion-confirmations`)
+      .set(headers).set('If-Match', '"collection-3"').send({ confirmDeletion: true }).expect(412);
+    await request(app.getHttpServer()).post(`/api/v1/collections/${collectionId}/deletion-confirmations`)
+      .set(headers).set('If-Match', '"collection-4"').send({ confirmDeletion: true }).expect(204);
+    expect((await request(app.getHttpServer()).get(`/api/v1/environments/${environmentId}/collections`).set(headers).expect(200)).body.items)
+      .not.toEqual(expect.arrayContaining([expect.objectContaining({ id: collectionId })]));
+    expect(await prisma.vocabularyItem.count({ where: { id: items[1].id } })).toBe(1);
     const switched = await request(app.getHttpServer())
       .post('/api/v1/me/environments')
       .set('Authorization', `Bearer ${token}`)

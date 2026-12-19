@@ -13,13 +13,14 @@ import { VocabularyWorker } from './vocabulary.worker';
 import { PronunciationController, PronunciationRequestController, VocabularyCreateController, VocabularyDraftController, VocabularyItemController } from './vocabulary.controller';
 import { VocabularyItemService } from './vocabulary-item.service';
 import { ProgressModule } from '../progress/progress.module';
+import { StudyModule } from '../study/study.module';
 import { LocalAudioStore } from './local-audio.store';
 import { PronunciationService } from './pronunciation.service';
 import { PronunciationWorker } from './pronunciation.worker';
 import { FixtureTtsAdapter, TTS_PORT } from './tts.port';
 
 @Module({
-  imports: [PersistenceModule, LearningEnvironmentModule, CameraModule, IdentityAccessModule, LibrarySaveModule, ProgressModule],
+  imports: [PersistenceModule, LearningEnvironmentModule, CameraModule, IdentityAccessModule, LibrarySaveModule, ProgressModule, StudyModule],
   controllers: [VocabularyCreateController, VocabularyDraftController, VocabularyItemController, PronunciationController, PronunciationRequestController],
   providers: [VocabularyReadService, VocabularyService, VocabularyItemService, VocabularyWorker, PronunciationService, PronunciationWorker, LocalAudioStore, { provide: TTS_PORT, inject: [APP_CONFIG], useFactory: (config: AppConfig) => {
     if (config.environment !== 'development' && config.environment !== 'test') throw new Error('TTS_FIXTURE_DISABLED');
@@ -28,6 +29,6 @@ import { FixtureTtsAdapter, TTS_PORT } from './tts.port';
     if (config.environment !== 'development' && config.environment !== 'test') throw new Error('GENERATION_FIXTURE_DISABLED');
     return new FixtureVocabularyGenerationAdapter();
   } }],
-  exports: [VocabularyReadService, VOCABULARY_GENERATION_PORT],
+  exports: [VocabularyReadService, VocabularyItemService, VOCABULARY_GENERATION_PORT],
 })
 export class VocabularyModule {}

@@ -75,6 +75,38 @@ export class AuthService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
+  async acceptAccountDeletionInTransaction(tx: Prisma.TransactionClient,
+    actor: { accountId: string; sessionId: string }, expectedVersion: number,
+    grant: string, now: Date): Promise<void> {
+    if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1 || !Number.isFinite(now.getTime()))
+      throw new Error('ACCOUNT_DELETION_INVALID');
+    await this.consumeReauth(tx, actor, grant, 'ACCOUNT_DELETE');
+    const changed = await tx.account.updateMany({ where: { id: actor.accountId, status: 'ACTIVE',
+      inaccessibleAt: null, version: expectedVersion }, data: { status: 'DELETING', inaccessibleAt: now,
+      version: { increment: 1 } } });
+    if (changed.count !== 1) throw new Error('ACCOUNT_VERSION_CONFLICT');
+    await tx.authSession.updateMany({ where: { accountId: actor.accountId, revokedAt: null }, data: { revokedAt: now } });
+    await tx.reauthGrant.updateMany({ where: { accountId: actor.accountId, revokedAt: null }, data: { revokedAt: now } });
+  }
+
+  async removeAccountInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<void> {
+    const claims = await tx.emailClaim.findMany({ where: { accountId }, select: { emailKey: true, registrationId: true } });
+    const registrationIds = claims.flatMap((row) => row.registrationId ? [row.registrationId] : []);
+    const emailKeys = claims.map((row) => row.emailKey);
+    await tx.reauthGrant.deleteMany({ where: { accountId } });
+    await tx.authSession.deleteMany({ where: { accountId } });
+    await tx.passwordCredential.deleteMany({ where: { accountId } });
+    await tx.emailClaim.deleteMany({ where: { accountId } });
+    if (registrationIds.length) {
+      await tx.otpChallenge.deleteMany({ where: { flowId: { in: registrationIds } } });
+      await tx.verificationProof.deleteMany({ where: { flowId: { in: registrationIds } } });
+      await tx.registrationPolicyAction.deleteMany({ where: { registrationId: { in: registrationIds } } });
+      await tx.registrationAttempt.deleteMany({ where: { id: { in: registrationIds } } });
+    }
+    if (emailKeys.length) await tx.otpRateState.deleteMany({ where: { emailKey: { in: emailKeys } } });
+    await tx.account.delete({ where: { id: accountId } });
+  }
+
   async startEmailRegistration(
     input: StartEmailRegistration,
   ): Promise<{ attemptId: string; flowSecret: string }> {

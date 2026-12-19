@@ -10,9 +10,12 @@ import { CommunityBlockService } from '../src/modules/community/community-block.
 import { CommunityContentService } from '../src/modules/community/community-content.service';
 import { ModerationService } from '../src/modules/moderation/moderation.service';
 import { denyAllModerationAuthority } from '../src/modules/moderation/moderation-authority';
+import { CommunityDeletionFlow } from '../src/flows/community-deletion/community-deletion.flow';
+import { NotificationService } from '../src/modules/notifications/notification.service';
 
 describe('C5.3 Moderation with PostgreSQL', () => {
   let prisma: PrismaService, community: CommunityContentService, moderation: ModerationService, runtimeModeration: ModerationService, profile: ProfileService;
+  let deletion: CommunityDeletionFlow;
   const accounts: string[] = [];
   async function learner() {
     const accountId = randomUUID(); accounts.push(accountId); const now = new Date();
@@ -36,8 +39,10 @@ describe('C5.3 Moderation with PostgreSQL', () => {
         ? { reviewerRef: 'fixture-staff', authorityRef: `fixture-${scope}` } : null,
     });
     runtimeModeration = new ModerationService(prisma, community, profile, access, accountsAccess, denyAllModerationAuthority);
+    deletion = new CommunityDeletionFlow(prisma, access, community, moderation, new NotificationService(prisma, accountsAccess));
   });
   afterAll(async () => {
+    await prisma.notificationInbox.deleteMany({ where: { recipientAccountId: { in: accounts } } });
     await prisma.moderationDecision.deleteMany({ where: { case: { subjectAccountId: { in: accounts } } } });
     await prisma.moderationCase.deleteMany({ where: { subjectAccountId: { in: accounts } } });
     await prisma.communityPost.updateMany({ where: { authorAccountId: { in: accounts } }, data: { acceptedRevisionId: null } });
@@ -171,5 +176,103 @@ describe('C5.3 Moderation with PostgreSQL', () => {
     await expect(moderation.decide(review.id, 1, 'ACCEPT_REVISION', 'SAFE', 'staff:CONTENT')).rejects.toMatchObject({ code: 'TARGET_UNAVAILABLE' });
     expect(await prisma.moderationDecision.count({ where: { caseId: review.id } })).toBe(0);
     expect(await prisma.communityPost.findUniqueOrThrow({ where: { id: post.id } })).toMatchObject({ visibility: 'DELETED', title: null, body: null });
+  });
+
+  it('U05 removes one authored thread, notices and revision text while retaining scoped audit', async () => {
+    const author = await learner(), reader = await learner();
+    const post = await community.stagePost(author.actor, author.environmentId, 1n, 'Delete thread', 'Private fixture body');
+    const revision = await prisma.communityContentRevision.findFirstOrThrow({ where: { postId: post.id } });
+    const review = await moderation.openReview('POST', post.id, revision.id);
+    await moderation.decide(review.id, 1, 'ACCEPT_REVISION', 'SAFE', 'staff:CONTENT');
+    const reply = await community.stageComment(reader.actor, reader.environmentId, 1n, post.id, null, 'Reply to remove');
+    const pending = await community.stagePostEdit(author.actor, author.environmentId, 1n, post.id, 2, 'Pending title', 'Pending private text');
+    const lateReview = await moderation.openReview('POST', post.id, pending.id);
+    await prisma.notificationInbox.create({ data: { recipientAccountId: reader.actor.accountId, kind: 'COMMUNITY',
+      sourceEventKey: `POST:${post.id}`, targetKind: 'POST', targetId: post.id } });
+    const other = await community.stagePost(author.actor, author.environmentId, 1n, 'Independent', 'Independent body');
+    await deletion.deletePost(author.actor, author.environmentId, 1n, post.id, 3, true);
+    expect(await prisma.communityPost.findUnique({ where: { id: post.id } })).toBeNull();
+    expect(await prisma.communityComment.findUnique({ where: { id: reply.id } })).toBeNull();
+    expect(await prisma.communityContentRevision.count({ where: { postId: post.id } })).toBe(0);
+    expect(await prisma.notificationInbox.count({ where: { targetId: post.id } })).toBe(0);
+    expect(await prisma.communityPost.findUnique({ where: { id: other.id } })).not.toBeNull();
+    expect(await prisma.moderationCase.findUniqueOrThrow({ where: { id: lateReview.id } })).toMatchObject({ status: 'TARGET_DELETED', targetRevisionId: null });
+    expect(await prisma.moderationDecision.findFirstOrThrow({ where: { caseId: review.id } })).toMatchObject({ contentRevisionId: null });
+    await expect(moderation.decide(lateReview.id, 1, 'ACCEPT_REVISION', 'SAFE', 'staff:CONTENT')).rejects.toMatchObject({ code: 'CASE_CLOSED' });
+  });
+
+  it('expires an undecided live-target report 90 days after report creation', async () => {
+    const author = await learner(), reporter = await learner();
+    const post = await community.stagePost(author.actor, author.environmentId, 1n, 'Report target', 'Safe fixture body');
+    const revision = await prisma.communityContentRevision.findFirstOrThrow({ where: { postId: post.id } });
+    const review = await moderation.openReview('POST', post.id, revision.id);
+    await moderation.decide(review.id, 1, 'ACCEPT_REVISION', 'SAFE', 'staff:CONTENT');
+    const reported = await moderation.submitReport(reporter.actor, reporter.environmentId, 1n, {
+      targetKind: 'POST', targetId: post.id, targetVersion: 2, targetRevisionId: revision.id,
+      reasonCode: 'SPAM', submissionKey: randomUUID(),
+    });
+    const now = new Date();
+    await prisma.moderationCase.update({ where: { id: reported.id }, data: { createdAt: new Date(now.getTime() - 90 * 86_400_000 + 3_600_000) } });
+    expect(await moderation.purgeExpiredDeletedTargets(now)).toBe(0);
+    await prisma.moderationCase.update({ where: { id: reported.id }, data: { createdAt: new Date(now.getTime() - 90 * 86_400_000) } });
+    await expect(moderation.decide(reported.id, 1, 'HIDE_CONTENT', 'SPAM', 'staff:CONTENT'))
+      .rejects.toMatchObject({ code: 'CASE_EXPIRED' });
+    const sweeps = await Promise.all([moderation.purgeExpiredDeletedTargets(now), moderation.purgeExpiredDeletedTargets(now)]);
+    expect(sweeps[0] + sweeps[1]).toBe(1);
+    expect(await prisma.moderationCase.findUnique({ where: { id: reported.id } })).toBeNull();
+    expect(await prisma.communityPost.findUnique({ where: { id: post.id } })).not.toBeNull();
+  });
+
+  it('expires an undecided live-target REVIEW 90 days after creation without publishing its revision', async () => {
+    const author = await learner();
+    const post = await community.stagePost(author.actor, author.environmentId, 1n, 'Aging review', 'Pending private text');
+    const revision = await prisma.communityContentRevision.findFirstOrThrow({ where: { postId: post.id } });
+    const review = await moderation.openReview('POST', post.id, revision.id);
+    const now = new Date();
+    await prisma.moderationCase.update({ where: { id: review.id }, data: { createdAt: new Date(now.getTime() - 90 * 86_400_000) } });
+    await expect(moderation.decide(review.id, 1, 'ACCEPT_REVISION', 'SAFE', 'staff:CONTENT'))
+      .rejects.toMatchObject({ code: 'CASE_EXPIRED' });
+    expect(await moderation.purgeExpiredDeletedTargets(now)).toBe(1);
+    expect(await prisma.moderationCase.findUnique({ where: { id: review.id } })).toBeNull();
+    expect(await prisma.communityPost.findUniqueOrThrow({ where: { id: post.id } })).toMatchObject({ visibility: 'PENDING', title: null, body: null });
+  });
+
+  it('U09 removes an authored comment and dependent reply without removing the live post', async () => {
+    const author = await learner(), commenter = await learner();
+    const post = await community.stagePost(author.actor, author.environmentId, 1n, 'Live thread', 'Live body');
+    const postRevision = await prisma.communityContentRevision.findFirstOrThrow({ where: { postId: post.id } });
+    const review = await moderation.openReview('POST', post.id, postRevision.id);
+    await moderation.decide(review.id, 1, 'ACCEPT_REVISION', 'SAFE', 'staff:CONTENT');
+    const parent = await community.stageComment(commenter.actor, commenter.environmentId, 1n, post.id, null, 'Own comment');
+    const commentRevision = await prisma.communityContentRevision.findFirstOrThrow({ where: { commentId: parent.id } });
+    const commentReview = await moderation.openReview('COMMENT', parent.id, commentRevision.id);
+    await moderation.decide(commentReview.id, 1, 'ACCEPT_REVISION', 'SAFE', 'staff:CONTENT');
+    const reply = await community.stageComment(author.actor, author.environmentId, 1n, post.id, parent.id, 'Dependent reply');
+    await prisma.notificationInbox.create({ data: { recipientAccountId: author.actor.accountId, kind: 'COMMUNITY',
+      sourceEventKey: `COMMENT:${parent.id}`, targetKind: 'COMMENT', targetId: parent.id } });
+    await deletion.deleteComment(commenter.actor, commenter.environmentId, 1n, parent.id, 2);
+    expect(await prisma.communityComment.findUnique({ where: { id: parent.id } })).toBeNull();
+    expect(await prisma.communityComment.findUnique({ where: { id: reply.id } })).toBeNull();
+    expect(await prisma.notificationInbox.count({ where: { targetId: parent.id } })).toBe(0);
+    expect(await community.readVisible(author.actor, author.environmentId, 1n, post.id)).toMatchObject({ id: post.id });
+  });
+
+  it('rejects foreign, stale and unconfirmed U05 deletion; concurrent requests have one effect', async () => {
+    const author = await learner(), other = await learner();
+    const post = await community.stagePost(author.actor, author.environmentId, 1n, 'Concurrent target', 'Pending text');
+    await expect(deletion.deletePost(other.actor, other.environmentId, 1n, post.id, 1, true))
+      .rejects.toMatchObject({ code: 'TARGET_UNAVAILABLE' });
+    await expect(deletion.deletePost(author.actor, author.environmentId, 0n, post.id, 1, true)).rejects.toBeDefined();
+    await expect(deletion.deletePost(author.actor, author.environmentId, 1n, post.id, 1, false))
+      .rejects.toMatchObject({ code: 'DELETION_INVALID' });
+    await expect(deletion.deletePost(author.actor, author.environmentId, 1n, post.id, 2, true))
+      .rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+    const outcomes = await Promise.allSettled([
+      deletion.deletePost(author.actor, author.environmentId, 1n, post.id, 1, true),
+      deletion.deletePost(author.actor, author.environmentId, 1n, post.id, 1, true),
+    ]);
+    expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(await prisma.communityPost.findUnique({ where: { id: post.id } })).toBeNull();
+    expect(await prisma.communityContentRevision.count({ where: { postId: post.id } })).toBe(0);
   });
 });

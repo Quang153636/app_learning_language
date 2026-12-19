@@ -24,6 +24,73 @@ export class CommunityContentService {
     private readonly blocks: CommunityBlockService, private readonly accounts: AccountAccessService,
     private readonly environments: EnvironmentService) {}
 
+  async planEnvironmentRemovalInTransaction(tx: Prisma.TransactionClient, accountId: string, environmentId: string): Promise<{ postIds: string[]; commentIds: string[]; revisionIds: string[] }> {
+    const posts = await tx.communityPost.findMany({ where: { authorAccountId: accountId, originEnvironmentId: environmentId }, select: { id: true } });
+    const postIds = posts.map((post) => post.id);
+    const comments = await tx.communityComment.findMany({ where: { OR: [
+      { authorAccountId: accountId, originEnvironmentId: environmentId }, { postId: { in: postIds } },
+    ] }, select: { id: true } });
+    const selected = new Set(comments.map((comment) => comment.id));
+    let frontier = [...selected];
+    while (frontier.length) {
+      const replies = await tx.communityComment.findMany({ where: { parentCommentId: { in: frontier } }, select: { id: true } });
+      frontier = replies.map((reply) => reply.id).filter((id) => !selected.has(id));
+      for (const id of frontier) selected.add(id);
+    }
+    const commentIds = [...selected];
+    const revisions = await tx.communityContentRevision.findMany({ where: { OR: [
+      { postId: { in: postIds } }, { commentId: { in: commentIds } },
+      { authorAccountId: accountId, originEnvironmentId: environmentId },
+    ] }, select: { id: true } });
+    return { postIds, commentIds, revisionIds: revisions.map((revision) => revision.id) };
+  }
+
+  async removeEnvironmentInTransaction(tx: Prisma.TransactionClient, accountId: string, environmentId: string,
+    targets: { postIds: string[]; commentIds: string[]; revisionIds: string[] }): Promise<void> {
+    await tx.communityInteraction.deleteMany({ where: { OR: [
+      { actorAccountId: accountId, originEnvironmentId: environmentId }, { postId: { in: targets.postIds } },
+    ] } });
+    await this.removeTargetsInTransaction(tx, targets);
+  }
+
+  async planPostRemovalInTransaction(tx: Prisma.TransactionClient, postId: string): Promise<{ postIds: string[]; commentIds: string[]; revisionIds: string[] }> {
+    const comments = await tx.communityComment.findMany({ where: { postId }, select: { id: true } });
+    const commentIds = comments.map((row) => row.id);
+    const revisions = await tx.communityContentRevision.findMany({ where: { OR: [
+      { postId }, { commentId: { in: commentIds } },
+    ] }, select: { id: true } });
+    return { postIds: [postId], commentIds, revisionIds: revisions.map((row) => row.id) };
+  }
+
+  async planCommentRemovalInTransaction(tx: Prisma.TransactionClient, commentId: string): Promise<{ postIds: string[]; commentIds: string[]; revisionIds: string[] }> {
+    const selected = new Set([commentId]);
+    let frontier = [commentId];
+    while (frontier.length) {
+      const replies = await tx.communityComment.findMany({ where: { parentCommentId: { in: frontier } }, select: { id: true } });
+      frontier = replies.map((row) => row.id).filter((id) => !selected.has(id));
+      for (const id of frontier) selected.add(id);
+    }
+    const commentIds = [...selected];
+    const revisions = await tx.communityContentRevision.findMany({ where: { commentId: { in: commentIds } }, select: { id: true } });
+    return { postIds: [], commentIds, revisionIds: revisions.map((row) => row.id) };
+  }
+
+  async lockRemovalTargetsInTransaction(tx: Prisma.TransactionClient,
+    targets: { postIds: string[]; commentIds: string[] }): Promise<void> {
+    for (const id of [...targets.postIds].sort()) await tx.$queryRaw`SELECT id FROM community_post WHERE id = ${id}::uuid FOR UPDATE`;
+    for (const id of [...targets.commentIds].sort()) await tx.$queryRaw`SELECT id FROM community_comment WHERE id = ${id}::uuid FOR UPDATE`;
+  }
+
+  async removeTargetsInTransaction(tx: Prisma.TransactionClient,
+    targets: { postIds: string[]; commentIds: string[]; revisionIds: string[] }): Promise<void> {
+    await tx.communityInteraction.deleteMany({ where: { postId: { in: targets.postIds } } });
+    await tx.communityPost.updateMany({ where: { id: { in: targets.postIds } }, data: { acceptedRevisionId: null } });
+    await tx.communityComment.updateMany({ where: { id: { in: targets.commentIds } }, data: { acceptedRevisionId: null, parentCommentId: null } });
+    await tx.communityContentRevision.deleteMany({ where: { id: { in: targets.revisionIds } } });
+    await tx.communityComment.deleteMany({ where: { id: { in: targets.commentIds } } });
+    await tx.communityPost.deleteMany({ where: { id: { in: targets.postIds } } });
+  }
+
   async reviewTargetInTransaction(tx: Prisma.TransactionClient, kind: 'POST' | 'COMMENT', targetId: string, revisionId: string): Promise<{ accountId: string; environmentId: string; version: number }> {
     const revision = await tx.communityContentRevision.findUnique({ where: { id: revisionId } });
     if (!revision || revision.status !== 'PENDING' || (kind === 'POST' ? revision.postId !== targetId : revision.commentId !== targetId))

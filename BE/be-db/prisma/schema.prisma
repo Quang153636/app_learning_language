@@ -25,12 +25,15 @@ model DurableJob {
   lastErrorCode  String?   @map("last_error_code")
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  notificationDeliveries NotificationDelivery[]
 
   @@map("durable_job")
 }
 
 model Account {
   id                     String                @id @default(uuid()) @db.Uuid
+  deletionRequest        AccountDeletionRequest?
+  environmentDeletions   EnvironmentDeletionReceipt[]
   contactEmail           String                @map("contact_email")
   contactEmailVerifiedAt DateTime              @map("contact_email_verified_at") @db.Timestamptz(6)
   displayName            String?               @map("display_name")
@@ -40,6 +43,7 @@ model Account {
   inaccessibleAt         DateTime?             @map("inaccessible_at") @db.Timestamptz(6)
   environments           LearningEnvironment[]
   activeEnvironment      ActiveEnvironment?
+  devicePushBindings     DevicePushBinding[]
   learningCalendar       LearningCalendar?
   learningDays           LearningDay[]
   vocabularyItems        VocabularyItem[]
@@ -68,6 +72,23 @@ model Account {
   moderationSubjects       ModerationCase[] @relation("ModerationSubject")
 
   @@map("account")
+}
+
+// I21 internal lifecycle; Account FK detaches when active data is physically erased.
+model AccountDeletionRequest {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  accountId       String?  @unique @map("account_id") @db.Uuid
+  acceptedAt      DateTime @map("accepted_at") @db.Timestamptz(6)
+  activeDataDueAt DateTime @map("active_data_due_at") @db.Timestamptz(6)
+  status          String
+  completedAt     DateTime? @map("completed_at") @db.Timestamptz(6)
+  expiresAt       DateTime @map("expires_at") @db.Timestamptz(6)
+  version         Int      @default(1)
+  account         Account? @relation(fields: [accountId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([status, activeDataDueAt], map: "account_deletion_request_status_due_idx")
+  @@index([expiresAt], map: "account_deletion_request_expiry_idx")
+  @@map("account_deletion_request")
 }
 
 model Profile {
@@ -255,6 +276,7 @@ model NotificationInbox {
   recipient          Account @relation(fields: [recipientAccountId], references: [id], onDelete: Restrict)
   environment        LearningEnvironment? @relation(fields: [recipientAccountId, environmentId], references: [accountId, id], onDelete: Restrict, map: "notification_inbox_recipient_environment_fkey")
   learningDay        LearningDay? @relation(fields: [recipientAccountId, learningDayId], references: [accountId, id], onDelete: Restrict, map: "notification_inbox_recipient_learning_day_fkey")
+  deliveries         NotificationDelivery[]
 
   @@unique([recipientAccountId, sourceEventKey])
   @@index([recipientAccountId, sequence])
@@ -278,6 +300,7 @@ model ModerationCase {
   parentCaseId         String?   @map("parent_case_id") @db.Uuid
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   closedAt             DateTime? @map("closed_at") @db.Timestamptz(6)
+  targetDeletedAt      DateTime? @map("target_deleted_at") @db.Timestamptz(6)
   version              Int       @default(1)
   reporter             Account?  @relation("ModerationReporter", fields: [reporterAccountId], references: [id], onDelete: Restrict)
   subject              Account   @relation("ModerationSubject", fields: [subjectAccountId], references: [id], onDelete: Restrict)
@@ -296,6 +319,7 @@ model ModerationDecision {
   actionKind            String   @map("action_kind")
   reasonCode            String   @map("reason_code")
   contentRevisionId     String?  @map("content_revision_id") @db.Uuid
+  contentRedactedAt     DateTime? @map("content_redacted_at") @db.Timestamptz(6)
   profileNameRevisionId String?  @map("profile_name_revision_id") @db.Uuid
   decidedAt             DateTime @default(now()) @map("decided_at") @db.Timestamptz(6)
   case                  ModerationCase @relation(fields: [caseId], references: [id], onDelete: Restrict)
@@ -303,6 +327,7 @@ model ModerationDecision {
   profileNameRevision   ProfileNameRevision? @relation(fields: [profileNameRevisionId], references: [id], onDelete: Restrict)
 
   @@index([caseId, decidedAt])
+  @@index([decidedAt, caseId], map: "moderation_decision_decided_at_case_idx")
   @@unique([caseId], map: "moderation_decision_one_per_case")
   @@map("moderation_decision")
 }
@@ -420,10 +445,58 @@ model AuthSession {
   reauthGrants       ReauthGrant[]
   studySessions      StudySession[]
   cameraRequests     CameraRequest[]
+  devicePushBindings DevicePushBinding[]
 
   @@unique([accountId, id])
   @@index([accountId, revokedAt])
   @@map("auth_session")
+}
+
+model DevicePushBinding {
+  id                    String    @id @default(uuid()) @db.Uuid
+  accountId             String    @map("account_id") @db.Uuid
+  sessionId             String    @map("session_id") @db.Uuid
+  deviceKey             String    @map("device_key") @db.Uuid
+  pushAddressCiphertext Bytes     @map("push_address_ciphertext")
+  pushAddressDigest     String    @map("push_address_digest")
+  tokenVersion          Int       @default(1) @map("token_version")
+  osPermissionReported  Boolean   @map("os_permission_reported")
+  permissionReportedAt  DateTime? @map("permission_reported_at") @db.Timestamptz(6)
+  validAt               DateTime  @map("valid_at") @db.Timestamptz(6)
+  invalidatedAt         DateTime? @map("invalidated_at") @db.Timestamptz(6)
+  account               Account   @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  session               AuthSession @relation(fields: [accountId, sessionId], references: [accountId, id], onDelete: Restrict)
+  deliveries            NotificationDelivery[]
+
+  @@unique([accountId, deviceKey])
+  @@index([accountId, sessionId, invalidatedAt])
+  @@map("device_push_binding")
+}
+
+model NotificationDelivery {
+  id                     String    @id @default(uuid()) @db.Uuid
+  jobId                  String    @map("job_id") @db.Uuid
+  inboxId                String?   @map("inbox_id") @db.Uuid
+  channel                String
+  deviceBindingId        String?   @map("device_binding_id") @db.Uuid
+  bindingTokenVersion    Int?      @map("binding_token_version")
+  recipientRole          String?   @map("recipient_role")
+  destinationCiphertext  Bytes?    @map("destination_ciphertext")
+  destinationDigest      String?   @map("destination_digest")
+  attemptCount           Int       @default(0) @map("attempt_count")
+  status                 String    @default("PENDING")
+  leaseOwner             String?   @map("lease_owner")
+  leaseUntil             DateTime? @map("lease_until") @db.Timestamptz(6)
+  nextAttemptAt          DateTime? @map("next_attempt_at") @db.Timestamptz(6)
+  sentAt                 DateTime? @map("sent_at") @db.Timestamptz(6)
+  lastErrorCode          String?   @map("last_error_code")
+  job                    DurableJob @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  inbox                  NotificationInbox? @relation(fields: [inboxId], references: [id], onDelete: Restrict)
+  deviceBinding          DevicePushBinding? @relation(fields: [deviceBindingId], references: [id], onDelete: Restrict)
+
+  @@unique([jobId, channel, deviceBindingId])
+  @@index([status, nextAttemptAt])
+  @@map("notification_delivery")
 }
 
 model ReauthGrant {
@@ -611,6 +684,24 @@ model OperationReceipt {
   @@map("operation_receipt")
 }
 
+// E05 outcome is independent of the physically removed Environment row.
+model EnvironmentDeletionReceipt {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  accountId              String   @map("account_id") @db.Uuid
+  environmentId          String   @unique @map("environment_id") @db.Uuid
+  activeEnvironmentId    String?  @map("active_environment_id") @db.Uuid
+  contextVersionAfter    BigInt   @map("context_version_after")
+  status                 String
+  acceptedAt             DateTime @map("accepted_at") @db.Timestamptz(6)
+  cleanupDueAt           DateTime @map("cleanup_due_at") @db.Timestamptz(6)
+  completedAt            DateTime? @map("completed_at") @db.Timestamptz(6)
+  expiresAt              DateTime @map("expires_at") @db.Timestamptz(6)
+  account                Account  @relation(fields: [accountId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([accountId, expiresAt], map: "environment_deletion_receipt_account_expiry_idx")
+  @@map("environment_deletion_receipt")
+}
+
 // A saved item identity only. C2 has no production creation path until Camera provenance exists.
 model VocabularyItem {
   id                  String                 @id @default(uuid()) @db.Uuid
@@ -636,9 +727,6 @@ model VocabularyItem {
   account             Account                @relation(fields: [accountId], references: [id])
   environment         LearningEnvironment    @relation(fields: [accountId, environmentId], references: [accountId, id])
   memberships         CollectionMembership[]
-  studyQuestions      StudyQuestion[]
-  studyOptions        StudyOption[]
-  credits DailyItemCredit[]
   progress VocabularyProgress?
   sourceDraft VocabularyDraft? @relation(fields: [sourceDraftId], references: [id], onDelete: SetNull)
 
@@ -702,7 +790,6 @@ model Collection {
   account       Account                @relation(fields: [accountId], references: [id])
   environment   LearningEnvironment    @relation(fields: [accountId, environmentId], references: [accountId, id])
   memberships   CollectionMembership[]
-  studySessions StudySession[]
 
   @@unique([environmentId, id])
   @@index([environmentId, createdAt, id])
@@ -739,7 +826,6 @@ model StudySession {
   account            Account             @relation(fields: [accountId], references: [id])
   environment        LearningEnvironment @relation(fields: [accountId, environmentId], references: [accountId, id])
   originSession      AuthSession         @relation(fields: [accountId, originSessionId], references: [accountId, id])
-  sourceCollection Collection? @relation(fields: [environmentId, sourceCollectionId], references: [environmentId, id])
   questions          StudyQuestion[]
 
   @@unique([environmentId, id])
@@ -765,7 +851,6 @@ model StudyQuestion {
   quizDirection       String?        @map("quiz_direction")
   options             StudyOption[]
   session             StudySession   @relation(fields: [environmentId, sessionId], references: [environmentId, id])
-  vocabularyItem      VocabularyItem @relation(fields: [environmentId, vocabularyItemId], references: [environmentId, id])
   assessment StudyAssessment?
 
   @@unique([environmentId, id])
@@ -784,7 +869,6 @@ model StudyOption {
   text                  String
   isCorrect             Boolean        @map("is_correct")
   question              StudyQuestion  @relation(fields: [environmentId, questionId], references: [environmentId, id])
-  sourceItem            VocabularyItem @relation(fields: [environmentId, sourceItemId], references: [environmentId, id])
 
   @@unique([questionId, position])
   @@index([environmentId, sourceItemId])
@@ -846,7 +930,6 @@ model DailyItemCredit {
   creditedAt DateTime @default(now()) @map("credited_at") @db.Timestamptz(6)
   environmentDay EnvironmentDay @relation(fields: [environmentId, environmentDayId], references: [environmentId, id])
   environment LearningEnvironment @relation(fields: [environmentId], references: [id])
-  vocabularyItem VocabularyItem @relation(fields: [environmentId, vocabularyItemId], references: [environmentId, id])
   sourceAssessment StudyAssessment @relation(fields: [environmentId, sourceAssessmentId], references: [environmentId, id])
 
   @@id([environmentDayId, vocabularyItemId])

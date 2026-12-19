@@ -18,6 +18,30 @@ export interface PracticeProgressResult {
 export class PracticeProgressService {
   constructor(private readonly calendar: LearningCalendarService) {}
 
+  async removeAccountCalendarInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<void> {
+    await tx.learningDay.deleteMany({ where: { accountId } });
+    await tx.learningCalendar.deleteMany({ where: { accountId } });
+  }
+
+  async removeEnvironmentInTransaction(tx: Prisma.TransactionClient, environmentId: string): Promise<string[]> {
+    const days = await tx.environmentDay.findMany({ where: { environmentId }, select: { learningDayId: true } });
+    await tx.dailyItemCredit.deleteMany({ where: { environmentId } });
+    await tx.vocabularyProgress.deleteMany({ where: { environmentId } });
+    await tx.environmentDay.deleteMany({ where: { environmentId } });
+    await tx.environmentGoal.deleteMany({ where: { environmentId } });
+    return days.map((day) => day.learningDayId);
+  }
+
+  async removeOrphanLearningDaysInTransaction(tx: Prisma.TransactionClient, accountId: string, candidateIds: readonly string[]): Promise<void> {
+    if (!candidateIds.length) return;
+    await tx.learningDay.deleteMany({ where: { id: { in: [...new Set(candidateIds)] }, accountId,
+      environmentDays: { none: {} }, assessments: { none: {} }, notificationInbox: { none: {} } } });
+  }
+
+  async removeCurrentItemInTransaction(tx: Prisma.TransactionClient, environmentId: string, itemId: string): Promise<void> {
+    await tx.vocabularyProgress.deleteMany({ where: { environmentId, vocabularyItemId: itemId } });
+  }
+
   async readItemStateInTransaction(tx: Prisma.TransactionClient, accountId: string, environmentId: string, itemId: string, materialVersion: number): Promise<{ status: VocabularyStatus; reviewDue: boolean; nextDueOrdinal: string | null }> {
     const ordinal = await this.calendar.currentOrdinalForReadInTransaction(tx, accountId);
     const progress = await tx.vocabularyProgress.findUnique({ where: { vocabularyItemId: itemId } });

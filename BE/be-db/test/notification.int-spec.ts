@@ -4,6 +4,7 @@ import { PrismaService } from '../src/platform/persistence/prisma.service';
 import { AccountAccessService } from '../src/modules/identity-access/account-access.service';
 import type { AuthorizedAccountActor } from '../src/modules/identity-access/actor-context';
 import { NotificationService } from '../src/modules/notifications/notification.service';
+import { NotificationRetentionWorker } from '../src/modules/notifications/notification-retention.worker';
 
 describe('C6.1 Notification foundation with PostgreSQL', () => {
   let db: PrismaService;
@@ -99,5 +100,25 @@ describe('C6.1 Notification foundation with PostgreSQL', () => {
     await db.account.update({ where: { id: owner.actor.accountId }, data: { status: 'SUSPENDED' } });
     await expect(notifications.list(owner.actor, { category: 'ALL' })).rejects.toBeDefined();
     await expect(db.$transaction((tx) => notifications.recordSecurityIntentInTransaction(tx, owner.actor.accountId, 'METHOD_CHANGED', randomUUID()))).rejects.toBeDefined();
+  });
+
+  it('purges Inbox at 30 days from event creation without touching a younger Account notice', async () => {
+    const owner = await learner(), other = await learner();
+    const now = new Date();
+    const expired = await db.notificationInbox.create({ data: { recipientAccountId: owner.actor.accountId,
+      kind: 'SECURITY_ACCOUNT', sourceEventKey: `SECURITY:${randomUUID()}`,
+      createdAt: new Date(now.getTime() - 30 * 86_400_000) } });
+    const live = await db.notificationInbox.create({ data: { recipientAccountId: other.actor.accountId,
+      kind: 'SECURITY_ACCOUNT', sourceEventKey: `SECURITY:${randomUUID()}`,
+      createdAt: new Date(now.getTime() - 30 * 86_400_000 + 1) } });
+    const staleJob = await db.durableJob.create({ data: { jobKind: 'NOTIFICATION_DELIVERY', sourceKind: 'NOTIFICATION_INBOX',
+      sourceRef: expired.id, dedupeKey: `NOTIFICATION_DELIVERY:${expired.id}`, dueAt: now, status: 'PENDING' } });
+    expect((await notifications.list(owner.actor, { category: 'ALL' })).items).toEqual([]);
+    const worker = new NotificationRetentionWorker(db);
+    expect(await worker.tick(now)).toBe(1);
+    expect(await db.notificationInbox.findUnique({ where: { id: expired.id } })).toBeNull();
+    expect(await db.durableJob.findUnique({ where: { id: staleJob.id } })).toBeNull();
+    expect(await db.notificationInbox.findUnique({ where: { id: live.id } })).not.toBeNull();
+    expect(await worker.tick(now)).toBe(0);
   });
 });

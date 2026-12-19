@@ -23,6 +23,7 @@ import { throwLibraryHttpError } from './library-http.error';
 import {
   AddMembershipsBody,
   CreateCollectionBody,
+  DeleteCollectionConfirmationBody,
   RenameCollectionBody,
   type CollectionPageResponse,
   type CollectionResponse,
@@ -105,6 +106,23 @@ export class CollectionController {
 @Controller('collections')
 export class CollectionMutationController {
   constructor(private readonly library: LibraryService) {}
+
+  @Post(':collectionId/deletion-confirmations')
+  @UseGuards(AuthSessionGuard)
+  @HttpCode(204)
+  async deleteCollection(@Req() request: AuthenticatedRequest,
+    @Param('collectionId', new ParseUUIDPipe()) collectionId: string,
+    @Headers('x-environment-context-version') version: string | undefined,
+    @Headers('if-match') etag: string | undefined,
+    @Body() _body: DeleteCollectionConfirmationBody): Promise<void> {
+    try {
+      const environmentId = await this.library.ownedCollectionEnvironment(request.authContext.actor, collectionId);
+      await this.library.deleteCollection(request.authContext.actor, environmentId, contextVersion(version), collectionId, collectionVersion(etag));
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'VERSION_CONFLICT') throw new AuthHttpError('VERSION_CONFLICT', 412);
+      throwLibraryHttpError(error);
+    }
+  }
 
   @Patch(':collectionId')
   @UseGuards(AuthSessionGuard)

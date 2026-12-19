@@ -12,6 +12,12 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 export class CommunityBlockService {
   constructor(private readonly prisma: PrismaService, private readonly accountAccess: AccountAccessService) {}
 
+  async removeAccountInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<void> {
+    await tx.accountBlock.deleteMany({ where: { OR: [
+      { blockerAccountId: accountId }, { blockedAccountId: accountId },
+    ] } });
+  }
+
   async set(actor: AuthorizedAccountActor, targetAccountId: string, expectedVersion: number, active: boolean): Promise<BlockState> {
     if (!uuid.test(targetAccountId)) throw new CommunityError('TARGET_UNAVAILABLE');
     targetAccountId = targetAccountId.toLowerCase();

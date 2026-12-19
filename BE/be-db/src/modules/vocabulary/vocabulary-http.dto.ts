@@ -1,5 +1,9 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsDefined, IsIn, IsInt, IsOptional, IsString, IsUUID, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, Equals, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsOptional, IsString, IsUUID, MaxLength, Min, ValidateNested } from 'class-validator';
+
+export class DeleteVocabularyConfirmationBody {
+  @IsBoolean() @Equals(true) confirmDeletion!: boolean;
+}
 
 export class EditDraftBody {
   @IsInt() @Min(1) expectedVersion!: number;

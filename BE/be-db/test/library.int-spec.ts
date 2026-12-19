@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { loadAppConfig } from '../src/platform/config/app-config';
 import { PrismaService } from '../src/platform/persistence/prisma.service';
 import { AccountAccessService } from '../src/modules/identity-access/account-access.service';
@@ -9,6 +9,7 @@ import { CreateEnvironmentFlow } from '../src/flows/environment-lifecycle/create
 import { VocabularyReadService } from '../src/modules/vocabulary/vocabulary-read.service';
 import { LibraryService } from '../src/modules/library/library.service';
 import { LearningCalendarService } from '../src/modules/progress/learning-calendar.service';
+import { StudyService } from '../src/modules/study/study.service';
 
 describe('C2 Library application interface with real PostgreSQL', () => {
   let prisma: PrismaService;
@@ -77,11 +78,15 @@ describe('C2 Library application interface with real PostgreSQL', () => {
       environments,
       new VocabularyReadService(prisma, environments),
       new LearningCalendarService(prisma, access, () => new Date()),
+      new StudyService(prisma, environments),
     );
   });
 
   afterAll(async () => {
     for (const accountId of accountIds) {
+      await prisma.studyOption.deleteMany({ where: { question: { session: { accountId } } } });
+      await prisma.studyQuestion.deleteMany({ where: { session: { accountId } } });
+      await prisma.studySession.deleteMany({ where: { accountId } });
       await prisma.collectionMembership.deleteMany({
         where: { collection: { accountId } },
       });
@@ -97,6 +102,7 @@ describe('C2 Library application interface with real PostgreSQL', () => {
       await prisma.learningDay.deleteMany({ where: { accountId } });
       await prisma.learningCalendar.deleteMany({ where: { accountId } });
       await prisma.learningEnvironment.deleteMany({ where: { accountId } });
+      await prisma.authSession.deleteMany({ where: { accountId } });
       await prisma.account.deleteMany({ where: { id: accountId } });
     }
     await prisma.$disconnect();
@@ -162,6 +168,49 @@ describe('C2 Library application interface with real PostgreSQL', () => {
     expect(
       (await prisma.collection.findUnique({ where: { id: created.id } }))?.name,
     ).toBe('Ôn tập');
+  });
+
+  it('L07 removes the Collection and its memberships while saved Vocabulary remains', async () => {
+    const owner = await actor();
+    const env = await firstEnvironment(owner);
+    const item = await savedItem(owner, env.id, 'cup');
+    const group = await library.createCollection(owner, env.id, 1n, 'Household');
+    await prisma.collectionMembership.create({ data: { collectionId: group.id, vocabularyItemId: item.id, environmentId: env.id } });
+    await library.deleteCollection(owner, env.id, 1n, group.id, 1);
+    expect(await prisma.collection.findUnique({ where: { id: group.id } })).toBeNull();
+    expect(await prisma.collectionMembership.count({ where: { collectionId: group.id } })).toBe(0);
+    expect(await prisma.vocabularyItem.findUnique({ where: { id: item.id } })).toMatchObject({ term: 'cup' });
+    const now = new Date();
+    const session = await prisma.authSession.create({ data: { accountId: owner.accountId, secretDigest: createHash('sha256').update(randomUUID()).digest('hex'), issuedAt: now, lastUserActivityAt: now, absoluteExpiresAt: new Date(now.getTime() + 7 * 86_400_000), idleSeconds: 86_400, rememberMe: false } });
+    await expect(prisma.studySession.create({ data: { accountId: owner.accountId, environmentId: env.id, originSessionId: session.id,
+      contextVersion: 1n, mode: 'FLASHCARD', sourceKind: 'COLLECTION', sourceCollectionId: group.id, status: 'ACTIVE' } })).rejects.toThrow();
+  });
+
+  it('L07 rejects stale context/version and prevents concurrent duplicate deletion', async () => {
+    const owner = await actor(); const env = await firstEnvironment(owner);
+    const group = await library.createCollection(owner, env.id, 1n, 'Household');
+    await expect(library.deleteCollection(owner, env.id, 2n, group.id, 1)).rejects.toMatchObject({ code: 'CONTEXT_CONFLICT' });
+    await expect(library.deleteCollection(owner, env.id, 1n, group.id, 2)).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+    const results = await Promise.allSettled([library.deleteCollection(owner, env.id, 1n, group.id, 1), library.deleteCollection(owner, env.id, 1n, group.id, 1)]);
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    expect(await prisma.collection.count({ where: { id: group.id } })).toBe(0);
+  });
+
+  it('L07 invalidates unanswered sourced Study without redacting live Vocabulary snapshots', async () => {
+    const owner = await actor();
+    const env = await firstEnvironment(owner);
+    const item = await savedItem(owner, env.id, 'cup');
+    const group = await library.createCollection(owner, env.id, 1n, 'Household');
+    await prisma.collectionMembership.create({ data: { collectionId: group.id, vocabularyItemId: item.id, environmentId: env.id } });
+    const now = new Date();
+    const session = await prisma.authSession.create({ data: { accountId: owner.accountId, secretDigest: createHash('sha256').update(randomUUID()).digest('hex'), issuedAt: now, lastUserActivityAt: now, absoluteExpiresAt: new Date(now.getTime() + 7 * 86_400_000), idleSeconds: 86_400, rememberMe: false } });
+    const study = await prisma.studySession.create({ data: { accountId: owner.accountId, environmentId: env.id, originSessionId: session.id, contextVersion: 1n, mode: 'FLASHCARD', sourceKind: 'COLLECTION', sourceCollectionId: group.id, status: 'ACTIVE' } });
+    const question = await prisma.studyQuestion.create({ data: { environmentId: env.id, sessionId: study.id, vocabularyItemId: item.id, itemMaterialVersion: 1, sequence: 1, front: 'cup', back: 'cốc' } });
+    await library.deleteCollection(owner, env.id, 1n, group.id, 1);
+    expect(await prisma.studySession.findUniqueOrThrow({ where: { id: study.id } })).toMatchObject({ status: 'INVALID' });
+    expect(await prisma.studyQuestion.findUniqueOrThrow({ where: { id: question.id } })).toMatchObject({ status: 'INVALID', front: 'cup', back: 'cốc' });
+    expect(await prisma.vocabularyItem.findUnique({ where: { id: item.id } })).toMatchObject({ term: 'cup' });
   });
 
   it('adds saved items atomically and never crosses an environment or duplicates a membership', async () => {

@@ -6,6 +6,8 @@ import type { AuthorizedAccountActor } from '../src/modules/identity-access/acto
 import { EnvironmentService } from '../src/modules/learning-environment/environment.service';
 import { LearningCalendarService } from '../src/modules/progress/learning-calendar.service';
 import { PracticeProgressService } from '../src/modules/progress/practice-progress.service';
+import { LibrarySaveService } from '../src/modules/library/library-save.service';
+import { StudyService } from '../src/modules/study/study.service';
 import { VocabularyItemService } from '../src/modules/vocabulary/vocabulary-item.service';
 import { PronunciationService } from '../src/modules/vocabulary/pronunciation.service';
 import { PronunciationWorker } from '../src/modules/vocabulary/pronunciation.worker';
@@ -34,13 +36,19 @@ describe('C4.4 saved Vocabulary item with PostgreSQL', () => {
     const access = new AccountAccessService();
     const environments = new EnvironmentService(prisma, access);
     const calendar = new LearningCalendarService(prisma, access, () => new Date());
-    items = new VocabularyItemService(prisma, environments, new PracticeProgressService(calendar));
+    items = new VocabularyItemService(prisma, environments, new PracticeProgressService(calendar), new LibrarySaveService(), new StudyService(prisma, environments), new LocalAudioStore());
   });
   afterAll(async () => {
     for (const accountId of accountIds) {
       const itemIds = (await prisma.vocabularyItem.findMany({ where: { accountId }, select: { id: true } })).map((item) => item.id);
       const draftIds = (await prisma.vocabularyDraft.findMany({ where: { accountId }, select: { id: true } })).map((draft) => draft.id);
       await prisma.durableJob.deleteMany({ where: { jobKind: 'PRONUNCIATION_GENERATE', sourceRef: { in: [...itemIds, ...draftIds] } } });
+      await prisma.dailyItemCredit.deleteMany({ where: { environment: { accountId } } });
+      await prisma.studyAssessment.deleteMany({ where: { accountId } });
+      await prisma.studyOption.deleteMany({ where: { question: { session: { accountId } } } });
+      await prisma.studyQuestion.deleteMany({ where: { session: { accountId } } });
+      await prisma.studySession.deleteMany({ where: { accountId } });
+      await prisma.environmentDay.deleteMany({ where: { accountId } });
       await prisma.vocabularyProgress.deleteMany({ where: { environment: { accountId } } });
       await prisma.vocabularyItem.deleteMany({ where: { accountId } });
       await prisma.vocabularyDraft.deleteMany({ where: { accountId } });
@@ -71,6 +79,65 @@ describe('C4.4 saved Vocabulary item with PostgreSQL', () => {
     expect(await prisma.dailyItemCredit.count({ where: { vocabularyItemId: user.itemId } })).toBe(0);
     expect(await prisma.environmentDay.count({ where: { environmentId: user.environmentId } })).toBe(0);
     await expect(items.edit(user.actor, user.itemId, 1n, 1, { term: 'wrong' }, { decision: 'CREATE_NEW', reviewedCandidates: [] })).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+  });
+
+  it('V08 removes an owned item and its current eligibility without changing earned day totals', async () => {
+    const user = await owner();
+    await prisma.vocabularyProgress.create({ data: { vocabularyItemId: user.itemId, environmentId: user.environmentId, materialVersion: 1, status: 'MASTERED' } });
+    await items.delete(user.actor, user.itemId, 1n, 1);
+    await expect(items.read(user.actor, user.itemId, 1n)).rejects.toMatchObject({ code: 'ITEM_UNAVAILABLE' });
+    expect(await prisma.vocabularyItem.findUnique({ where: { id: user.itemId } })).toBeNull();
+    expect(await prisma.vocabularyProgress.findUnique({ where: { vocabularyItemId: user.itemId } })).toBeNull();
+    await expect(items.delete(user.actor, user.itemId, 1n, 1)).rejects.toMatchObject({ code: 'ITEM_UNAVAILABLE' });
+    const study = await prisma.studySession.create({ data: { accountId: user.actor.accountId, environmentId: user.environmentId, originSessionId: user.actor.sessionId!, contextVersion: 1n, mode: 'FLASHCARD', sourceKind: 'ALL', status: 'ACTIVE' } });
+    await expect(prisma.studyQuestion.create({ data: { environmentId: user.environmentId, sessionId: study.id, vocabularyItemId: user.itemId,
+      itemMaterialVersion: 1, sequence: 1, front: 'stale', back: 'stale' } })).rejects.toThrow();
+  });
+
+  it('V08 rejects foreign, stale and repeated requests; a concurrent delete has one winner', async () => {
+    const user = await owner(); const other = await owner();
+    await expect(items.delete(other.actor, user.itemId, 1n, 1)).rejects.toMatchObject({ code: 'ITEM_UNAVAILABLE' });
+    await expect(items.delete(user.actor, user.itemId, 2n, 1)).rejects.toMatchObject({ code: 'CONTEXT_CONFLICT' });
+    await expect(items.delete(user.actor, user.itemId, 1n, 2)).rejects.toMatchObject({ code: 'VERSION_CONFLICT' });
+    const outcomes = await Promise.allSettled([items.delete(user.actor, user.itemId, 1n, 1), items.delete(user.actor, user.itemId, 1n, 1)]);
+    expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(outcomes.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    expect(await prisma.vocabularyItem.count({ where: { id: user.itemId } })).toBe(0);
+  });
+
+  it('V08 redacts its saved draft and cancels outstanding pronunciation before deletion', async () => {
+    const user = await owner();
+    const draft = await prisma.vocabularyDraft.create({ data: { accountId: user.actor.accountId, environmentId: user.environmentId, originSessionId: user.actor.sessionId!, contextVersion: 1n,
+      languageCode: 'EN', sourceRequestRef: randomUUID(), sourceCandidateRef: randomUUID(), sourceLabel: 'cup', boxX1: 0.1, boxY1: 0.1, boxX2: 0.5, boxY2: 0.5,
+      status: 'SAVED', savedItemId: user.itemId, term: 'cup', termKey: 'cup', meaningVi: 'cốc', exampleTarget: 'A cup.', exampleVi: 'Một cái cốc.' } });
+    await prisma.vocabularyItem.update({ where: { id: user.itemId }, data: { sourceDraftId: draft.id } });
+    await prisma.durableJob.create({ data: { jobKind: 'PRONUNCIATION_GENERATE', sourceKind: 'VOCABULARY_ITEM', sourceRef: user.itemId,
+      dedupeKey: `PRONUNCIATION:VOCABULARY_ITEM:${user.itemId}:1`, dueAt: new Date(), status: 'PENDING', payloadMinimal: { accountId: user.actor.accountId } } });
+    await items.delete(user.actor, user.itemId, 1n, 1);
+    expect(await prisma.vocabularyDraft.findUniqueOrThrow({ where: { id: draft.id } })).toMatchObject({ status: 'INVALID', term: null, sourceLabel: '', savedItemId: null });
+    expect((await prisma.durableJob.findFirstOrThrow({ where: { sourceRef: user.itemId, jobKind: 'PRONUNCIATION_GENERATE' } })).status).toBe('CANCELLED');
+  });
+
+  it('V08 redacts accepted and unanswered Study content but keeps one earned credit', async () => {
+    const user = await owner();
+    const now = new Date();
+    const day = await prisma.learningDay.create({ data: { accountId: user.actor.accountId, ordinal: 1n, startsAt: new Date(now.getTime() - 1_000), endsAt: new Date(now.getTime() + 86_400_000), zoneName: 'UTC', calendarLabel: '2026-12-19' } });
+    const environmentDay = await prisma.environmentDay.create({ data: { accountId: user.actor.accountId, environmentId: user.environmentId, learningDayId: day.id, goalTarget: 5, distinctPracticedCount: 1, xpTotal: 5 } });
+    const acceptedSession = await prisma.studySession.create({ data: { accountId: user.actor.accountId, environmentId: user.environmentId, originSessionId: user.actor.sessionId!, contextVersion: 1n, mode: 'QUIZ', sourceKind: 'ALL', status: 'COMPLETED' } });
+    const accepted = await prisma.studyQuestion.create({ data: { environmentId: user.environmentId, sessionId: acceptedSession.id, vocabularyItemId: user.itemId, itemMaterialVersion: 1, sequence: 1, front: 'cup', back: 'cốc', exampleTarget: 'A cup.', status: 'ANSWERED', quizDirection: 'TERM_TO_MEANING' } });
+    const option = await prisma.studyOption.create({ data: { environmentId: user.environmentId, questionId: accepted.id, sourceItemId: user.itemId, sourceMaterialVersion: 1, position: 0, text: 'cốc', isCorrect: true } });
+    const assessment = await prisma.studyAssessment.create({ data: { questionId: accepted.id, accountId: user.actor.accountId, environmentId: user.environmentId, learningDayId: day.id, originalSequence: 1n, effectiveKind: 'POSITIVE', selectedOptionId: option.id } });
+    await prisma.dailyItemCredit.create({ data: { environmentDayId: environmentDay.id, environmentId: user.environmentId, vocabularyItemId: user.itemId, sourceAssessmentId: assessment.id, xpAwarded: 5 } });
+    const pendingSession = await prisma.studySession.create({ data: { accountId: user.actor.accountId, environmentId: user.environmentId, originSessionId: user.actor.sessionId!, contextVersion: 1n, mode: 'FLASHCARD', sourceKind: 'ALL', status: 'ACTIVE' } });
+    const pending = await prisma.studyQuestion.create({ data: { environmentId: user.environmentId, sessionId: pendingSession.id, vocabularyItemId: user.itemId, itemMaterialVersion: 1, sequence: 1, front: 'cup', back: 'cốc' } });
+    await items.delete(user.actor, user.itemId, 1n, 1);
+    expect(await prisma.vocabularyItem.findUnique({ where: { id: user.itemId } })).toBeNull();
+    expect(await prisma.studyQuestion.findUniqueOrThrow({ where: { id: accepted.id } })).toMatchObject({ front: '', back: '', status: 'ANSWERED' });
+    expect(await prisma.studyQuestion.findUniqueOrThrow({ where: { id: pending.id } })).toMatchObject({ front: '', back: '', status: 'INVALID' });
+    expect(await prisma.studyOption.findUniqueOrThrow({ where: { id: option.id } })).toMatchObject({ text: '' });
+    expect(await prisma.studyAssessment.count({ where: { id: assessment.id } })).toBe(1);
+    expect(await prisma.dailyItemCredit.count({ where: { sourceAssessmentId: assessment.id } })).toBe(1);
+    expect(await prisma.environmentDay.findUniqueOrThrow({ where: { id: environmentDay.id } })).toMatchObject({ distinctPracticedCount: 1, xpTotal: 5 });
   });
 
   it('preserves audio and mastery on a normalized no-op; requires exact duplicate review for changed content', async () => {

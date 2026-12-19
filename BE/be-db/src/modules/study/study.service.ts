@@ -19,6 +19,38 @@ export class StudyService {
     private readonly environments: EnvironmentService,
   ) {}
 
+  async lockSourceInTransaction(tx: Prisma.TransactionClient, environmentId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('study-source-env'), hashtext(${environmentId}))`;
+  }
+
+  async removeEnvironmentInTransaction(tx: Prisma.TransactionClient, environmentId: string): Promise<string[]> {
+    const assessments = await tx.studyAssessment.findMany({ where: { environmentId }, select: { learningDayId: true } });
+    await tx.studyAssessment.deleteMany({ where: { environmentId } });
+    await tx.studyOption.deleteMany({ where: { environmentId } });
+    await tx.studyQuestion.deleteMany({ where: { environmentId } });
+    await tx.studySession.deleteMany({ where: { environmentId } });
+    return assessments.map((assessment) => assessment.learningDayId);
+  }
+
+  async redactItemInTransaction(tx: Prisma.TransactionClient, environmentId: string, itemId: string): Promise<void> {
+    await tx.studyQuestion.updateMany({ where: { environmentId, vocabularyItemId: itemId }, data: {
+      front: '', back: '', readingText: null, exampleTarget: null, exampleVi: null,
+    } });
+    await tx.studyOption.updateMany({ where: { environmentId, sourceItemId: itemId }, data: { text: '' } });
+    await tx.studyOption.updateMany({ where: { environmentId, question: { vocabularyItemId: itemId } }, data: { text: '' } });
+    await tx.studyQuestion.updateMany({ where: { environmentId, status: { in: ['FROZEN', 'REVEALED'] }, OR: [
+      { vocabularyItemId: itemId }, { options: { some: { sourceItemId: itemId } } },
+    ] }, data: { status: 'INVALID', version: { increment: 1 } } });
+  }
+
+  async invalidateCollectionInTransaction(tx: Prisma.TransactionClient, environmentId: string, collectionId: string): Promise<void> {
+    const sessions = await tx.studySession.findMany({ where: { environmentId, sourceCollectionId: collectionId, status: { in: ['ACTIVE', 'PAUSED'] } }, select: { id: true } });
+    if (!sessions.length) return;
+    const ids = sessions.map((session) => session.id);
+    await tx.studyQuestion.updateMany({ where: { sessionId: { in: ids }, status: { in: ['FROZEN', 'REVEALED'] } }, data: { status: 'INVALID', version: { increment: 1 } } });
+    await tx.studySession.updateMany({ where: { id: { in: ids }, status: { in: ['ACTIVE', 'PAUSED'] } }, data: { status: 'INVALID', endedAt: new Date(), version: { increment: 1 } } });
+  }
+
   async start(
     actor: AuthorizedAccountActor,
     environmentId: string,
@@ -64,6 +96,7 @@ export class StudyService {
         environmentId,
         contextVersion,
       );
+      await this.lockSourceInTransaction(tx, environmentId);
       const key = {
         scopeKind: 'ACCOUNT',
         scopeId: actor.accountId,
@@ -184,11 +217,7 @@ export class StudyService {
           status: 'ACTIVE',
           questions: {
             create: cards.map((card, index) => ({
-              vocabularyItem: {
-                connect: {
-                  environmentId_id: { environmentId, id: card.itemId },
-                },
-              },
+              vocabularyItemId: card.itemId,
               itemMaterialVersion: card.materialVersion,
               sequence: index + 1,
               front: card.front,
@@ -201,14 +230,7 @@ export class StudyService {
                 ? {
                     options: {
                       create: card.options.map((option) => ({
-                        sourceItem: {
-                          connect: {
-                            environmentId_id: {
-                              environmentId,
-                              id: option.sourceItemId,
-                            },
-                          },
-                        },
+                        sourceItemId: option.sourceItemId,
                         sourceMaterialVersion: option.sourceMaterialVersion,
                         position: option.position,
                         text: option.text,
@@ -474,7 +496,7 @@ export class StudyService {
       });
       if (!source) throw new StudyError('STUDY_INVALIDATED');
     }
-    const itemIds = study.questions.map(
+      const itemIds = study.questions.map(
       (question) => question.vocabularyItemId,
     );
     const allItemIds = [
@@ -618,6 +640,9 @@ export class StudyService {
       effectiveKind: string;
     } | null;
   }): StudyQuestionResponse {
+    if (question.front === '' && question.back === '') return {
+      id: question.id, sequence: question.sequence, front: '', revealed: false, version: question.version, status: question.status,
+    };
     if (question.quizDirection) {
       const answered = question.status === 'ANSWERED' && !!question.assessment;
       const correct = question.options.find((option) => option.isCorrect);

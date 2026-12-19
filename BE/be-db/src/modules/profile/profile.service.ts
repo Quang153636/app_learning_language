@@ -25,6 +25,13 @@ export class ProfileService {
     private readonly environments: EnvironmentService, private readonly progress: ProgressOverviewService,
     private readonly library: LibraryService) {}
 
+  async removeAccountInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<void> {
+    await tx.profile.updateMany({ where: { accountId }, data: { acceptedNameRevisionId: null } });
+    await tx.profileNameRevision.deleteMany({ where: { accountId } });
+    await tx.profilePolicyAction.deleteMany({ where: { accountId } });
+    await tx.profile.deleteMany({ where: { accountId } });
+  }
+
   async communityPolicyFactsInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<{ declaredAdult: boolean; acceptedRulesVersion: string | null }> {
     const profile = await tx.profile.findUnique({ where: { accountId }, select: { ageEligibility: true } });
     const lastAction = await tx.profilePolicyAction.findFirst({ where: { accountId, policyKind: 'COMMUNITY_RULES' }, orderBy: { id: 'desc' } });

@@ -9,6 +9,7 @@ import type { VocabularyLibrarySnapshot } from '../vocabulary/vocabulary-read.se
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { foldText17 } from '../../platform/text/unicode17';
 import { LearningCalendarService } from '../progress/learning-calendar.service';
+import { StudyService } from '../study/study.service';
 
 export type LibraryVocabularyStatus =
   'NOT_STUDIED' | 'LEARNING' | 'NEEDS_REVIEW' | 'MASTERED';
@@ -60,7 +61,29 @@ export class LibraryService {
     private readonly environments: EnvironmentService,
     private readonly vocabulary: VocabularyReadService,
     private readonly calendar: LearningCalendarService,
+    private readonly study: StudyService,
   ) {}
+
+  async deleteCollection(actor: AuthorizedAccountActor, environmentId: string, contextVersion: bigint, collectionId: string, expectedVersion: number): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await this.environments.assertActiveContextInTransaction(tx, actor, environmentId, contextVersion);
+      const row = await tx.collection.findFirst({ where: { id: collectionId, accountId: actor.accountId, environmentId, deletedAt: null } });
+      if (!row) throw new LibraryError('COLLECTION_UNAVAILABLE');
+      if (row.version !== expectedVersion) throw new LibraryError('VERSION_CONFLICT');
+      await this.study.lockSourceInTransaction(tx, environmentId);
+      await tx.$queryRaw`SELECT id FROM collection WHERE id = ${collectionId}::uuid FOR UPDATE`;
+      await this.study.invalidateCollectionInTransaction(tx, environmentId, collectionId);
+      const changed = await tx.collection.updateMany({ where: { id: collectionId, accountId: actor.accountId, environmentId, version: expectedVersion, deletedAt: null }, data: { deletedAt: new Date(), version: { increment: 1 } } });
+      if (changed.count !== 1) throw new LibraryError('VERSION_CONFLICT');
+      await tx.collectionMembership.deleteMany({ where: { collectionId, environmentId } });
+      await tx.collection.delete({ where: { id: collectionId } });
+    }, { maxWait: 10000, timeout: 15000 });
+  }
+
+  async removeEnvironmentInTransaction(tx: import('../../platform/persistence/generated/client').Prisma.TransactionClient, environmentId: string): Promise<void> {
+    await tx.collectionMembership.deleteMany({ where: { environmentId } });
+    await tx.collection.deleteMany({ where: { environmentId } });
+  }
 
   async countSavedItemsByEnvironment(actor: AuthorizedAccountActor): Promise<Map<string, number>> {
     const owned = await this.environments.listOwned(actor);

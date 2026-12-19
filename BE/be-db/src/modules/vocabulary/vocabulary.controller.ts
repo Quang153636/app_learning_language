@@ -8,7 +8,7 @@ import { CameraError } from '../camera/camera.error';
 import { VocabularyService, type DraftView, type SaveResult } from './vocabulary.service';
 import { VocabularyItemService, type VocabularyItemView } from './vocabulary-item.service';
 import { VocabularyError } from './vocabulary.error';
-import { EditDraftBody, EditSavedVocabularyBody, PronunciationReferenceDto, RegenerateDraftBody, SaveDraftBody } from './vocabulary-http.dto';
+import { DeleteVocabularyConfirmationBody, EditDraftBody, EditSavedVocabularyBody, PronunciationReferenceDto, RegenerateDraftBody, SaveDraftBody } from './vocabulary-http.dto';
 import { PronunciationService, type AudioAvailability } from './pronunciation.service';
 
 function contextVersion(value: string | undefined): bigint {
@@ -87,6 +87,16 @@ export class VocabularyDraftController {
 @Controller('vocabulary-items')
 export class VocabularyItemController {
   constructor(private readonly items: VocabularyItemService) {}
+  @Post(':itemId/deletion-confirmations') @UseGuards(AuthSessionGuard) @HttpCode(204)
+  async delete(@Req() request: AuthenticatedRequest, @Param('itemId', new ParseUUIDPipe()) id: string,
+    @Headers('x-environment-context-version') version: string | undefined,
+    @Headers('if-match') etag: string | undefined, @Body() _body: DeleteVocabularyConfirmationBody): Promise<void> {
+    try { await this.items.delete(request.authContext.actor, id, contextVersion(version), itemVersion(etag)); }
+    catch (error) {
+      if (error instanceof VocabularyError && error.code === 'VERSION_CONFLICT') throw new AuthHttpError('VERSION_CONFLICT', 412);
+      mapError(error);
+    }
+  }
   @Get(':itemId') @UseGuards(AuthSessionGuard)
   async read(@Req() request: AuthenticatedRequest, @Res({ passthrough: true }) reply: Response,
     @Param('itemId', new ParseUUIDPipe()) id: string,

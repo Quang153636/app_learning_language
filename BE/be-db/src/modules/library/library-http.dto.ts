@@ -2,13 +2,19 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  Equals,
   IsArray,
+  IsBoolean,
   IsInt,
   IsString,
   IsUUID,
   Min,
   ValidateNested,
 } from 'class-validator';
+
+export class DeleteCollectionConfirmationBody {
+  @IsBoolean() @Equals(true) confirmDeletion!: boolean;
+}
 
 export class CreateCollectionBody {
   @IsString() name!: string;

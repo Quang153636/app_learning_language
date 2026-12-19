@@ -8,6 +8,7 @@ import { EnvironmentError } from './environment.error';
 export type LearningLanguage = 'EN' | 'ZH' | 'JA' | 'KO';
 export interface EnvironmentSummary {
   id: string;
+  version: number;
   language: LearningLanguage;
   currentGoal: number;
   pendingGoal: number | null;
@@ -26,6 +27,11 @@ export class EnvironmentService {
     private readonly prisma: PrismaService,
     private readonly access: AccountAccessService,
   ) {}
+
+  async removeAccountEnvironmentsInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<void> {
+    await tx.activeEnvironment.deleteMany({ where: { accountId } });
+    await tx.learningEnvironment.deleteMany({ where: { accountId } });
+  }
 
   async activeOwnedEnvironmentInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<ActiveSelection | null> {
     const selected = await tx.activeEnvironment.findUnique({ where: { accountId } });
@@ -80,6 +86,7 @@ export class EnvironmentService {
       if (!item.goal) throw new EnvironmentError('GOAL_MISSING');
       return {
         id: item.id,
+        version: item.version,
         language: item.languageCode as LearningLanguage,
         currentGoal: item.goal.currentGoal,
         pendingGoal: item.goal.pendingGoal,

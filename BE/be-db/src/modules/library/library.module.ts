@@ -5,6 +5,7 @@ import { VocabularyModule } from '../vocabulary/vocabulary.module';
 import { LibraryService } from './library.service';
 import { IdentityAccessModule } from '../identity-access/identity-access.module';
 import { ProgressModule } from '../progress/progress.module';
+import { StudyModule } from '../study/study.module';
 import {
   CollectionController,
   CollectionMembershipController,
@@ -19,6 +20,7 @@ import {
     VocabularyModule,
     IdentityAccessModule,
     ProgressModule,
+    StudyModule,
   ],
   providers: [LibraryService],
   controllers: [

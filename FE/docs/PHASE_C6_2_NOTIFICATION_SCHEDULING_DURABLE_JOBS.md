@@ -1,6 +1,6 @@
 # C6.2 — Notification Scheduling & Durable Jobs
 
-**Checked:** 2026-12-19. **Verdict:** Implemented, Scoped Local Verified, pending Owner review. C6.1 is Owner Accepted — Scoped Local Verified. Manual Verification, N03–N06 HTTP, B3/B8 and all external delivery remain open. No Cloud service or paid provider was used.
+**Checked:** 2026-12-19. **Verdict:** Owner Accepted — Scoped Local Verified. This is the C6.2 snapshot; [C6.3 evidence](PHASE_C6_3_NOTIFICATION_DELIVERY_DEVICE_MANAGEMENT.md) records later device/delivery work. C6.1 is Owner Accepted — Scoped Local Verified. Manual Verification, N03–N06 HTTP, B3/B8 and all external delivery remain open. No Cloud service or paid provider was used.
 
 ## Scope and dependency decision
 

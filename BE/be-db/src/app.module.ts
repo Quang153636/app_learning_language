@@ -11,6 +11,8 @@ import { ProfileModule } from './modules/profile/profile.module';
 import { CommunityModule } from './modules/community/community.module';
 import { ModerationModule } from './modules/moderation/moderation.module';
 import { NotificationModule } from './modules/notifications/notification.module';
+import { CommunityDeletionModule } from './flows/community-deletion/community-deletion.module';
+import { AccountDeletionModule } from './flows/account-deletion/account-deletion.module';
 
 @Module({
   imports: [
@@ -26,6 +28,8 @@ import { NotificationModule } from './modules/notifications/notification.module'
     CommunityModule,
     ModerationModule,
     NotificationModule,
+    CommunityDeletionModule,
+    AccountDeletionModule,
   ],
 })
 export class AppModule {}

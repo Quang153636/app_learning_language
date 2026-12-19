@@ -85,7 +85,7 @@ export class NotificationDigestWorker implements OnModuleInit, OnModuleDestroy {
               const reasons = await this.progress.reminderReasonsInTransaction(tx, payload.accountId, payload.environmentId, day);
               eligible = Object.values(reasons).some(Boolean);
               if (eligible) await this.notifications.recordLearningDigestInTransaction(tx, payload.accountId,
-                payload.environmentId, day.id, now, day.endsAt, eligiblePushAt(now, day));
+                payload.environmentId, day.id, payload.contextVersion, now, day.endsAt, eligiblePushAt(now, day));
             }
           }
           const finalized = await tx.durableJob.updateMany({ where: { id: job.id, status: 'RUNNING', leaseOwner },

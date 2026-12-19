@@ -55,6 +55,22 @@ export class CameraService {
     @Inject(CAMERA_CLOCK) private readonly clock: () => Date,
   ) {}
 
+  async removeEnvironmentInTransaction(tx: Prisma.TransactionClient, accountId: string, environmentId: string): Promise<string[]> {
+    const requests = await tx.cameraRequest.findMany({ where: { accountId, environmentId }, select: { id: true } });
+    const ids = requests.map((row) => row.id);
+    if (!ids.length) return [];
+    const media = await tx.cameraMedia.findMany({ where: { requestId: { in: ids } }, select: { privateObjectKey: true } });
+    await tx.durableJob.deleteMany({ where: { jobKind: 'CAMERA_DETECT', sourceRef: { in: ids } } });
+    await tx.detectionCandidate.deleteMany({ where: { requestId: { in: ids } } });
+    await tx.cameraMedia.deleteMany({ where: { requestId: { in: ids } } });
+    await tx.cameraRequest.deleteMany({ where: { id: { in: ids }, accountId, environmentId } });
+    return media.map((row) => row.privateObjectKey);
+  }
+
+  async removePrivateMedia(keys: readonly string[]): Promise<void> {
+    for (const key of keys) await this.media.remove(key);
+  }
+
   async submit(
     actor: AuthorizedAccountActor,
     environmentId: string,

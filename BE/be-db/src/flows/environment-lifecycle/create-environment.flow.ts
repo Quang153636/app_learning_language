@@ -103,6 +103,7 @@ export class CreateEnvironmentFlow {
         });
         return {
           id: original.id,
+          version: original.version,
           language: original.languageCode as LearningLanguage,
           currentGoal: original.goal.currentGoal,
           pendingGoal: original.goal.pendingGoal,
@@ -159,6 +160,7 @@ export class CreateEnvironmentFlow {
       });
       return {
         id,
+        version: 1,
         language: input.language,
         currentGoal: input.goal,
         pendingGoal: null,

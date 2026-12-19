@@ -23,6 +23,7 @@ export class StudyAssessmentService {
     input: { rating: 'REMEMBERED' | 'NOT_REMEMBERED'; expectedVersion: number },
   ): Promise<AssessmentResponse> {
     return this.prisma.$transaction(async (tx) => {
+      await this.lockStudySource(tx, id);
       const session = await this.study.readInTransaction(
         tx,
         actor,
@@ -163,6 +164,7 @@ export class StudyAssessmentService {
     input: { optionId: string; expectedVersion: number },
   ): Promise<AssessmentResponse> {
     return this.prisma.$transaction(async (tx) => {
+      await this.lockStudySource(tx, id);
       const session = await this.study.readInTransaction(
         tx,
         actor,
@@ -287,5 +289,10 @@ export class StudyAssessmentService {
         },
       };
     });
+  }
+
+  private async lockStudySource(tx: import('../../platform/persistence/generated/client').Prisma.TransactionClient, id: string): Promise<void> {
+    const row = await tx.studySession.findUnique({ where: { id }, select: { environmentId: true } });
+    if (row) await this.study.lockSourceInTransaction(tx, row.environmentId);
   }
 }

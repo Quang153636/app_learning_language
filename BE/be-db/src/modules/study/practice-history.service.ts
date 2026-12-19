@@ -107,7 +107,6 @@ export class PracticeHistoryService {
           question: {
             include: {
               session: { include: { originSession: true } },
-              vocabularyItem: { select: { deletedAt: true } },
             },
           },
         },
@@ -116,6 +115,9 @@ export class PracticeHistoryService {
       });
       const hasMore = rows.length > limit;
       const page = rows.slice(0, limit);
+      const liveItems = await tx.vocabularyItem.findMany({ where: { accountId: actor.accountId, environmentId,
+        id: { in: page.map((row) => row.question.vocabularyItemId) }, deletedAt: null }, select: { id: true } });
+      const liveIds = new Set(liveItems.map((item) => item.id));
       return {
         items: page.map((row) => {
           const session = row.question.session;
@@ -123,7 +125,7 @@ export class PracticeHistoryService {
             (session.status === 'ACTIVE' || session.status === 'PAUSED') &&
             (session.contextVersion !== selection.contextVersion ||
               !!session.originSession.revokedAt);
-          const redacted = !!row.question.vocabularyItem.deletedAt;
+          const redacted = !liveIds.has(row.question.vocabularyItemId) || (row.question.front === '' && row.question.back === '');
           return {
             assessmentId: row.id,
             itemId: redacted ? null : row.question.vocabularyItemId,

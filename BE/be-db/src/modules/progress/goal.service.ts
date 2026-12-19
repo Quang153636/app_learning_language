@@ -10,8 +10,10 @@ export class GoalService {
     _accountId: string,
     _zone: string,
   ): Promise<void> {
-    await _tx.learningCalendar.create({
-      data: { accountId: _accountId, currentZone: _zone },
+    await _tx.learningCalendar.upsert({
+      where: { accountId: _accountId },
+      create: { accountId: _accountId, currentZone: _zone },
+      update: { currentZone: _zone, pendingZone: null, transitionStartedAt: null, version: { increment: 1 } },
     });
   }
 

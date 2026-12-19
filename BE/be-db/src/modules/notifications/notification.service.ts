@@ -26,6 +26,73 @@ export class NotificationService {
   })();
   constructor(private readonly prisma: PrismaService, private readonly accounts: AccountAccessService) {}
 
+  async invalidateAccountInTransaction(tx: Prisma.TransactionClient, accountId: string, now: Date): Promise<void> {
+    const inbox = await tx.notificationInbox.findMany({ where: { recipientAccountId: accountId }, select: { id: true } });
+    const ids = inbox.map((row) => row.id);
+    await tx.notificationInbox.updateMany({ where: { recipientAccountId: accountId, invalidatedAt: null },
+      data: { invalidatedAt: now } });
+    if (ids.length) {
+      await tx.notificationDelivery.updateMany({ where: { inboxId: { in: ids }, status: { in: ['PENDING', 'RUNNING'] } },
+        data: { status: 'CANCELLED', leaseOwner: null, leaseUntil: null } });
+      await tx.notificationDelivery.updateMany({ where: { inboxId: { in: ids } },
+        data: { destinationCiphertext: null, destinationDigest: null } });
+      await tx.durableJob.updateMany({ where: { jobKind: 'NOTIFICATION_DELIVERY', sourceRef: { in: ids },
+        status: { in: ['PENDING', 'RUNNING'] } }, data: { status: 'CANCELLED', leaseOwner: null, leaseUntil: null } });
+    }
+    await tx.durableJob.updateMany({ where: { jobKind: 'LEARNING_DIGEST',
+      dedupeKey: { startsWith: `LEARNING_DIGEST:${accountId}:` }, status: { in: ['PENDING', 'RUNNING'] } },
+    data: { status: 'CANCELLED', leaseOwner: null, leaseUntil: null } });
+  }
+
+  async removeAccountInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<void> {
+    const inboxIds = (await tx.notificationInbox.findMany({ where: { recipientAccountId: accountId },
+      select: { id: true } })).map((row) => row.id);
+    if (inboxIds.length) {
+      const deliveryJobs = (await tx.notificationDelivery.findMany({ where: { inboxId: { in: inboxIds } },
+        select: { jobId: true } })).map((row) => row.jobId);
+      await tx.notificationDelivery.deleteMany({ where: { inboxId: { in: inboxIds } } });
+      await tx.durableJob.deleteMany({ where: { id: { in: deliveryJobs } } });
+      await tx.durableJob.deleteMany({ where: { jobKind: 'NOTIFICATION_DELIVERY', sourceRef: { in: inboxIds } } });
+      await tx.notificationInbox.deleteMany({ where: { id: { in: inboxIds } } });
+    }
+    await tx.durableJob.deleteMany({ where: { jobKind: 'LEARNING_DIGEST',
+      dedupeKey: { startsWith: `LEARNING_DIGEST:${accountId}:` } } });
+    await tx.notificationPreference.deleteMany({ where: { accountId } });
+  }
+
+  async removeEnvironmentInTransaction(tx: Prisma.TransactionClient, accountId: string, environmentId: string,
+    deletedCommunityTargetIds: readonly string[]): Promise<string[]> {
+    const rows = await tx.notificationInbox.findMany({ where: { OR: [
+      { recipientAccountId: accountId, environmentId },
+      { targetId: { in: [...deletedCommunityTargetIds] } },
+    ] }, select: { id: true } });
+    const inboxIds = rows.map((row) => row.id);
+    if (inboxIds.length) {
+      await tx.notificationDelivery.deleteMany({ where: { OR: [
+        { inboxId: { in: inboxIds } }, { job: { jobKind: 'NOTIFICATION_DELIVERY', sourceRef: { in: inboxIds } } },
+      ] } });
+      await tx.durableJob.deleteMany({ where: { jobKind: 'NOTIFICATION_DELIVERY', sourceRef: { in: inboxIds } } });
+      await tx.notificationInbox.deleteMany({ where: { id: { in: inboxIds } } });
+    }
+    const digestJobs = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM durable_job WHERE job_kind = 'LEARNING_DIGEST'
+      AND payload_minimal->>'environmentId' = ${environmentId}
+    `;
+    if (digestJobs.length) await tx.durableJob.deleteMany({ where: { id: { in: digestJobs.map((job) => job.id) } } });
+    return inboxIds;
+  }
+
+  async removeCommunityTargetsInTransaction(tx: Prisma.TransactionClient, targetIds: readonly string[]): Promise<void> {
+    if (!targetIds.length) return;
+    const rows = await tx.notificationInbox.findMany({ where: { targetKind: { in: ['POST', 'COMMENT'] },
+      targetId: { in: [...targetIds] } }, select: { id: true } });
+    const ids = rows.map((row) => row.id);
+    if (!ids.length) return;
+    await tx.notificationDelivery.deleteMany({ where: { inboxId: { in: ids } } });
+    await tx.durableJob.deleteMany({ where: { jobKind: 'NOTIFICATION_DELIVERY', sourceRef: { in: ids } } });
+    await tx.notificationInbox.deleteMany({ where: { id: { in: ids } } });
+  }
+
   async preferences(actor: AuthorizedAccountActor): Promise<NotificationPreferences> {
     return this.prisma.$transaction(async (tx) => {
       await this.accounts.requireActive(tx, actor);
@@ -83,7 +150,7 @@ export class NotificationService {
 
   // Called by the digest worker only after Progress and ownership are rechecked in the same transaction.
   async recordLearningDigestInTransaction(tx: Prisma.TransactionClient, accountId: string, environmentId: string,
-    learningDayId: string, now: Date, expiresAt: Date, pushDueAt: Date | null): Promise<{ id: string }> {
+    learningDayId: string, contextVersion: string, now: Date, expiresAt: Date, pushDueAt: Date | null): Promise<{ id: string }> {
     const sourceEventKey = `LEARNING_DIGEST:${learningDayId}`;
     const existing = await tx.notificationInbox.findUnique({ where: { recipientAccountId_sourceEventKey: { recipientAccountId: accountId, sourceEventKey } } });
     const row = existing ?? await tx.notificationInbox.create({ data: { recipientAccountId: accountId, kind: 'LEARNING',
@@ -93,7 +160,8 @@ export class NotificationService {
     const dedupeKey = `NOTIFICATION_DELIVERY:${row.id}`;
     if (pushDueAt && !await tx.durableJob.findUnique({ where: { dedupeKey }, select: { id: true } }))
       await tx.durableJob.create({ data: { jobKind: 'NOTIFICATION_DELIVERY', sourceKind: 'NOTIFICATION_INBOX', sourceRef: row.id,
-        dedupeKey, dueAt: pushDueAt, expiresAt, status: 'PENDING', payloadMinimal: { accountId, environmentId, learningDayId, channel: 'PUSH' } } });
+        dedupeKey, dueAt: pushDueAt, expiresAt, status: 'PENDING',
+        payloadMinimal: { accountId, environmentId, learningDayId, contextVersion, channel: 'PUSH' } } });
     return { id: row.id };
   }
 
@@ -153,7 +221,8 @@ export class NotificationService {
 
   private visibleWhere(recipientAccountId: string) {
     // Optional sources remain denied until their owner supplies a live eligibility recheck.
-    return { recipientAccountId, kind: 'SECURITY_ACCOUNT', invalidatedAt: null, environmentId: null, learningDayId: null };
+    return { recipientAccountId, kind: 'SECURITY_ACCOUNT', invalidatedAt: null, environmentId: null, learningDayId: null,
+      createdAt: { gt: new Date(Date.now() - 30 * 86_400_000) } };
   }
   private sign(payload: string): string {
     const body = Buffer.from(payload).toString('base64url');

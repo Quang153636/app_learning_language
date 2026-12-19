@@ -3,6 +3,8 @@ import type { ProgressOverview } from '../progress/progress-overview.service';
 
 export interface EnvironmentSummaryResponse {
   id: string;
+  version: number;
+  environmentEtag: string;
   language: LearningLanguage;
   active: boolean;
   currentGoal: number;

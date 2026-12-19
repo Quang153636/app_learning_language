@@ -30,6 +30,8 @@ export class OwnedEnvironmentController {
       );
       return items.map((item) => ({
         id: item.id,
+        version: item.version,
+        environmentEtag: `"environment-${item.version}"`,
         language: item.language,
         active: item.active,
         currentGoal: item.currentGoal,

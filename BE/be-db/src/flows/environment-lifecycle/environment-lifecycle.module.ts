@@ -5,6 +5,15 @@ import { LearningEnvironmentModule } from '../../modules/learning-environment/le
 import { ProgressModule } from '../../modules/progress/progress.module';
 import { CreateEnvironmentFlow } from './create-environment.flow';
 import { EnvironmentController } from './environment.controller';
+import { DeleteEnvironmentFlow, ENVIRONMENT_DELETE_CLOCK } from './delete-environment.flow';
+import { EnvironmentDeletionMediaWorker } from './environment-deletion-media.worker';
+import { CameraModule } from '../../modules/camera/camera.module';
+import { VocabularyModule } from '../../modules/vocabulary/vocabulary.module';
+import { LibraryModule } from '../../modules/library/library.module';
+import { StudyModule } from '../../modules/study/study.module';
+import { CommunityModule } from '../../modules/community/community.module';
+import { ModerationModule } from '../../modules/moderation/moderation.module';
+import { NotificationModule } from '../../modules/notifications/notification.module';
 
 @Module({
   imports: [
@@ -12,9 +21,17 @@ import { EnvironmentController } from './environment.controller';
     IdentityAccessModule,
     LearningEnvironmentModule,
     ProgressModule,
+    CameraModule,
+    VocabularyModule,
+    LibraryModule,
+    StudyModule,
+    CommunityModule,
+    ModerationModule,
+    NotificationModule,
   ],
-  providers: [CreateEnvironmentFlow],
+  providers: [CreateEnvironmentFlow, DeleteEnvironmentFlow, EnvironmentDeletionMediaWorker,
+    { provide: ENVIRONMENT_DELETE_CLOCK, useValue: () => new Date() }],
   controllers: [EnvironmentController],
-  exports: [CreateEnvironmentFlow],
+  exports: [CreateEnvironmentFlow, DeleteEnvironmentFlow, EnvironmentDeletionMediaWorker],
 })
 export class EnvironmentLifecycleModule {}
