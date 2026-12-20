@@ -43,6 +43,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   firebase_core: ^5.2.0
   http: 1.7.0
+  flutter_secure_storage: 11.2.0
 
 dev_dependencies:
   flutter_test:

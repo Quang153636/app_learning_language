@@ -1120,6 +1120,48 @@ class AppLocalizationsVi extends AppLocalizations {
   String get notificationBack => 'Quay lại';
 
   @override
+  String get loginSessionVerified =>
+      'Phiên đăng nhập đã được xác minh. Chức năng học tập local sẽ được kết nối ở bước tiếp theo.';
+
+  @override
+  String get loginInvalidCredentials => 'Email hoặc mật khẩu không đúng.';
+
+  @override
+  String get loginSessionUnverified =>
+      'Chưa thể xác minh phiên với Backend. Kiểm tra kết nối rồi thử lại.';
+
+  @override
+  String get loginLocalFailure =>
+      'Không thể đăng nhập lúc này. Vui lòng thử lại sau.';
+
+  @override
+  String get localSessionTitle => 'Phiên đăng nhập đã xác minh';
+
+  @override
+  String get localSessionDescription =>
+      'Backend đã xác minh phiên. Chức năng học tập local sẽ được kết nối ở bước tiếp theo.';
+
+  @override
+  String get localSessionLogout => 'Đăng xuất';
+
+  @override
+  String get localSessionLogoutAll => 'Đăng xuất tất cả thiết bị';
+
+  @override
+  String get localReconnectTitle => 'Chưa thể xác minh phiên';
+
+  @override
+  String get localReconnectDescription =>
+      'Không thể kết nối Backend để kiểm tra phiên. Chưa có quyền truy cập dữ liệu học tập.';
+
+  @override
+  String get localReconnectRetry => 'Thử kết nối lại';
+
+  @override
+  String get logoutRemoteUnconfirmed =>
+      'Đã xóa phiên trên thiết bị. Backend chưa xác nhận thu hồi phiên.';
+
+  @override
   String get notificationMarkAllRead => 'Đánh dấu đã đọc';
 
   @override

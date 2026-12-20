@@ -2,21 +2,24 @@ import 'package:app_learning_language/core/design_system/tokens/app_colors.dart'
 import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_typography.dart';
 import 'package:app_learning_language/features/auth/presentation/validators/auth_validators.dart';
+import 'package:app_learning_language/features/auth/presentation/auth_session_controller.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-class LoginPage extends StatefulWidget {
+class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({required this.onBack, required this.onRegister, super.key});
 
   final VoidCallback onBack;
   final VoidCallback onRegister;
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  ConsumerState<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _LoginPageState extends ConsumerState<LoginPage> {
   final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _emailFocus = FocusNode();
   final _passwordFocus = FocusNode();
@@ -25,6 +28,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   void dispose() {
+    _emailController.dispose();
     _passwordController.dispose();
     _emailFocus.dispose();
     _passwordFocus.dispose();
@@ -34,6 +38,9 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
+    final authPhase = ref.read(localIdentityRuntimeProvider)
+        ? ref.watch(authSessionControllerProvider).phase
+        : null;
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
@@ -81,6 +88,15 @@ class _LoginPageState extends State<LoginPage> {
                                       .onSurfaceVariant,
                                 ),
                               ),
+                              if (authPhase == AuthPhase.logoutUnconfirmed) ...[
+                                const SizedBox(height: AppSpacing.sm),
+                                Text(
+                                  strings.logoutRemoteUnconfirmed,
+                                  style: AppTypography.caption.copyWith(
+                                    color: Theme.of(context).colorScheme.error,
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: AppSpacing.md),
                               _buildEmailField(strings),
                               const SizedBox(height: AppSpacing.sm),
@@ -159,6 +175,7 @@ class _LoginPageState extends State<LoginPage> {
       label: strings.loginEmailLabel,
       child: TextFormField(
         key: const ValueKey('login-email'),
+        controller: _emailController,
         focusNode: _emailFocus,
         autofillHints: const [AutofillHints.email],
         keyboardType: TextInputType.emailAddress,
@@ -339,10 +356,32 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  void _submit(BuildContext context, AppLocalizations strings) {
+  Future<void> _submit(BuildContext context, AppLocalizations strings) async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
-    _showMessage(context, strings.loginSubmissionPending);
+    if (!ref.read(localIdentityRuntimeProvider)) {
+      _showMessage(context, strings.loginSubmissionPending);
+      return;
+    }
+    await ref
+        .read(authSessionControllerProvider.notifier)
+        .signIn(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+          rememberMe: _rememberMe,
+        );
+    if (!context.mounted) return;
+    final result = ref.read(authSessionControllerProvider);
+    if (result.phase == AuthPhase.authenticated) {
+      _passwordController.clear();
+      _showMessage(context, strings.loginSessionVerified);
+    } else if (result.failure == AuthFailure.invalidCredentials) {
+      _showMessage(context, strings.loginInvalidCredentials);
+    } else if (result.phase == AuthPhase.unverified) {
+      _showMessage(context, strings.loginSessionUnverified);
+    } else {
+      _showMessage(context, strings.loginLocalFailure);
+    }
   }
 
   void _showMessage(BuildContext context, String message) {

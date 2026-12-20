@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="sharedpref" path="lingolens_backend_session.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureKeyStorage:lingolens_backend_session.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:lingolens_backend_session.xml" />
+</full-backup-content>

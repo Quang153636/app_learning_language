@@ -11,6 +11,9 @@ import 'package:app_learning_language/features/learning_environment/presentation
 import 'package:app_learning_language/features/onboarding/presentation/pages/welcome_page.dart';
 import 'package:app_learning_language/features/auth/presentation/pages/login_page.dart';
 import 'package:app_learning_language/features/auth/presentation/pages/register_page.dart';
+import 'package:app_learning_language/features/auth/presentation/pages/local_session_page.dart';
+import 'package:app_learning_language/features/auth/presentation/auth_session_controller.dart';
+import 'package:app_learning_language/app/router/local_auth_route_guard.dart';
 import 'package:app_learning_language/features/camera/presentation/pages/ai_camera_page.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/pages/vocabulary_result_page.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/pages/vocabulary_library_page.dart';
@@ -31,8 +34,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     defaultValue: false,
   );
   final previewEnabled = kDebugMode && previewOptIn;
+  final localRuntimeEnabled =
+      ref.watch(localIdentityRuntimeProvider) && !previewEnabled;
   final router = GoRouter(
     initialLocation: previewEnabled ? '/__preview/choose-language' : '/',
+    redirect: (context, state) => localRuntimeEnabled
+        ? localAuthRedirect(
+            state.uri.path,
+            ref.read(authSessionControllerProvider),
+            DateTime.now(),
+          )
+        : null,
     routes: [
       GoRoute(
         path: '/',
@@ -67,6 +79,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           onRegister: () => context.go('/register'),
         ),
       ),
+      if (localRuntimeEnabled)
+        GoRoute(
+          path: '/__local/session',
+          builder: (context, state) => const LocalSessionPage(),
+        ),
+      if (localRuntimeEnabled)
+        GoRoute(
+          path: '/__local/reconnect',
+          builder: (context, state) => const LocalReconnectPage(),
+        ),
       if (previewEnabled)
         GoRoute(
           path: '/__preview/choose-language',
@@ -387,6 +409,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
     ],
   );
+  if (localRuntimeEnabled) {
+    ref.listen(authSessionControllerProvider, (previous, next) {
+      router.refresh();
+    });
+  }
   ref.onDispose(router.dispose);
   return router;
 });

@@ -2075,6 +2075,78 @@ abstract class AppLocalizations {
   /// **'Quay lại'**
   String get notificationBack;
 
+  /// No description provided for @loginSessionVerified.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiên đăng nhập đã được xác minh. Chức năng học tập local sẽ được kết nối ở bước tiếp theo.'**
+  String get loginSessionVerified;
+
+  /// No description provided for @loginInvalidCredentials.
+  ///
+  /// In vi, this message translates to:
+  /// **'Email hoặc mật khẩu không đúng.'**
+  String get loginInvalidCredentials;
+
+  /// No description provided for @loginSessionUnverified.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thể xác minh phiên với Backend. Kiểm tra kết nối rồi thử lại.'**
+  String get loginSessionUnverified;
+
+  /// No description provided for @loginLocalFailure.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thể đăng nhập lúc này. Vui lòng thử lại sau.'**
+  String get loginLocalFailure;
+
+  /// No description provided for @localSessionTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiên đăng nhập đã xác minh'**
+  String get localSessionTitle;
+
+  /// No description provided for @localSessionDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'Backend đã xác minh phiên. Chức năng học tập local sẽ được kết nối ở bước tiếp theo.'**
+  String get localSessionDescription;
+
+  /// No description provided for @localSessionLogout.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng xuất'**
+  String get localSessionLogout;
+
+  /// No description provided for @localSessionLogoutAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng xuất tất cả thiết bị'**
+  String get localSessionLogoutAll;
+
+  /// No description provided for @localReconnectTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thể xác minh phiên'**
+  String get localReconnectTitle;
+
+  /// No description provided for @localReconnectDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thể kết nối Backend để kiểm tra phiên. Chưa có quyền truy cập dữ liệu học tập.'**
+  String get localReconnectDescription;
+
+  /// No description provided for @localReconnectRetry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử kết nối lại'**
+  String get localReconnectRetry;
+
+  /// No description provided for @logoutRemoteUnconfirmed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xóa phiên trên thiết bị. Backend chưa xác nhận thu hồi phiên.'**
+  String get logoutRemoteUnconfirmed;
+
   /// No description provided for @notificationMarkAllRead.
   ///
   /// In vi, this message translates to:
