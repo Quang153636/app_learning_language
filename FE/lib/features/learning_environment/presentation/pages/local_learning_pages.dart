@@ -579,7 +579,7 @@ class LocalHomePage extends ConsumerWidget {
             AppBottomNavigation(
               selectedTab: AppBottomTab.home,
               onHome: () {},
-              onLearning: pending,
+              onLearning: () => context.go('/__local/library'),
               onCamera: pending,
               onCommunity: pending,
               onProfile: pending,

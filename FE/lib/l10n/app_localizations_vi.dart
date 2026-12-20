@@ -1284,4 +1284,75 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get localChooseCancel => 'Hủy';
+
+  @override
+  String get localLibrarySort => 'Sắp xếp từ vựng';
+
+  @override
+  String get localLibraryNewest => 'Mới nhất';
+
+  @override
+  String get localLibraryOldest => 'Cũ nhất';
+
+  @override
+  String get localLibraryCreateCollection => 'Tạo bộ sưu tập';
+
+  @override
+  String get localLibraryRenameCollection => 'Đổi tên bộ sưu tập';
+
+  @override
+  String get localLibraryCollectionName => 'Tên bộ sưu tập';
+
+  @override
+  String get localLibrarySave => 'Lưu';
+
+  @override
+  String get localLibraryLoadMore => 'Xem thêm';
+
+  @override
+  String get localLibraryLoadError => 'Không thể tải từ vựng';
+
+  @override
+  String get localVocabularyDetailTitle => 'Chi tiết từ vựng';
+
+  @override
+  String get localVocabularyNoCollections => 'Chưa có bộ sưu tập.';
+
+  @override
+  String get localVocabularyAddCollection => 'Thêm vào bộ';
+
+  @override
+  String get localVocabularyRemoveCollection => 'Loại khỏi bộ';
+
+  @override
+  String get localLibraryErrorInvalidResponse =>
+      'Phản hồi không hợp lệ. Vui lòng tải lại dữ liệu.';
+
+  @override
+  String get localLibraryErrorUnknown =>
+      'Kết quả chưa xác định. Tải lại dữ liệu trước khi thao tác tiếp.';
+
+  @override
+  String get localLibraryErrorContext =>
+      'Môi trường học đã thay đổi. Vui lòng tải lại.';
+
+  @override
+  String get localLibraryErrorVersion =>
+      'Dữ liệu đã đổi phiên bản. Vui lòng tải lại trước khi sửa.';
+
+  @override
+  String get localLibraryErrorNetwork =>
+      'Không thể kết nối mạng đến Backend local. Vui lòng thử lại.';
+
+  @override
+  String get localLibraryErrorInput =>
+      'Dữ liệu nhập không hợp lệ. Vui lòng kiểm tra lại.';
+
+  @override
+  String get localLibraryErrorAccess =>
+      'Bạn không có quyền truy cập dữ liệu này.';
+
+  @override
+  String get localLibraryErrorGeneral =>
+      'Thao tác chưa hoàn tất. Tải lại dữ liệu để kiểm tra.';
 }

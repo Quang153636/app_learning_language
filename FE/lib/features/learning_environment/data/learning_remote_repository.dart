@@ -244,6 +244,8 @@ final class LearningRemoteRepository implements LearningRepository {
       pendingGoal: _nullableGoal(data, 'pendingGoal'),
       streakDays: _nonnegative(streak, 'current'),
       dueCount: _nonnegative(data, 'dueCount'),
+      needsReviewCount: _nonnegative(states, 'NEEDS_REVIEW'),
+      masteredCount: _nonnegative(states, 'MASTERED'),
       vocabularyTotal: [
         'NOT_STUDIED',
         'LEARNING',

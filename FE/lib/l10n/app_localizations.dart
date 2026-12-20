@@ -2368,6 +2368,132 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Hủy'**
   String get localChooseCancel;
+
+  /// No description provided for @localLibrarySort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp xếp từ vựng'**
+  String get localLibrarySort;
+
+  /// No description provided for @localLibraryNewest.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mới nhất'**
+  String get localLibraryNewest;
+
+  /// No description provided for @localLibraryOldest.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cũ nhất'**
+  String get localLibraryOldest;
+
+  /// No description provided for @localLibraryCreateCollection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo bộ sưu tập'**
+  String get localLibraryCreateCollection;
+
+  /// No description provided for @localLibraryRenameCollection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi tên bộ sưu tập'**
+  String get localLibraryRenameCollection;
+
+  /// No description provided for @localLibraryCollectionName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên bộ sưu tập'**
+  String get localLibraryCollectionName;
+
+  /// No description provided for @localLibrarySave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu'**
+  String get localLibrarySave;
+
+  /// No description provided for @localLibraryLoadMore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem thêm'**
+  String get localLibraryLoadMore;
+
+  /// No description provided for @localLibraryLoadError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thể tải từ vựng'**
+  String get localLibraryLoadError;
+
+  /// No description provided for @localVocabularyDetailTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi tiết từ vựng'**
+  String get localVocabularyDetailTitle;
+
+  /// No description provided for @localVocabularyNoCollections.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có bộ sưu tập.'**
+  String get localVocabularyNoCollections;
+
+  /// No description provided for @localVocabularyAddCollection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vào bộ'**
+  String get localVocabularyAddCollection;
+
+  /// No description provided for @localVocabularyRemoveCollection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Loại khỏi bộ'**
+  String get localVocabularyRemoveCollection;
+
+  /// No description provided for @localLibraryErrorInvalidResponse.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phản hồi không hợp lệ. Vui lòng tải lại dữ liệu.'**
+  String get localLibraryErrorInvalidResponse;
+
+  /// No description provided for @localLibraryErrorUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết quả chưa xác định. Tải lại dữ liệu trước khi thao tác tiếp.'**
+  String get localLibraryErrorUnknown;
+
+  /// No description provided for @localLibraryErrorContext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Môi trường học đã thay đổi. Vui lòng tải lại.'**
+  String get localLibraryErrorContext;
+
+  /// No description provided for @localLibraryErrorVersion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dữ liệu đã đổi phiên bản. Vui lòng tải lại trước khi sửa.'**
+  String get localLibraryErrorVersion;
+
+  /// No description provided for @localLibraryErrorNetwork.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thể kết nối mạng đến Backend local. Vui lòng thử lại.'**
+  String get localLibraryErrorNetwork;
+
+  /// No description provided for @localLibraryErrorInput.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dữ liệu nhập không hợp lệ. Vui lòng kiểm tra lại.'**
+  String get localLibraryErrorInput;
+
+  /// No description provided for @localLibraryErrorAccess.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn không có quyền truy cập dữ liệu này.'**
+  String get localLibraryErrorAccess;
+
+  /// No description provided for @localLibraryErrorGeneral.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thao tác chưa hoàn tất. Tải lại dữ liệu để kiểm tra.'**
+  String get localLibraryErrorGeneral;
 }
 
 class _AppLocalizationsDelegate

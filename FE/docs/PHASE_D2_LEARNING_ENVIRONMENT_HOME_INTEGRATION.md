@@ -1,5 +1,7 @@
 # Phase D2 — Learning Environment and Home integration
 
+**Owner acceptance update, 2026-12-20:** Owner reports D1/D2 manual Android testing complete and accepts the exercised scoped-local range. The exact per-case checklist and iOS/storage lifecycle evidence were not supplied; they remain Pending Verification where separately required. This does not clear E02 `Location`, registration, B3/B8, QG-01 or production gates. The original review-pending verdict below records the earlier checkpoint.
+
 **Android manual run sheet:** [D1/D2 local Backend verification](PHASE_D1_D2_ANDROID_MANUAL_VERIFICATION.md) records the 2026-12-20 service/device preflight and the pending phone checks. It does not change the D2 automated verdict below.
 
 **Checked:** 2026-12-20. **Verdict:** Conditional Pass for scoped local E01–E04/P01/P02 implementation, pending Owner review and Android authenticated-runtime verification. D1 is Owner Accepted — Conditional Pass / Scoped Local Verified. The 22 learning + eight conditional Identity handoff remains the ceiling; D2 wires six learning operations and reuses I11. No production operation is verified.

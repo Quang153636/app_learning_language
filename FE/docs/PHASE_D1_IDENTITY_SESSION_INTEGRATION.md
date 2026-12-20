@@ -1,5 +1,7 @@
 # Phase D1 — Identity and session integration
 
+**Owner acceptance update, 2026-12-20:** Owner reports completion of the D1/D2 manual Android session and accepts the tested scoped-local behavior. Individual checklist outcomes were not supplied, so this is not independent verification of every session/storage edge case. Registration I01/I03–I05, policy content, iOS, secure-storage lifecycle and production Authentication retain their gates. The original implementation verdict below is historical.
+
 **Checked:** 2026-12-20. **Verdict: Conditional Pass for scoped local I10–I13 implementation; Owner review pending.** Registration I01/I03–I05 stays **Blocked** under B1.1-R1b because current local Terms/Privacy content and versioned destinations have not been approved. No production Authentication, Google/Apple, recovery, I14, learning runtime or policy publication is claimed. D0's 22 learning plus eight conditional Identity operation handoff is unchanged; this increment wires only four of those eight Identity operations.
 
 ## Owner decisions and implementation scope

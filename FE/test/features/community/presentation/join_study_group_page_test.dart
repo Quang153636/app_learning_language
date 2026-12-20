@@ -225,6 +225,8 @@ void main() {
         await tester.ensureVisible(find.text('Nhóm học'));
         await tester.tap(find.text('Nhóm học'));
         await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Quét mã QR'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Quét mã QR'));
         await tester.pumpAndSettle();
         await tester.enterText(

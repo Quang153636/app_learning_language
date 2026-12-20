@@ -1,5 +1,7 @@
 # D1/D2 Android manual verification — local Backend
 
+**Owner report, 2026-12-20:** Owner states the D1/D2 Android manual session is complete and accepts the tested scoped-local behavior. No per-case result sheet, credential, token or extra screenshot was supplied for this update; independent verification of each checklist item, secure-storage lifecycle and iOS remains Pending Verification. The prepared/checkpoint statements below are historical snapshots and are not evidence that every listed edge case passed.
+
 **Prepared:** 2026-12-20. **Status:** Ready to attempt with the existing synthetic local account, provided its Owner knows its credentials. No authenticated phone operation has been verified in this preparation. D3 remains paused.
 
 **Later Android checkpoint, 2026-12-20:** The Owner reached local EN Home after the first setup. A read-only dev database count now shows **one Learning Environment and one active selection**. The zero-Environment count below is the earlier preflight snapshot; on a subsequent login, expect Home rather than Choose Language. The complete D1/D2 manual checklist and native secure-storage lifecycle still need Owner review. [D2 Home visual correction](PHASE_D2_LEARNING_ENVIRONMENT_HOME_INTEGRATION.md#android-home-visual-correction) restored the approved dashboard structure while preserving Backend values and pending feature gates.

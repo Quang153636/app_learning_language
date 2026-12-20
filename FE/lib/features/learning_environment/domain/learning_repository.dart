@@ -15,6 +15,8 @@ final class LearningProgress {
     required this.streakDays,
     required this.dueCount,
     required this.vocabularyTotal,
+    this.needsReviewCount = 0,
+    this.masteredCount = 0,
   });
   final String environmentId;
   final int distinctItemsToday;
@@ -24,6 +26,8 @@ final class LearningProgress {
   final int streakDays;
   final int dueCount;
   final int vocabularyTotal;
+  final int needsReviewCount;
+  final int masteredCount;
 }
 
 final class LearningEnvironment {

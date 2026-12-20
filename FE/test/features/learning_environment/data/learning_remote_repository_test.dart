@@ -54,6 +54,8 @@ void main() {
     expect(items.single.id, env);
     expect(items.single.progress.distinctItemsToday, 3);
     expect(items.single.progress.dueCount, 4);
+    expect(items.single.progress.needsReviewCount, 3);
+    expect(items.single.progress.masteredCount, 4);
     expect(items.single.goalEtag, '"goal-2"');
   });
 

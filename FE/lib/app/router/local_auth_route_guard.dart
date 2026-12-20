@@ -11,7 +11,9 @@ String? localAuthRedirect(
   final verified = auth.canAccessLearningAt(now);
   if (path == '/__local/home' ||
       path == '/__local/switch-language' ||
-      path == '/__local/choose-language') {
+      path == '/__local/choose-language' ||
+      path == '/__local/library' ||
+      path.startsWith('/__local/vocabulary/')) {
     if (!verified) {
       return auth.phase == AuthPhase.unverified
           ? '/__local/reconnect'
@@ -31,6 +33,13 @@ String? localAuthRedirect(
     }
     if (path == '/__local/home' && learning.phase == LearningPhase.empty) {
       return '/__local/choose-language';
+    }
+    if ((path == '/__local/library' ||
+            path.startsWith('/__local/vocabulary/')) &&
+        learning.phase != LearningPhase.ready) {
+      return learning.phase == LearningPhase.empty
+          ? '/__local/choose-language'
+          : '/__local/switch-language';
     }
     if (path == '/__local/home' &&
         learning.phase == LearningPhase.needsSelection) {

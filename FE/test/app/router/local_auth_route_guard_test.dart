@@ -15,6 +15,37 @@ void main() {
     contextVersion: '0',
   );
 
+  test('local Library and detail reject unverified or mismatched session', () {
+    for (final path in ['/__local/library', '/__local/vocabulary/item']) {
+      expect(
+        localAuthRedirect(path, const AuthState(AuthPhase.signedOut), now),
+        '/login',
+      );
+      expect(
+        localAuthRedirect(
+          path,
+          AuthState(AuthPhase.authenticated, session: valid),
+          now,
+          learning: const LearningScopeState(LearningPhase.idle),
+        ),
+        '/__local/session',
+      );
+      expect(
+        localAuthRedirect(
+          path,
+          AuthState(AuthPhase.authenticated, session: valid),
+          now,
+          learning: LearningScopeState(
+            LearningPhase.ready,
+            accountId: valid.accountId,
+            sessionId: valid.sessionId,
+          ),
+        ),
+        isNull,
+      );
+    }
+  });
+
   test('local session route requires a Backend-verified live session', () {
     expect(
       localAuthRedirect(

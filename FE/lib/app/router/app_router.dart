@@ -19,6 +19,8 @@ import 'package:app_learning_language/app/router/local_auth_route_guard.dart';
 import 'package:app_learning_language/features/camera/presentation/pages/ai_camera_page.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/pages/vocabulary_result_page.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/pages/vocabulary_library_page.dart';
+import 'package:app_learning_language/features/vocabulary/presentation/pages/local_library_page.dart';
+import 'package:app_learning_language/features/vocabulary/presentation/pages/local_vocabulary_detail_page.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/preview/vocabulary_preview_fixtures.dart';
 import 'package:app_learning_language/features/flashcard/presentation/pages/flashcard_page.dart';
 import 'package:app_learning_language/features/home/presentation/pages/home_page.dart';
@@ -98,6 +100,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: '/__local/home',
           builder: (context, state) => const LocalHomePage(),
+        ),
+      if (localRuntimeEnabled)
+        GoRoute(
+          path: '/__local/library',
+          builder: (context, state) => const LocalLibraryPage(),
+        ),
+      if (localRuntimeEnabled)
+        GoRoute(
+          path: '/__local/vocabulary/:itemId',
+          builder: (context, state) => LocalVocabularyDetailPage(
+            itemId: state.pathParameters['itemId'] ?? '',
+          ),
         ),
       if (localRuntimeEnabled)
         GoRoute(
