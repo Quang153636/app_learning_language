@@ -112,6 +112,7 @@ void main() {
       await container.read(authSessionControllerProvider.notifier).restore();
       await container.read(learningScopeControllerProvider.notifier).load();
       await showLocalHome(tester);
+      expect(find.byTooltip('Lịch sử học tập'), findsOneWidget);
       expect(find.text('1 từ $label đến hạn hôm nay'), findsOneWidget);
       if (language != 'EN') {
         expect(find.text('1 từ Tiếng Anh đến hạn hôm nay'), findsNothing);

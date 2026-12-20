@@ -1,5 +1,7 @@
 # C7.2 — Phase D local Backend interface handoff
 
+**D8 Owner overlay (2026-12-20):** The Owner approved a conditional, synthetic-data-only local Quiz mode on the already selected S01/S02/S03/S05 routes. For S01, send `mode:"QUIZ"` with the existing `sourceKind`/optional `collectionId` and idempotency key. S02 returns frozen `direction` and 2–4 `{id,text}` choices, while omitting `correctOptionId`, `correctAnswer` and `isCorrect` until the exact question is `ANSWERED`. S03 sends `{optionId,expectedVersion}` and returns Backend-authoritative result, correct answer and Progress; S05 completes after accepted answers. S06 remains **DELETE = abandon** and S02 remains **GET = session detail**. S07 remains the scoped, redacted history read. V07 is integrated only for non-colliding edits: the current conflict response lacks review candidate IDs/versions, so colliding edits show `DUPLICATE_REVIEW_REQUIRED` and remain Blocked. The C7.3 30-route OpenAPI/checker remains historical for Flashcard mode; D8 Flutter contract tests and [D8 evidence](PHASE_D8_LEARNING_FEATURE_COMPLETION.md) verify the conditional Quiz payload. D07 four-language distractor quality, Manual Verification and production readiness remain Pending.
+
 **Checked:** 2026-12-19. **Owner Accepted C7.2; C7.3 overlay pending Owner review.** **Scope:** controlled development/test with synthetic Accounts and seeded learning data. This handoff selects **22 learning routes** for Flutter local integration with an already valid Backend session. **Eight Identity bootstrap routes** are a separate conditional lane while B3/B8 settle the app's credential entry, session carrier and secure storage. This is neither production authorization nor a promise that fixture AI, Community, Push or deletion is ready. [B6](PHASE_B6_API_CONTRACTS.md) remains the business contract; [C7.1 matrix](PHASE_C7_1_API_COVERAGE_MATRIX.md) lists every operation. The selected [OpenAPI artifact](PHASE_C7_3_LOCAL_OPENAPI.json) and [C7.3 evidence](PHASE_C7_3_CROSS_MODULE_CONTRACT_COMPLETION.md) describe the current local transport contract and its explicit exceptions.
 
 ## Transport and scope
@@ -31,10 +33,10 @@ Decimal context versions and learning-day ordinals are strings; resource version
 | L06 | `DELETE /api/v1/collections/{collectionId}/items/{itemId}` | Local learning | A,X,M `"collection-N"` | — | 204 empty body |
 | V06 | `GET /api/v1/vocabulary-items/{itemId}` | Local learning, seeded items | A,X | — | 200 item/content/Progress; `ETag: "vocabulary-N"` |
 | V07 | `PATCH /api/v1/vocabulary-items/{itemId}` | Local learning, seeded items | A,X,M `"vocabulary-N"` | supplied text/reading fields; `duplicateReview` if required | 200 updated item/content version; new ETag |
-| S01 | `POST /api/v1/environments/{environmentId}/study-sessions` | Local learning, **Flashcard only** | A,X,K | `mode:"FLASHCARD"`, `sourceKind:"ALL"` or `"COLLECTION"`, optional `collectionId` | 201 Study session/questions |
+| S01 | `POST /api/v1/environments/{environmentId}/study-sessions` | Local learning, Flashcard; **D8 conditional synthetic Quiz overlay above** | A,X,K | `mode:"FLASHCARD"` or D8 `"QUIZ"`, `sourceKind:"ALL"` or `"COLLECTION"`, optional `collectionId` | 201 Study session/questions |
 | S02 | `GET /api/v1/study-sessions/{studySessionId}` | Local learning | A,X | — | 200 own original-context session/questions |
 | S02a | `POST /api/v1/study-sessions/{studySessionId}/questions/{questionId}/reveal` | Local learning | A,X | `expectedVersion` | 200 exact revealed Flashcard |
-| S03 | `PUT /api/v1/study-sessions/{studySessionId}/questions/{questionId}/assessment` | Local learning, Flashcard | A,X | `rating,expectedVersion` | 200 accepted result/Progress; idempotent assessment identity |
+| S03 | `PUT /api/v1/study-sessions/{studySessionId}/questions/{questionId}/assessment` | Local learning, Flashcard; **D8 conditional synthetic Quiz overlay above** | A,X | Flashcard `rating,expectedVersion`; Quiz `optionId,expectedVersion` | 200 accepted result/Progress; idempotent assessment identity |
 | S04 | `POST /api/v1/study-sessions/{studySessionId}/pause` | Local learning | A,X | `expectedVersion` | 200 paused session/count |
 | S05 | `POST /api/v1/study-sessions/{studySessionId}/completion` | Local learning | A,X | `expectedVersion` | 200 completed session/count |
 | S06 | `DELETE /api/v1/study-sessions/{studySessionId}` | Local learning | A,X,M `"study-N"` | — | 204 empty body |
@@ -43,7 +45,7 @@ Decimal context versions and learning-day ordinals are strings; resource version
 | P02 | `GET /api/v1/environments/{environmentId}/progress/statistics` | Local learning | A,X | `range` is `day`, `week` or `overall` | 200 period statistics |
 <!-- C7.2 local contract rows end -->
 
-**Limits of this selection:** S01 Quiz is outside the client-ready mode until multilingual distractor/quality evidence is accepted. Study's `POST /study-sessions/{id}/resume` exists locally but is outside B6 and this handoff until its method/status contract is approved. V06/V07 require owned seeded items; arbitrary-photo creation remains a fixture-only workflow. E01 is an approved array response despite the B6 general page convention. P04/P05 have internal calendar logic but no HTTP route.
+**Limits of this selection:** D8 separately authorizes a conditional synthetic-data-only local Quiz mode on S01/S02/S03/S05; multilingual distractor quality and production remain Pending. Study's `POST /study-sessions/{id}/resume` exists locally but is outside B6 and this handoff until its method/status contract is approved. V06/V07 require owned seeded items; arbitrary-photo creation remains a fixture-only workflow. E01 is an approved array response despite the B6 general page convention. P04/P05 have internal calendar logic but no HTTP route.
 
 ## Synthetic request/response examples
 

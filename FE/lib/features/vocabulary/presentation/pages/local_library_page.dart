@@ -389,6 +389,11 @@ class _LocalLibraryPageState extends ConsumerState<LocalLibraryPage> {
             ? '/__local/flashcard'
             : '/__local/flashcard?collectionId=$_selectedCollectionId',
       ),
+      onQuiz: () => context.push(
+        _selectedCollectionId == null
+            ? '/__local/quiz'
+            : '/__local/quiz?collectionId=$_selectedCollectionId',
+      ),
       onHome: () => context.go('/__local/home'),
       onCommunity: () => ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

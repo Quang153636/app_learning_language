@@ -25,6 +25,8 @@ import 'package:app_learning_language/features/vocabulary/presentation/pages/loc
 import 'package:app_learning_language/features/vocabulary/presentation/preview/vocabulary_preview_fixtures.dart';
 import 'package:app_learning_language/features/flashcard/presentation/pages/flashcard_page.dart';
 import 'package:app_learning_language/features/flashcard/presentation/pages/local_study_page.dart';
+import 'package:app_learning_language/features/flashcard/presentation/pages/local_study_history_page.dart';
+import 'package:app_learning_language/features/flashcard/presentation/pages/local_quiz_page.dart';
 import 'package:app_learning_language/features/home/presentation/pages/home_page.dart';
 import 'package:app_learning_language/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:app_learning_language/features/home/presentation/preview/home_preview_fixtures.dart';
@@ -117,6 +119,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: '/__local/flashcard',
           builder: (context, state) => LocalStudyPage(
+            collectionId: state.uri.queryParameters['collectionId'],
+          ),
+        ),
+      if (localRuntimeEnabled)
+        GoRoute(
+          path: '/__local/practice-history',
+          builder: (context, state) => const LocalStudyHistoryPage(),
+        ),
+      if (localRuntimeEnabled)
+        GoRoute(
+          path: '/__local/quiz',
+          builder: (context, state) => LocalQuizPage(
             collectionId: state.uri.queryParameters['collectionId'],
           ),
         ),

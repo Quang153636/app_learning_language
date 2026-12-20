@@ -76,6 +76,7 @@ class VocabularyLibraryPage extends StatefulWidget {
     super.key,
     required this.languageCode,
     required this.onFlashcard,
+    this.onQuiz,
     required this.onHome,
     required this.onCommunity,
     required this.onCamera,
@@ -86,6 +87,7 @@ class VocabularyLibraryPage extends StatefulWidget {
   });
   final String languageCode;
   final VoidCallback onFlashcard, onHome, onCommunity, onCamera;
+  final VoidCallback? onQuiz;
   final ValueChanged<String> onLanguageSelect;
   final VoidCallback onProfile;
   final VoidCallback onNotifications;
@@ -323,19 +325,22 @@ class _VocabularyLibraryPageState extends State<VocabularyLibraryPage> {
                             detail: s.libraryQuizDetail,
                             badge: runtime == null
                                 ? '10 ${s.libraryQuestions}'
-                                : s.localHomeUnavailableAction,
+                                : widget.onQuiz == null
+                                ? s.localHomeUnavailableAction
+                                : s.localQuizReady,
                             color: AppColors.progressFill,
                             icon: Icons.quiz_outlined,
                             onTap: runtime == null
                                 ? pending
-                                : () => ScaffoldMessenger.of(context)
-                                      .showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            s.localHomeFeaturePending,
+                                : widget.onQuiz ??
+                                      () => ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                s.localHomeFeaturePending,
+                                              ),
+                                            ),
                                           ),
-                                        ),
-                                      ),
                           ),
                         ),
                       ],

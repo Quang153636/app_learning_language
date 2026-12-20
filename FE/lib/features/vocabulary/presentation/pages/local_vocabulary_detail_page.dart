@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,9 +13,108 @@ import '../../../auth/presentation/auth_session_controller.dart';
 import '../../../learning_environment/presentation/learning_scope_controller.dart';
 import '../../../learning_environment/presentation/pages/local_learning_pages.dart';
 import '../../domain/library_repository.dart';
+import '../../domain/saved_vocabulary_edit.dart';
 import '../library_providers.dart';
 import '../library_error_message.dart';
 import 'local_library_page.dart';
+
+class SavedVocabularyEditDialog extends StatefulWidget {
+  const SavedVocabularyEditDialog({super.key, required this.detail});
+  final VocabularyDetail detail;
+
+  @override
+  State<SavedVocabularyEditDialog> createState() =>
+      _SavedVocabularyEditDialogState();
+}
+
+class _SavedVocabularyEditDialogState extends State<SavedVocabularyEditDialog> {
+  late final TextEditingController _term = TextEditingController(
+    text: widget.detail.item.term,
+  );
+  late final TextEditingController _meaning = TextEditingController(
+    text: widget.detail.item.meaningVi,
+  );
+  late final TextEditingController _example = TextEditingController(
+    text: widget.detail.item.exampleTarget,
+  );
+  late final TextEditingController _exampleVi = TextEditingController(
+    text: widget.detail.item.exampleVi,
+  );
+  bool _invalid = false;
+
+  @override
+  void dispose() {
+    _term.dispose();
+    _meaning.dispose();
+    _example.dispose();
+    _exampleVi.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    try {
+      final changes = buildSavedVocabularyEdit(
+        currentTerm: widget.detail.item.term ?? '',
+        currentMeaningVi: widget.detail.item.meaningVi ?? '',
+        currentExampleTarget: widget.detail.item.exampleTarget ?? '',
+        currentExampleVi: widget.detail.item.exampleVi ?? '',
+        term: _term.text,
+        meaningVi: _meaning.text,
+        exampleTarget: _example.text,
+        exampleVi: _exampleVi.text,
+      );
+      Navigator.pop(context, changes);
+    } on InvalidSavedVocabularyEdit {
+      setState(() => _invalid = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(strings.vocabularyEdit),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const ValueKey('saved-edit-term'),
+              controller: _term,
+              maxLength: 200,
+              decoration: InputDecoration(labelText: strings.savedEditTerm),
+            ),
+            TextField(
+              controller: _meaning,
+              maxLength: 1000,
+              decoration: InputDecoration(labelText: strings.savedEditMeaning),
+            ),
+            TextField(
+              controller: _example,
+              maxLength: 1000,
+              decoration: InputDecoration(labelText: strings.savedEditExample),
+            ),
+            TextField(
+              controller: _exampleVi,
+              maxLength: 1000,
+              decoration: InputDecoration(
+                labelText: strings.savedEditExampleVi,
+              ),
+            ),
+            if (_invalid) Text(strings.savedEditInvalid),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(strings.savedEditCancel),
+        ),
+        TextButton(onPressed: _save, child: Text(strings.localLibrarySave)),
+      ],
+    );
+  }
+}
 
 class LocalVocabularyDetailContent extends StatelessWidget {
   const LocalVocabularyDetailContent({
@@ -21,12 +122,14 @@ class LocalVocabularyDetailContent extends StatelessWidget {
     required this.detail,
     required this.collections,
     required this.busy,
+    required this.onEdit,
     required this.onAdd,
     required this.onRemove,
   });
   final VocabularyDetail detail;
   final List<LibraryCollection> collections;
   final bool busy;
+  final VoidCallback onEdit;
   final ValueChanged<LibraryCollection> onAdd, onRemove;
 
   @override
@@ -36,6 +139,11 @@ class LocalVocabularyDetailContent extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
         Text(detail.item.term ?? '', style: AppTypography.cardTitle),
+        TextButton.icon(
+          onPressed: busy ? null : onEdit,
+          icon: const Icon(Icons.edit_outlined),
+          label: Text(strings.vocabularyEdit),
+        ),
         if (detail.item.readingText?.isNotEmpty == true)
           Text(detail.item.readingText!, style: AppTypography.caption),
         const SizedBox(height: AppSpacing.sm),
@@ -100,6 +208,54 @@ class _LocalVocabularyDetailPageState
         ref
             .read(authSessionControllerProvider)
             .canAccessLearningAt(ref.read(authClockProvider)());
+  }
+
+  Future<void> _edit(LibraryScope scope, VocabularyDetail detail) async {
+    if (busy || !_current(scope)) return;
+    final changes = await showDialog<Map<String, Object?>>(
+      context: context,
+      builder: (_) => SavedVocabularyEditDialog(detail: detail),
+    );
+    if (changes == null || !_current(scope)) return;
+    setState(() {
+      busy = true;
+      errorText = null;
+    });
+    try {
+      final updated = await ref
+          .read(libraryRepositoryProvider)
+          .edit(widget.itemId, scope.contextVersion, detail.etag, changes);
+      if (!_current(scope)) return;
+      if (updated.item.id != widget.itemId ||
+          updated.item.environmentId != scope.environmentId) {
+        throw const LibraryContractException();
+      }
+      ref.invalidate(libraryPageProvider);
+      ref.invalidate(libraryDetailProvider);
+      unawaited(
+        ref.read(learningScopeControllerProvider.notifier).refreshProgress(),
+      );
+    } catch (error) {
+      if (!_current(scope)) return;
+      if (error is BackendApiException &&
+          error.kind == BackendFailureKind.unauthenticated) {
+        await ref
+            .read(authSessionControllerProvider.notifier)
+            .invalidateProtectedSession(
+              accountId: scope.accountId,
+              sessionId: scope.sessionId,
+            );
+      } else {
+        setState(
+          () => errorText = libraryMutationErrorMessage(
+            error,
+            AppLocalizations.of(context),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   Future<void> _membership(
@@ -199,6 +355,7 @@ class _LocalVocabularyDetailPageState
                   detail: item,
                   collections: collections,
                   busy: busy,
+                  onEdit: () => _edit(scope, item),
                   onAdd: (group) => _membership(scope, group, add: true),
                   onRemove: (group) => _membership(scope, group, add: false),
                 ),

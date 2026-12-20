@@ -188,6 +188,13 @@ class FakeStudyRepository implements StudyRepository {
     String? collectionId,
   }) async => current;
   @override
+  Future<StudySession> startQuiz(
+    String e,
+    String c,
+    String k, {
+    String? collectionId,
+  }) => throw UnimplementedError();
+  @override
   Future<StudySession> read(String s, String e, String c) async => current;
   @override
   Future<StudyQuestion> reveal(String s, String q, String c, int v) async =>
@@ -238,6 +245,15 @@ class FakeStudyRepository implements StudyRepository {
       vocabularyStatus: 'LEARNING',
     );
   }
+
+  @override
+  Future<StudyAssessment> assessQuiz(
+    String s,
+    String q,
+    String c,
+    String optionId,
+    int v,
+  ) => throw UnimplementedError();
 
   @override
   Future<StudySession> pause(String s, String e, String c, int v) async =>

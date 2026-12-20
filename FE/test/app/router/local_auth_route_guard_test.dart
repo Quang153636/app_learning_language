@@ -21,6 +21,8 @@ void main() {
       '/__local/vocabulary/item',
       '/__local/flashcard',
       '/__local/camera',
+      '/__local/practice-history',
+      '/__local/quiz',
     ]) {
       expect(
         localAuthRedirect(path, const AuthState(AuthPhase.signedOut), now),

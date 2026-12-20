@@ -48,6 +48,7 @@ final class StudyRemoteRepository implements StudyRepository {
             'NEGATIVE',
           }.contains(_string(row, 'effectiveResult')) ||
           !const {'FLASHCARD', 'QUIZ'}.contains(_string(row, 'mode')) ||
+          !RegExp(r'Z$').hasMatch(_string(row, 'acceptedAt')) ||
           DateTime.tryParse(_string(row, 'acceptedAt')) == null) {
         throw const StudyContractException();
       }
@@ -61,6 +62,8 @@ final class StudyRemoteRepository implements StudyRepository {
         sessionId: _string(row, 'sessionId', _uuid),
         originalOrder: _string(row, 'originalOrder'),
         effectiveResult: _string(row, 'effectiveResult'),
+        mode: _string(row, 'mode'),
+        acceptedAt: DateTime.parse(_string(row, 'acceptedAt')),
       );
     }).toList();
     final hasMore = _bool(data, 'hasMore');
@@ -107,6 +110,41 @@ final class StudyRemoteRepository implements StudyRepository {
       _response(response, 201),
       environmentId,
       expectedCollectionId: collectionId,
+      expectedMode: 'FLASHCARD',
+    );
+  }
+
+  @override
+  Future<StudySession> startQuiz(
+    String environmentId,
+    String contextVersion,
+    String idempotencyKey, {
+    String? collectionId,
+  }) async {
+    _scope(environmentId, contextVersion);
+    if (idempotencyKey.isEmpty ||
+        (collectionId != null && !_uuid.hasMatch(collectionId))) {
+      throw const StudyContractException();
+    }
+    final response = await _client.send(
+      BackendRequest(
+        method: 'POST',
+        path: '/environments/$environmentId/study-sessions',
+        requiresSession: true,
+        contextVersion: contextVersion,
+        idempotencyKey: idempotencyKey,
+        jsonBody: <String, Object?>{
+          'mode': 'QUIZ',
+          'sourceKind': collectionId == null ? 'ALL' : 'COLLECTION',
+          'collectionId': ?collectionId,
+        },
+      ),
+    );
+    return _session(
+      _response(response, 201),
+      environmentId,
+      expectedCollectionId: collectionId,
+      expectedMode: 'QUIZ',
     );
   }
 
@@ -159,6 +197,7 @@ final class StudyRemoteRepository implements StudyRepository {
         ),
         200,
       ),
+      'FLASHCARD',
     );
     if (result.id != questionId || !result.revealed || result.back == null) {
       throw const StudyContractException();
@@ -195,6 +234,46 @@ final class StudyRemoteRepository implements StudyRepository {
       ),
       200,
     );
+    return _assessment(data, questionId, quiz: false);
+  }
+
+  @override
+  Future<StudyAssessment> assessQuiz(
+    String sessionId,
+    String questionId,
+    String contextVersion,
+    String optionId,
+    int expectedVersion,
+  ) async {
+    _id(sessionId);
+    _id(questionId);
+    _id(optionId);
+    _version(expectedVersion);
+    _contextVersion(contextVersion);
+    final data = _response(
+      await _client.send(
+        BackendRequest(
+          method: 'PUT',
+          path: '/study-sessions/$sessionId/questions/$questionId/assessment',
+          requiresSession: true,
+          contextVersion: contextVersion,
+          jsonBody: <String, Object?>{
+            'optionId': optionId,
+            'expectedVersion': expectedVersion,
+          },
+        ),
+      ),
+      200,
+    );
+    return _assessment(data, questionId, quiz: true, optionId: optionId);
+  }
+
+  StudyAssessment _assessment(
+    Map<String, Object?> data,
+    String questionId, {
+    required bool quiz,
+    String? optionId,
+  }) {
     if (_string(data, 'questionId', _uuid) != questionId ||
         !_uuid.hasMatch(_string(data, 'learningDayId', _uuid)) ||
         !RegExp(r'^(0|[1-9][0-9]*)$')
@@ -206,6 +285,24 @@ final class StudyRemoteRepository implements StudyRepository {
     if (!const {'POSITIVE', 'NEGATIVE'}.contains(result)) {
       throw const StudyContractException();
     }
+    String? selectedOptionId, correctOptionId, correctAnswer;
+    bool? isCorrect;
+    if (quiz) {
+      selectedOptionId = _string(data, 'selectedOptionId', _uuid);
+      correctOptionId = _string(data, 'correctOptionId', _uuid);
+      correctAnswer = _string(data, 'correctAnswer');
+      isCorrect = _bool(data, 'isCorrect');
+      if (selectedOptionId != optionId ||
+          isCorrect != (selectedOptionId == correctOptionId) ||
+          isCorrect != (result == 'POSITIVE')) {
+        throw const StudyContractException();
+      }
+    } else if (data.containsKey('selectedOptionId') ||
+        data.containsKey('correctOptionId') ||
+        data.containsKey('correctAnswer') ||
+        data.containsKey('isCorrect')) {
+      throw const StudyContractException();
+    }
     return StudyAssessment(
       id: _string(data, 'assessmentId', _uuid),
       questionId: questionId,
@@ -215,6 +312,10 @@ final class StudyRemoteRepository implements StudyRepository {
       xpToday: _int(progress, 'xpToday', min: 0),
       goalCompleted: _bool(progress, 'goalCompleted'),
       vocabularyStatus: _string(progress, 'vocabularyStatus'),
+      selectedOptionId: selectedOptionId,
+      correctOptionId: correctOptionId,
+      correctAnswer: correctAnswer,
+      isCorrect: isCorrect,
     );
   }
 
@@ -309,13 +410,16 @@ final class StudyRemoteRepository implements StudyRepository {
     String environmentId, {
     String? expectedId,
     String? expectedCollectionId,
+    String? expectedMode,
   }) {
     final id = _string(data, 'id', _uuid);
+    final mode = _string(data, 'mode');
     final source = _string(data, 'sourceKind');
     final sourceCollection = data['sourceCollectionId'];
     if (id != expectedId && expectedId != null ||
         _string(data, 'environmentId', _uuid) != environmentId ||
-        _string(data, 'mode') != 'FLASHCARD' ||
+        !const {'FLASHCARD', 'QUIZ'}.contains(mode) ||
+        (expectedMode != null && mode != expectedMode) ||
         !const {'ALL', 'COLLECTION'}.contains(source) ||
         (source == 'ALL' && sourceCollection != null) ||
         (source == 'COLLECTION' &&
@@ -339,7 +443,9 @@ final class StudyRemoteRepository implements StudyRepository {
     if (rawQuestions is! List || rawQuestions.length > 20) {
       throw const StudyContractException();
     }
-    final questions = rawQuestions.map((e) => _question(_map(e))).toList();
+    final questions = rawQuestions
+        .map((e) => _question(_map(e), mode))
+        .toList();
     if (questions.map((e) => e.id).toSet().length != questions.length ||
         questions.map((e) => e.sequence).toSet().length != questions.length) {
       throw const StudyContractException();
@@ -348,6 +454,7 @@ final class StudyRemoteRepository implements StudyRepository {
     return StudySession(
       id: id,
       environmentId: environmentId,
+      mode: mode,
       status: _string(data, 'status'),
       version: _int(data, 'version'),
       questions: questions,
@@ -357,18 +464,9 @@ final class StudyRemoteRepository implements StudyRepository {
     );
   }
 
-  StudyQuestion _question(Map<String, Object?> data) {
+  StudyQuestion _question(Map<String, Object?> data, String mode) {
     final revealed = _bool(data, 'revealed');
     final back = data['back'];
-    if ((!revealed &&
-            (data.containsKey('back') ||
-                data.containsKey('readingText') ||
-                data.containsKey('exampleTarget') ||
-                data.containsKey('exampleVi'))) ||
-        (revealed && back is! String) ||
-        (back is String && back.isEmpty)) {
-      throw const StudyContractException();
-    }
     final status = _string(data, 'status');
     if (!const {'FROZEN', 'REVEALED', 'ANSWERED', 'INVALID'}.contains(status)) {
       throw const StudyContractException();
@@ -378,6 +476,103 @@ final class StudyRemoteRepository implements StudyRepository {
     if (front is! String ||
         (!invalid && front.isEmpty) ||
         (invalid && (front.isNotEmpty || data['itemId'] != null))) {
+      throw const StudyContractException();
+    }
+    if (mode == 'QUIZ') {
+      if (invalid) {
+        if (revealed ||
+            data.containsKey('direction') ||
+            data.containsKey('options') ||
+            data.containsKey('correctAnswer')) {
+          throw const StudyContractException();
+        }
+        return StudyQuestion(
+          id: _string(data, 'id', _uuid),
+          itemId: null,
+          sequence: _int(data, 'sequence'),
+          front: front,
+          revealed: false,
+          version: _int(data, 'version'),
+          status: status,
+        );
+      }
+      final direction = _string(data, 'direction');
+      final rawOptions = data['options'];
+      if (!const {'TERM_TO_MEANING', 'MEANING_TO_TERM'}.contains(direction) ||
+          rawOptions is! List ||
+          rawOptions.length < 2 ||
+          rawOptions.length > 4 ||
+          data.containsKey('itemId') ||
+          data.containsKey('back') ||
+          data.containsKey('readingText') ||
+          data.containsKey('exampleTarget') ||
+          data.containsKey('exampleVi') ||
+          (status == 'FROZEN' && revealed) ||
+          (status == 'ANSWERED' && !revealed) ||
+          !const {'FROZEN', 'ANSWERED'}.contains(status)) {
+        throw const StudyContractException();
+      }
+      final options = rawOptions.map((raw) {
+        final option = _map(raw);
+        return StudyOption(
+          id: _string(option, 'id', _uuid),
+          text: _string(option, 'text'),
+        );
+      }).toList();
+      if (options.map((option) => option.id).toSet().length != options.length ||
+          options.map((option) => option.text).toSet().length !=
+              options.length) {
+        throw const StudyContractException();
+      }
+      String? selected, correct, answer;
+      bool? isCorrect;
+      if (status == 'ANSWERED') {
+        selected = _string(data, 'selectedOptionId', _uuid);
+        correct = _string(data, 'correctOptionId', _uuid);
+        answer = _string(data, 'correctAnswer');
+        isCorrect = _bool(data, 'isCorrect');
+        if (!options.any((option) => option.id == selected) ||
+            !options.any((option) => option.id == correct) ||
+            isCorrect != (selected == correct)) {
+          throw const StudyContractException();
+        }
+      } else if (data.containsKey('selectedOptionId') ||
+          data.containsKey('correctOptionId') ||
+          data.containsKey('correctAnswer') ||
+          data.containsKey('isCorrect')) {
+        throw const StudyContractException();
+      }
+      return StudyQuestion(
+        id: _string(data, 'id', _uuid),
+        itemId: null,
+        sequence: _int(data, 'sequence'),
+        front: front,
+        revealed: revealed,
+        version: _int(data, 'version'),
+        status: status,
+        direction: direction,
+        options: options,
+        selectedOptionId: selected,
+        correctOptionId: correct,
+        correctAnswer: answer,
+        isCorrect: isCorrect,
+      );
+    }
+    if ((!revealed &&
+            (data.containsKey('back') ||
+                data.containsKey('readingText') ||
+                data.containsKey('exampleTarget') ||
+                data.containsKey('exampleVi'))) ||
+        (revealed && back is! String) ||
+        (back is String && back.isEmpty)) {
+      throw const StudyContractException();
+    }
+    if (data.containsKey('direction') ||
+        data.containsKey('options') ||
+        data.containsKey('correctOptionId') ||
+        data.containsKey('correctAnswer') ||
+        data.containsKey('isCorrect') ||
+        data.containsKey('selectedOptionId')) {
       throw const StudyContractException();
     }
     return StudyQuestion(

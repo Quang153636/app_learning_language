@@ -2447,6 +2447,132 @@ abstract class AppLocalizations {
   /// **'Loại khỏi bộ'**
   String get localVocabularyRemoveCollection;
 
+  /// No description provided for @savedEditTerm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ vựng'**
+  String get savedEditTerm;
+
+  /// No description provided for @savedEditMeaning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghĩa tiếng Việt'**
+  String get savedEditMeaning;
+
+  /// No description provided for @savedEditExample.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ví dụ'**
+  String get savedEditExample;
+
+  /// No description provided for @savedEditExampleVi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dịch ví dụ'**
+  String get savedEditExampleVi;
+
+  /// No description provided for @savedEditCancel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hủy'**
+  String get savedEditCancel;
+
+  /// No description provided for @savedEditInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điền đầy đủ nội dung hợp lệ trước khi lưu.'**
+  String get savedEditInvalid;
+
+  /// No description provided for @savedEditDuplicateBlocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ bị trùng. Chưa thể rà soát bản trùng trong bản local này; dữ liệu chưa được thay đổi.'**
+  String get savedEditDuplicateBlocked;
+
+  /// No description provided for @studyHistoryTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch sử học tập'**
+  String get studyHistoryTitle;
+
+  /// No description provided for @studyHistoryEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có kết quả học tập.'**
+  String get studyHistoryEmpty;
+
+  /// No description provided for @studyHistoryRedacted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nội dung đã xóa'**
+  String get studyHistoryRedacted;
+
+  /// No description provided for @studyHistoryItem.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một mục đã học'**
+  String get studyHistoryItem;
+
+  /// No description provided for @studyHistoryPositive.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nhớ'**
+  String get studyHistoryPositive;
+
+  /// No description provided for @studyHistoryNegative.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nhớ'**
+  String get studyHistoryNegative;
+
+  /// No description provided for @studyHistoryLoadError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thể tải lịch sử học tập.'**
+  String get studyHistoryLoadError;
+
+  /// No description provided for @localQuizReady.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sẵn sàng'**
+  String get localQuizReady;
+
+  /// No description provided for @localQuizCorrectAnswer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đáp án đúng: {answer}'**
+  String localQuizCorrectAnswer(String answer);
+
+  /// No description provided for @localQuizCompleted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã hoàn thành {count} câu hỏi.'**
+  String localQuizCompleted(int count);
+
+  /// No description provided for @localQuizCancel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hủy phiên học'**
+  String get localQuizCancel;
+
+  /// No description provided for @localQuizCancelConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hủy phiên hiện tại? Kết quả đã được Backend chấp nhận vẫn được giữ.'**
+  String get localQuizCancelConfirm;
+
+  /// No description provided for @localQuizKeep.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục học'**
+  String get localQuizKeep;
+
+  /// No description provided for @localQuizInvalidQuestion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu hỏi không còn hợp lệ.'**
+  String get localQuizInvalidQuestion;
+
   /// No description provided for @localLibraryErrorInvalidResponse.
   ///
   /// In vi, this message translates to:

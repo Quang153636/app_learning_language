@@ -60,6 +60,91 @@ void main() {
     );
   });
 
+  test(
+    'Quiz S01 exposes only frozen options, never the correct answer',
+    () async {
+      final repo = _repo((request) async {
+        expect(jsonDecode(request.body), {'mode': 'QUIZ', 'sourceKind': 'ALL'});
+        return _json(201, _quizSession());
+      });
+      final result = await repo.startQuiz(env, '3', 'quiz-intent');
+      expect(result.mode, 'QUIZ');
+      expect(result.questions.single.direction, 'TERM_TO_MEANING');
+      expect(result.questions.single.options.map((option) => option.text), [
+        'Cái cốc',
+        'Cái bàn',
+      ]);
+      expect(result.questions.single.correctOptionId, isNull);
+      expect(result.questions.single.correctAnswer, isNull);
+    },
+  );
+
+  test('Quiz S01 rejects a leaked correct option before assessment', () async {
+    final repo = _repo(
+      (_) async =>
+          _json(201, _quizSession(questionOverride: {'correctOptionId': item})),
+    );
+    await expectLater(
+      repo.startQuiz(env, '3', 'quiz-intent'),
+      throwsA(isA<StudyContractException>()),
+    );
+  });
+
+  test('Quiz S03 sends one option and reads Backend scoring', () async {
+    final repo = _repo((request) async {
+      expect(request.method, 'PUT');
+      expect(jsonDecode(request.body), {
+        'optionId': item,
+        'expectedVersion': 1,
+      });
+      return _json(200, {
+        'assessmentId': '55555555-5555-4555-8555-555555555555',
+        'questionId': question,
+        'learningDayId': '66666666-6666-4666-8666-666666666666',
+        'originalOrder': '1',
+        'effectiveResult': 'POSITIVE',
+        'version': 1,
+        'selectedOptionId': item,
+        'correctOptionId': item,
+        'correctAnswer': 'Cái cốc',
+        'isCorrect': true,
+        'progress': {
+          'distinctItemsToday': 1,
+          'xpToday': 5,
+          'goalCompleted': false,
+          'vocabularyStatus': 'LEARNING',
+          'nextDueOrdinal': '3',
+        },
+      });
+    });
+    final accepted = await repo.assessQuiz(session, question, '3', item, 1);
+    expect(accepted.isCorrect, true);
+    expect(accepted.correctAnswer, 'Cái cốc');
+  });
+
+  test('Quiz S02 accepts answer disclosure only after ANSWERED', () async {
+    final repo = _repo((request) async {
+      expect(request.method, 'GET');
+      return _json(
+        200,
+        _quizSession(
+          questionOverride: {
+            'status': 'ANSWERED',
+            'revealed': true,
+            'version': 2,
+            'selectedOptionId': item,
+            'correctOptionId': item,
+            'correctAnswer': 'Cái cốc',
+            'isCorrect': true,
+          },
+        ),
+      );
+    });
+    final result = await repo.read(session, env, '3');
+    expect(result.questions.single.correctAnswer, 'Cái cốc');
+    expect(result.questions.single.isCorrect, true);
+  });
+
   test('S02 accepts redacted invalid question without content', () async {
     final repo = _repo(
       (_) async => _json(
@@ -219,6 +304,8 @@ void main() {
       final page = await repo.history(env, '3', cursor: 'signed');
       expect(page.items.single.redacted, true);
       expect(page.items.single.itemId, isNull);
+      expect(page.items.single.mode, 'FLASHCARD');
+      expect(page.items.single.acceptedAt, DateTime.utc(2026, 12, 20));
       expect(page.hasMore, false);
     },
   );
@@ -246,6 +333,34 @@ Map<String, Object?> _session({
   'version': 1,
   'questions': [
     {..._question(), ...questionOverride},
+  ],
+};
+
+Map<String, Object?> _quizSession({
+  Map<String, Object?> questionOverride = const {},
+}) => {
+  'id': '22222222-2222-4222-8222-222222222222',
+  'environmentId': '11111111-1111-4111-8111-111111111111',
+  'mode': 'QUIZ',
+  'sourceKind': 'ALL',
+  'sourceCollectionId': null,
+  'status': 'ACTIVE',
+  'version': 1,
+  'questions': [
+    {
+      'id': '33333333-3333-4333-8333-333333333333',
+      'sequence': 1,
+      'front': 'Cup',
+      'revealed': false,
+      'version': 1,
+      'status': 'FROZEN',
+      'direction': 'TERM_TO_MEANING',
+      'options': [
+        {'id': '44444444-4444-4444-8444-444444444444', 'text': 'Cái cốc'},
+        {'id': '77777777-7777-4777-8777-777777777777', 'text': 'Cái bàn'},
+      ],
+      ...questionOverride,
+    },
   ],
 };
 

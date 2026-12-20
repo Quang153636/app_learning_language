@@ -1,5 +1,7 @@
 # D7 — Camera → Vocabulary Draft → Save, local fixture lane
 
+**Owner Android acceptance, 2026-12-20:** The Owner reports that the D7 functions they exercised on Android worked and accepts D7 as **Owner Accepted — Scoped Android Local Verified for the actually tested scope**. The Owner did not provide a per-step Pass list for the checklist below; unreported cases remain Pending. This acceptance does not verify real object detection, production AI, cross-Account/Environment cases not individually confirmed, or any B3/B7/B8/QG-01 production gate. The earlier Conditional Pass checkpoint and its historical evidence remain below.
+
 **Checkpoint:** 2026-12-20. **Verdict:** Conditional Pass — Scoped Local Automated Verified, at D7 Owner Review Gate; Android manual verification remains Pending. This is an internal development/debug lane, not user-facing Camera AI readiness, Detection Quality Verification or production AI integration. D7 replaces the proposed D7 learning slice with the proposed D8 Camera slice by explicit Owner decision. V07/S06/S07/Quiz move to a later decision; no scope is silently carried over.
 
 ## Owner-approved scope and gates
@@ -140,4 +142,4 @@ The earlier D7 E2E 28/28 run emitted a Jest worker force-exit warning; that hist
 5. Separately choose **Chụp ảnh** only for an Owner-approved non-sensitive synthetic subject. Expect upload followed by “Ảnh chưa đăng ký trong fixture local”, zero candidate and no draft. **Chụp lại** should reopen the source Dialog so the approved sample can be selected. No hardware photo should be treated as a successful fixture detection.
 6. Change Environment or log out during a pending request and confirm the old image, candidate and draft do not appear in the new scope. If the network or Backend fails, expect an explicit error without Preview fallback. Stop on an unknown mutation outcome; do not send a new mutation intent until reconciled. Record Pass/Fail/Pending per step with device/build, Environment and non-sensitive correlation ID; exclude credentials, tokens and personal image content.
 
-Manual Verification remains Pending until the Owner reports those outcomes. D8 and the Phase D Final Quality Gate have not started.
+The Owner subsequently reported that the D7 functions exercised on Android worked and accepted that actual scope on 2026-12-20. Individual checklist cases without a reported result remain Pending; this report does not verify every case below. The Phase D Final Quality Gate has not started.

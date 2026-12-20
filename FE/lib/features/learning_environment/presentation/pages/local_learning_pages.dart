@@ -412,6 +412,12 @@ class LocalHomePage extends ConsumerWidget {
                                   tooltip: strings.localHomeGoalChange,
                                   icon: const Icon(Icons.edit_outlined),
                                 ),
+                                IconButton(
+                                  onPressed: () =>
+                                      context.push('/__local/practice-history'),
+                                  tooltip: strings.studyHistoryTitle,
+                                  icon: const Icon(Icons.history),
+                                ),
                                 Text(
                                   strings.homeGoalProgress(
                                     progress.distinctItemsToday,

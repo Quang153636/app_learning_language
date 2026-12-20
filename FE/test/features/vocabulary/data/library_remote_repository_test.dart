@@ -105,6 +105,58 @@ void main() {
     expect(detail.etag, '"vocabulary-2"');
   });
 
+  test('V07 sends versioned edit and maps Backend material change', () async {
+    final repository = LibraryRemoteRepository(
+      _client((request) async {
+        expect(request.method, 'PATCH');
+        expect(request.url.path, '/api/v1/vocabulary-items/$item');
+        expect(request.headers['x-environment-context-version'], '3');
+        expect(request.headers['if-match'], '"vocabulary-2"');
+        expect(jsonDecode(request.body), {
+          'term': 'Mug',
+          'duplicateReview': {
+            'decision': 'CREATE_NEW',
+            'reviewedCandidates': <Object>[],
+          },
+        });
+        return _json(
+          200,
+          {
+            'itemId': item,
+            'environmentId': env,
+            'language': 'EN',
+            'sourceLabel': null,
+            'term': 'Mug',
+            'meaningVi': 'Cái cốc',
+            'exampleTarget': 'A mug.',
+            'exampleVi': 'Một cái cốc.',
+            'readingText': null,
+            'readingKind': null,
+            'partOfSpeech': null,
+            'contentVersion': 3,
+            'materialVersion': 2,
+            'savedAt': '2026-12-20T00:00:00.000Z',
+            'status': 'NEEDS_REVIEW',
+            'reviewDue': true,
+            'nextDueOrdinal': null,
+          },
+          headers: {'etag': '"vocabulary-3"'},
+        );
+      }),
+    );
+    final updated = await repository.edit(item, '3', '"vocabulary-2"', {
+      'term': 'Mug',
+      'duplicateReview': {
+        'decision': 'CREATE_NEW',
+        'reviewedCandidates': <Object>[],
+      },
+    });
+    expect(updated.item.term, 'Mug');
+    expect(updated.item.materialVersion, 2);
+    expect(updated.item.status, LibraryStatus.needsReview);
+    expect(updated.etag, '"vocabulary-3"');
+  });
+
   test('L02 rejects collection page with unexpected pagination', () async {
     final repository = LibraryRemoteRepository(
       _client(

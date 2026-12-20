@@ -19,6 +19,19 @@ void main() {
       contains('chưa xác định'),
     );
   });
+  test('V07 duplicate review gap is shown as an explicit blocked edit', () {
+    final strings = AppLocalizationsVi();
+    expect(
+      libraryMutationErrorMessage(
+        const BackendApiException(
+          kind: BackendFailureKind.conflict,
+          code: 'DUPLICATE_REVIEW_REQUIRED',
+        ),
+        strings,
+      ),
+      strings.savedEditDuplicateBlocked,
+    );
+  });
   test(
     'Library maps outcome unknown separately from stale version and network',
     () {

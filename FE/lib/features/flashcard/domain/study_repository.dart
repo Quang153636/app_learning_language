@@ -5,6 +5,11 @@ final class StudyContractException implements Exception {
 
 enum StudyRating { remembered, notRemembered }
 
+final class StudyOption {
+  const StudyOption({required this.id, required this.text});
+  final String id, text;
+}
+
 final class StudyQuestion {
   const StudyQuestion({
     required this.id,
@@ -18,12 +23,21 @@ final class StudyQuestion {
     this.readingText,
     this.exampleTarget,
     this.exampleVi,
+    this.direction,
+    this.options = const [],
+    this.selectedOptionId,
+    this.correctOptionId,
+    this.correctAnswer,
+    this.isCorrect,
   });
   final String id, front, status;
   final String? itemId;
   final int sequence, version;
   final bool revealed;
   final String? back, readingText, exampleTarget, exampleVi;
+  final String? direction, selectedOptionId, correctOptionId, correctAnswer;
+  final List<StudyOption> options;
+  final bool? isCorrect;
 }
 
 final class StudySession {
@@ -33,9 +47,11 @@ final class StudySession {
     required this.status,
     required this.version,
     required this.questions,
+    this.mode = 'FLASHCARD',
     this.assessedCount,
   });
   final String id, environmentId, status;
+  final String mode;
   final int version;
   final int? assessedCount;
   final List<StudyQuestion> questions;
@@ -51,10 +67,16 @@ final class StudyAssessment {
     required this.xpToday,
     required this.goalCompleted,
     required this.vocabularyStatus,
+    this.selectedOptionId,
+    this.correctOptionId,
+    this.correctAnswer,
+    this.isCorrect,
   });
   final String id, questionId, effectiveResult, vocabularyStatus;
   final int version, distinctItemsToday, xpToday;
   final bool goalCompleted;
+  final String? selectedOptionId, correctOptionId, correctAnswer;
+  final bool? isCorrect;
 }
 
 final class StudyHistoryEntry {
@@ -64,9 +86,12 @@ final class StudyHistoryEntry {
     required this.redacted,
     required this.originalOrder,
     required this.effectiveResult,
+    required this.mode,
+    required this.acceptedAt,
     this.itemId,
   });
-  final String assessmentId, sessionId, originalOrder, effectiveResult;
+  final String assessmentId, sessionId, originalOrder, effectiveResult, mode;
+  final DateTime acceptedAt;
   final String? itemId;
   final bool redacted;
 }
@@ -95,6 +120,12 @@ abstract interface class StudyRepository {
     String idempotencyKey, {
     String? collectionId,
   });
+  Future<StudySession> startQuiz(
+    String environmentId,
+    String contextVersion,
+    String idempotencyKey, {
+    String? collectionId,
+  });
   Future<StudySession> read(
     String sessionId,
     String environmentId,
@@ -111,6 +142,13 @@ abstract interface class StudyRepository {
     String questionId,
     String contextVersion,
     StudyRating rating,
+    int expectedVersion,
+  );
+  Future<StudyAssessment> assessQuiz(
+    String sessionId,
+    String questionId,
+    String contextVersion,
+    String optionId,
     int expectedVersion,
   );
   Future<StudySession> pause(

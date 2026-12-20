@@ -15,6 +15,8 @@ String? localAuthRedirect(
       path == '/__local/library' ||
       path == '/__local/camera' ||
       path == '/__local/flashcard' ||
+      path == '/__local/practice-history' ||
+      path == '/__local/quiz' ||
       path.startsWith('/__local/vocabulary/')) {
     if (!verified) {
       return auth.phase == AuthPhase.unverified
@@ -39,6 +41,8 @@ String? localAuthRedirect(
     if ((path == '/__local/library' ||
             path == '/__local/camera' ||
             path == '/__local/flashcard' ||
+            path == '/__local/practice-history' ||
+            path == '/__local/quiz' ||
             path.startsWith('/__local/vocabulary/')) &&
         learning.phase != LearningPhase.ready) {
       return learning.phase == LearningPhase.empty

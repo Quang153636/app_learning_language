@@ -20,6 +20,9 @@ String libraryErrorMessage(Object error, AppLocalizations strings) {
   if (error.outcomeUnknown) {
     return strings.localLibraryErrorUnknown;
   }
+  if (error.code == 'DUPLICATE_REVIEW_REQUIRED') {
+    return strings.savedEditDuplicateBlocked;
+  }
   if (error.code == 'CONTEXT_INVALIDATED') {
     return strings.localLibraryErrorContext;
   }

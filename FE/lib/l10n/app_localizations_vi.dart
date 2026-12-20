@@ -1325,6 +1325,75 @@ class AppLocalizationsVi extends AppLocalizations {
   String get localVocabularyRemoveCollection => 'Loại khỏi bộ';
 
   @override
+  String get savedEditTerm => 'Từ vựng';
+
+  @override
+  String get savedEditMeaning => 'Nghĩa tiếng Việt';
+
+  @override
+  String get savedEditExample => 'Ví dụ';
+
+  @override
+  String get savedEditExampleVi => 'Dịch ví dụ';
+
+  @override
+  String get savedEditCancel => 'Hủy';
+
+  @override
+  String get savedEditInvalid => 'Điền đầy đủ nội dung hợp lệ trước khi lưu.';
+
+  @override
+  String get savedEditDuplicateBlocked =>
+      'Từ bị trùng. Chưa thể rà soát bản trùng trong bản local này; dữ liệu chưa được thay đổi.';
+
+  @override
+  String get studyHistoryTitle => 'Lịch sử học tập';
+
+  @override
+  String get studyHistoryEmpty => 'Chưa có kết quả học tập.';
+
+  @override
+  String get studyHistoryRedacted => 'Nội dung đã xóa';
+
+  @override
+  String get studyHistoryItem => 'Một mục đã học';
+
+  @override
+  String get studyHistoryPositive => 'Đã nhớ';
+
+  @override
+  String get studyHistoryNegative => 'Chưa nhớ';
+
+  @override
+  String get studyHistoryLoadError => 'Không thể tải lịch sử học tập.';
+
+  @override
+  String get localQuizReady => 'Sẵn sàng';
+
+  @override
+  String localQuizCorrectAnswer(String answer) {
+    return 'Đáp án đúng: $answer';
+  }
+
+  @override
+  String localQuizCompleted(int count) {
+    return 'Đã hoàn thành $count câu hỏi.';
+  }
+
+  @override
+  String get localQuizCancel => 'Hủy phiên học';
+
+  @override
+  String get localQuizCancelConfirm =>
+      'Hủy phiên hiện tại? Kết quả đã được Backend chấp nhận vẫn được giữ.';
+
+  @override
+  String get localQuizKeep => 'Tiếp tục học';
+
+  @override
+  String get localQuizInvalidQuestion => 'Câu hỏi không còn hợp lệ.';
+
+  @override
   String get localLibraryErrorInvalidResponse =>
       'Phản hồi không hợp lệ. Vui lòng tải lại dữ liệu.';
 

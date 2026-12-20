@@ -103,6 +103,52 @@ void main() {
     await tester.pump();
     expect(find.text('JA Tiếng Nhật'), findsOneWidget);
   });
+
+  testWidgets('runtime Quiz shortcut calls its approved local action', (
+    tester,
+  ) async {
+    var opened = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('vi'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: VocabularyLibraryPage(
+            languageCode: 'EN',
+            onFlashcard: () {},
+            onQuiz: () => opened++,
+            onHome: () {},
+            onCommunity: () {},
+            onCamera: () {},
+            onLanguageSelect: (_) {},
+            onProfile: () {},
+            onNotifications: () {},
+            runtime: LibraryRuntimeView(
+              total: 2,
+              review: 0,
+              learned: 0,
+              collections: const [],
+              words: const [],
+              onSearch: (_) {},
+              onFilter: (_) {},
+              onSort: (_) {},
+              onWord: (_) {},
+              onCollection: (_) {},
+              onCreateCollection: () {},
+              onRetry: () {},
+              onNextPage: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Trắc nghiệm'));
+    expect(opened, 1);
+  });
   testWidgets(
     'runtime Library shows backend words, neutral image and disabled audio',
     (tester) async {
