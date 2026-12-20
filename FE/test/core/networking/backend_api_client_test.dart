@@ -4,12 +4,80 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'dart:typed_data';
+
 void main() {
   final config = BackendTransportConfig.fromValues(
     enabled: true,
     debugMode: true,
     baseUrl: 'http://127.0.0.1:3000/api/v1',
   );
+
+  test('sends a scoped multipart image with contract headers', () async {
+    late http.Request captured;
+    final client = BackendApiClient(
+      config: config,
+      httpClient: MockClient((request) async {
+        captured = request;
+        return http.Response(
+          '{"requestId":"r-1"}',
+          202,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+      readSessionToken: () async => 'a' * 64,
+    );
+    final response = await client.send(
+      BackendRequest(
+        method: 'POST',
+        path: '/environments/e-1/camera-requests',
+        requiresSession: true,
+        contextVersion: '3',
+        idempotencyKey: 'capture-1',
+        multipartBody: BackendMultipartBody(
+          fields: const {'localFixturePurposeAccepted': 'true'},
+          bytes: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9]),
+          filename: 'capture.jpg',
+          mediaType: 'image/jpeg',
+        ),
+      ),
+    );
+    expect(
+      captured.headers['content-type'],
+      startsWith('multipart/form-data; boundary='),
+    );
+    expect(captured.headers['authorization'], 'Bearer ${'a' * 64}');
+    expect(captured.headers['x-environment-context-version'], '3');
+    expect(captured.headers['idempotency-key'], 'capture-1');
+    final multipartWire = String.fromCharCodes(captured.bodyBytes);
+    expect(multipartWire, contains('name="localFixturePurposeAccepted"'));
+    expect(multipartWire, contains('name="image"; filename="capture.jpg"'));
+    expect(multipartWire.toLowerCase(), contains('content-type: image/jpeg'));
+    expect(response.status, 202);
+  });
+
+  test('allows the C04 cancellation version body on DELETE', () async {
+    late http.Request captured;
+    final client = BackendApiClient(
+      config: config,
+      httpClient: MockClient((request) async {
+        captured = request;
+        return http.Response('', 204);
+      }),
+      readSessionToken: () async => 'a' * 64,
+    );
+    final response = await client.send(
+      const BackendRequest(
+        method: 'DELETE',
+        path: '/camera-requests/request-1',
+        requiresSession: true,
+        contextVersion: '3',
+        jsonBody: {'expectedVersion': 2},
+      ),
+    );
+    expect(captured.body, '{"expectedVersion":2}');
+    expect(response.status, 204);
+  });
 
   test(
     'sends only typed contract headers and decodes a JSON response',

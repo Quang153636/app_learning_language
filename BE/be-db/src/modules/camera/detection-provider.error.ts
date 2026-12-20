@@ -16,7 +16,8 @@ export class DetectionProviderError extends Error {
       | 'PILOT_HALTED'
       | 'AI_USAGE_MISSING'
       | 'AI_RESERVATION_EXCEEDED'
-      | 'REQUEST_INVALIDATED',
+      | 'REQUEST_INVALIDATED'
+      | 'DEVELOPMENT_FIXTURE_UNAVAILABLE',
     readonly transportCategory?: DetectionTransportCategory,
   ) {
     super(code);

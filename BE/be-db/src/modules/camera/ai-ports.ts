@@ -1,4 +1,5 @@
 import type { DetectionCandidate } from './domain/detection-contract';
+import { DetectionProviderError } from './detection-provider.error';
 
 export const OBJECT_DETECTION_PORT = Symbol('OBJECT_DETECTION_PORT');
 
@@ -14,7 +15,7 @@ export class FixtureObjectDetectionAdapter implements ObjectDetectionPort {
     const { createHash } = await import('node:crypto');
     const digest = createHash('sha256').update(input.orientedJpeg).digest('hex');
     const result = this.fixtures.get(digest);
-    if (!result) throw new Error('DEVELOPMENT_FIXTURE_UNAVAILABLE');
+    if (!result) throw new DetectionProviderError('DEVELOPMENT_FIXTURE_UNAVAILABLE');
     return result;
   }
 }

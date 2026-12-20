@@ -19,6 +19,19 @@ describe('C0 configuration boundary', () => {
     ).not.toThrow();
   });
 
+  it('keeps the D7 local AI fixture disabled unless its manifest is explicit', () => {
+    expect(loadAppConfig(development).d7LocalAiFixtureManifest).toBeUndefined();
+    expect(loadAppConfig({ ...development, D7_LOCAL_AI_FIXTURE_MANIFEST: '' }).d7LocalAiFixtureManifest)
+      .toBeUndefined();
+    expect(
+      loadAppConfig({
+        ...development,
+        D7_LOCAL_AI_FIXTURE_MANIFEST:
+          'scripts/fixtures/d7-local-ai-fixture.json',
+      }).d7LocalAiFixtureManifest,
+    ).toBe('scripts/fixtures/d7-local-ai-fixture.json');
+  });
+
   it('fails closed when the test target is the development target', () => {
     expect(() =>
       assertTestDatabaseIsolation(

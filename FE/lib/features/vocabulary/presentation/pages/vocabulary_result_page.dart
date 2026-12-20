@@ -3,8 +3,57 @@ import 'package:app_learning_language/core/design_system/tokens/app_radius.dart'
 import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_typography.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/preview/vocabulary_preview_fixtures.dart';
+import 'package:app_learning_language/features/vocabulary/domain/vocabulary_draft_repository.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
+
+final class VocabularyResultViewData {
+  const VocabularyResultViewData({
+    required this.languageCode,
+    required this.word,
+    required this.meaningVi,
+    required this.example,
+    required this.exampleTranslation,
+    this.pronunciation,
+    this.partOfSpeech,
+    this.confidence,
+    this.imageAlignment,
+    this.imageScale,
+  });
+
+  final String languageCode, word, meaningVi, example, exampleTranslation;
+  final String? pronunciation, partOfSpeech;
+  final int? confidence;
+  final Alignment? imageAlignment;
+  final double? imageScale;
+
+  factory VocabularyResultViewData.fromPreview(VocabularyPreviewData preview) =>
+      VocabularyResultViewData(
+        languageCode: preview.languageCode,
+        word: preview.word,
+        meaningVi: preview.meaningVi,
+        example: preview.example,
+        exampleTranslation: preview.exampleTranslation,
+        pronunciation: preview.pronunciation,
+        partOfSpeech: preview.partOfSpeech,
+        confidence: preview.confidence,
+        imageAlignment: preview.imageAlignment,
+        imageScale: preview.imageScale,
+      );
+
+  factory VocabularyResultViewData.fromDraft(VocabularyDraftState draft) {
+    final content = draft.content!;
+    return VocabularyResultViewData(
+      languageCode: draft.language,
+      word: content.term,
+      meaningVi: content.meaningVi,
+      example: content.exampleTarget,
+      exampleTranslation: content.exampleVi,
+      pronunciation: content.readingText,
+      partOfSpeech: content.partOfSpeech,
+    );
+  }
+}
 
 class VocabularyResultPage extends StatelessWidget {
   const VocabularyResultPage({
@@ -12,16 +61,30 @@ class VocabularyResultPage extends StatelessWidget {
     required this.preview,
     required this.onBack,
     required this.onFlashcard,
+    this.runtimeDraft,
+    this.onEdit,
+    this.onSave,
+    this.onScanAnother,
+    this.busy = false,
   });
 
   final VocabularyPreviewData? preview;
   final VoidCallback onBack;
   final VoidCallback onFlashcard;
+  final VocabularyDraftState? runtimeDraft;
+  final VoidCallback? onEdit, onSave, onScanAnother;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    final data = preview;
+    final runtimeContent = runtimeDraft?.content;
+    final runtimeMode = runtimeDraft != null;
+    final data = runtimeContent == null
+        ? (preview == null
+              ? null
+              : VocabularyResultViewData.fromPreview(preview!))
+        : VocabularyResultViewData.fromDraft(runtimeDraft!);
 
     return Scaffold(
       body: Semantics(
@@ -29,11 +92,12 @@ class VocabularyResultPage extends StatelessWidget {
         namesRoute: data != null,
         label: data == null
             ? strings.vocabularyInvalidPreview
-            : strings.vocabularyRouteSemantics(
-                data.languageCode == 'ZH'
-                    ? strings.homeChinese
-                    : strings.homeEnglish,
-              ),
+            : strings.vocabularyRouteSemantics(switch (data.languageCode) {
+                'ZH' => strings.homeChinese,
+                'JA' => strings.chooseLanguageJapanese,
+                'KO' => strings.chooseLanguageKorean,
+                _ => strings.homeEnglish,
+              }),
         child: SafeArea(
           child: Column(
             children: [
@@ -41,7 +105,7 @@ class VocabularyResultPage extends StatelessWidget {
                 strings: strings,
                 languageCode: data?.languageCode,
                 onBack: onBack,
-                onPendingAction: () => _showPending(context, strings),
+                onPendingAction: onEdit ?? () => _showPending(context, strings),
               ),
               Expanded(
                 child: data == null
@@ -65,6 +129,8 @@ class VocabularyResultPage extends StatelessWidget {
                           data: data,
                           strings: strings,
                           onPendingAction: () => _showPending(context, strings),
+                          runtimeMode: runtimeMode,
+                          onSave: busy ? null : onSave,
                         ),
                       ),
               ),
@@ -73,6 +139,8 @@ class VocabularyResultPage extends StatelessWidget {
                   strings: strings,
                   onPendingAction: () => _showPending(context, strings),
                   onFlashcard: onFlashcard,
+                  onScanAnother: onScanAnother,
+                  runtimeMode: runtimeMode,
                 ),
             ],
           ),
@@ -130,10 +198,12 @@ class _VocabularyHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: Text(
-              strings.vocabularyLanguageTag(
-                isChinese ? strings.homeChinese : strings.homeEnglish,
-                languageCode!,
-              ),
+              strings.vocabularyLanguageTag(switch (languageCode) {
+                'ZH' => strings.homeChinese,
+                'JA' => strings.chooseLanguageJapanese,
+                'KO' => strings.chooseLanguageKorean,
+                _ => strings.homeEnglish,
+              }, languageCode!),
               style: AppTypography.label.copyWith(
                 color: isChinese
                     ? AppColors.infoForeground
@@ -175,11 +245,15 @@ class _VocabularyCard extends StatelessWidget {
     required this.data,
     required this.strings,
     required this.onPendingAction,
+    this.runtimeMode = false,
+    this.onSave,
   });
 
-  final VocabularyPreviewData data;
+  final VocabularyResultViewData data;
   final AppLocalizations strings;
   final VoidCallback onPendingAction;
+  final bool runtimeMode;
+  final VoidCallback? onSave;
 
   @override
   Widget build(BuildContext context) {
@@ -207,24 +281,36 @@ class _VocabularyCard extends StatelessWidget {
                   child: SizedBox(
                     width: 64,
                     height: 64,
-                    child: Transform.translate(
-                      offset: Offset(
-                        -data.imageAlignment.x * 64 * data.imageScale / 2,
-                        -data.imageAlignment.y * 64 * data.imageScale / 2,
-                      ),
-                      child: Transform.scale(
-                        scale: data.imageScale,
-                        child: Image.asset(
-                          VocabularyPreviewFixtures.imageAsset,
-                          width: 64,
-                          height: 64,
-                          fit: BoxFit.cover,
-                          semanticLabel: strings.vocabularyImageSemantics(
-                            data.word,
+                    child: runtimeMode
+                        ? ColoredBox(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHigh,
+                          )
+                        : Transform.translate(
+                            offset: Offset(
+                              -data.imageAlignment!.x *
+                                  64 *
+                                  data.imageScale! /
+                                  2,
+                              -data.imageAlignment!.y *
+                                  64 *
+                                  data.imageScale! /
+                                  2,
+                            ),
+                            child: Transform.scale(
+                              scale: data.imageScale!,
+                              child: Image.asset(
+                                VocabularyPreviewFixtures.imageAsset,
+                                width: 64,
+                                height: 64,
+                                fit: BoxFit.cover,
+                                semanticLabel: strings.vocabularyImageSemantics(
+                                  data.word,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -236,42 +322,47 @@ class _VocabularyCard extends StatelessWidget {
                         spacing: AppSpacing.xs,
                         runSpacing: AppSpacing.xxs,
                         children: [
-                          _InfoTag(
-                            text: strings.vocabularyConfidence(data.confidence),
-                            background: AppColors.successBackground,
-                            foreground: AppColors.successForeground,
-                          ),
-                          _InfoTag(
-                            text: data.partOfSpeech,
-                            background: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHigh,
-                            foreground: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                          ),
+                          if (data.confidence != null)
+                            _InfoTag(
+                              text: strings.vocabularyConfidence(
+                                data.confidence!,
+                              ),
+                              background: AppColors.successBackground,
+                              foreground: AppColors.successForeground,
+                            ),
+                          if (data.partOfSpeech?.isNotEmpty == true)
+                            _InfoTag(
+                              text: data.partOfSpeech!,
+                              background: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHigh,
+                              foreground: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
                         ],
                       ),
                       Text(data.word, style: AppTypography.screenTitle),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              data.pronunciation,
-                              style: AppTypography.body.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                      if (data.pronunciation?.isNotEmpty == true || runtimeMode)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                data.pronunciation ?? '',
+                                style: AppTypography.body.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                               ),
                             ),
-                          ),
-                          IconButton(
-                            tooltip: strings.vocabularyPronunciation,
-                            onPressed: onPendingAction,
-                            icon: const Icon(Icons.volume_up_rounded),
-                          ),
-                        ],
-                      ),
+                            IconButton(
+                              tooltip: strings.vocabularyPronunciation,
+                              onPressed: runtimeMode ? null : onPendingAction,
+                              icon: const Icon(Icons.volume_up_rounded),
+                            ),
+                          ],
+                        ),
                     ],
                   ),
                 ),
@@ -296,6 +387,7 @@ class _VocabularyCard extends StatelessWidget {
               data: data,
               strings: strings,
               onPendingAction: onPendingAction,
+              runtimeMode: runtimeMode,
             ),
             const SizedBox(height: AppSpacing.sm),
             LayoutBuilder(
@@ -306,13 +398,13 @@ class _VocabularyCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       OutlinedButton.icon(
-                        onPressed: onPendingAction,
+                        onPressed: runtimeMode ? onSave : onPendingAction,
                         icon: const Icon(Icons.bookmark_border_rounded),
                         label: Text(strings.vocabularySave),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       OutlinedButton.icon(
-                        onPressed: onPendingAction,
+                        onPressed: runtimeMode ? null : onPendingAction,
                         icon: const Icon(Icons.folder_open_outlined),
                         label: Text(strings.vocabularyAddToCollection),
                       ),
@@ -323,7 +415,7 @@ class _VocabularyCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: onPendingAction,
+                        onPressed: runtimeMode ? onSave : onPendingAction,
                         icon: const Icon(Icons.bookmark_border_rounded),
                         label: Text(strings.vocabularySave),
                       ),
@@ -331,7 +423,7 @@ class _VocabularyCard extends StatelessWidget {
                     const SizedBox(width: AppSpacing.xs),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: onPendingAction,
+                        onPressed: runtimeMode ? null : onPendingAction,
                         icon: const Icon(Icons.folder_open_outlined),
                         label: Text(strings.vocabularyAddToCollection),
                       ),
@@ -385,16 +477,18 @@ class _ExampleCard extends StatelessWidget {
     required this.data,
     required this.strings,
     required this.onPendingAction,
+    this.runtimeMode = false,
   });
 
-  final VocabularyPreviewData data;
+  final VocabularyResultViewData data;
   final AppLocalizations strings;
   final VoidCallback onPendingAction;
+  final bool runtimeMode;
 
   @override
   Widget build(BuildContext context) {
     final audioButton = TextButton.icon(
-      onPressed: onPendingAction,
+      onPressed: runtimeMode ? null : onPendingAction,
       icon: const Icon(Icons.volume_up_rounded, size: 16),
       label: Text(strings.vocabularyExampleAudio),
     );
@@ -463,11 +557,15 @@ class _VocabularyFooter extends StatelessWidget {
     required this.strings,
     required this.onPendingAction,
     required this.onFlashcard,
+    this.onScanAnother,
+    this.runtimeMode = false,
   });
 
   final AppLocalizations strings;
   final VoidCallback onPendingAction;
   final VoidCallback onFlashcard;
+  final VoidCallback? onScanAnother;
+  final bool runtimeMode;
 
   @override
   Widget build(BuildContext context) {
@@ -484,13 +582,13 @@ class _VocabularyFooter extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ElevatedButton.icon(
-            onPressed: onFlashcard,
+            onPressed: runtimeMode ? null : onFlashcard,
             icon: const Icon(Icons.style_outlined),
             label: Text(strings.vocabularyFlashcard),
           ),
           const SizedBox(height: AppSpacing.xs),
           OutlinedButton.icon(
-            onPressed: onPendingAction,
+            onPressed: runtimeMode ? onScanAnother : onPendingAction,
             icon: const Icon(Icons.camera_alt_outlined),
             label: Text(strings.vocabularyScanAnother),
           ),

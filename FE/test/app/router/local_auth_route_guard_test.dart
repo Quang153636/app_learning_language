@@ -20,6 +20,7 @@ void main() {
       '/__local/library',
       '/__local/vocabulary/item',
       '/__local/flashcard',
+      '/__local/camera',
     ]) {
       expect(
         localAuthRedirect(path, const AuthState(AuthPhase.signedOut), now),

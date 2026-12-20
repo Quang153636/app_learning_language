@@ -1,5 +1,7 @@
 # D6 — Remaining Feature Integration Readiness Audit
 
+**D7 Owner decision overlay, 2026-12-20:** The Owner moved the proposed Camera → Draft → Save D8 slice into D7 and approved exactly ten C01–C05/V01–V05 routes for an internal fixture debug lane. The original D7 V07/S06/S07/Quiz slice is deferred for later separate scope approval. See [D7 evidence](PHASE_D7_CAMERA_VOCABULARY_INTEGRATION.md). The table below remains the historical D6 proposal, not the current execution order.
+
 **Date:** 2026-12-20. **Verdict:** audit complete; proposed roadmap awaits Owner review. **Scope:** read-only Backend/Flutter source and approved design/evidence. No application source, migration, Git index, Cloud provider or live user data was changed. Phase D Final Quality Gate and Phase E have **not** begun.
 
 The Owner reports that the D5.1 functions exercised on Android worked and accepts **that observed scope**. The response did not enumerate MV-01–MV-14 individually, so unreported negative cases, other languages/devices, secure-storage lifecycle and cross-Account checks remain **Manual Verification Pending**. [D5.1 evidence](PHASE_D5_1_MANUAL_READINESS_LANGUAGE_BINDING.md) retains the seeded-data, automated and visual results without converting them into a blanket manual Pass.

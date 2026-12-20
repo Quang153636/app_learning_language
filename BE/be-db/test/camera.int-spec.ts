@@ -8,7 +8,7 @@ import { EnvironmentService } from '../src/modules/learning-environment/environm
 import { CameraMediaStore } from '../src/modules/camera/camera-media.store';
 import { CameraService } from '../src/modules/camera/camera.service';
 import { CameraWorker } from '../src/modules/camera/camera.worker';
-import type { ObjectDetectionPort } from '../src/modules/camera/ai-ports';
+import { FixtureObjectDetectionAdapter, type ObjectDetectionPort } from '../src/modules/camera/ai-ports';
 import { DetectionProviderError } from '../src/modules/camera/detection-provider.error';
 
 describe('C4 Camera with real PostgreSQL', () => {
@@ -169,6 +169,18 @@ describe('C4 Camera with real PostgreSQL', () => {
     await camera.retry(owner.actor, capture.requestId, 1n, failed.version);
     await worker.tick();
     expect((await camera.read(owner.actor, capture.requestId, 1n)).status).toBe('DETECTED');
+  });
+
+  it('reports an unregistered local image as fixture unavailable without candidates', async () => {
+    const owner = await fixture();
+    setup(new FixtureObjectDetectionAdapter());
+    const capture = await submit(owner);
+    await worker.tick();
+    expect(await camera.read(owner.actor, capture.requestId, 1n)).toMatchObject({
+      status: 'FAILED',
+      failureCode: 'DEVELOPMENT_FIXTURE_UNAVAILABLE',
+      candidates: [],
+    });
   });
 
   it('reports quota separately and blocks retry after an unknown provider outcome', async () => {

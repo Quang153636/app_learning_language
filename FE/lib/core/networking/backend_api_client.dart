@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -60,6 +61,7 @@ final class BackendRequest {
     this.idempotencyKey,
     this.ifMatch,
     this.jsonBody,
+    this.multipartBody,
   });
 
   final String method;
@@ -70,6 +72,20 @@ final class BackendRequest {
   final String? idempotencyKey;
   final String? ifMatch;
   final Object? jsonBody;
+  final BackendMultipartBody? multipartBody;
+}
+
+final class BackendMultipartBody {
+  const BackendMultipartBody({
+    required this.fields,
+    required this.bytes,
+    required this.filename,
+    required this.mediaType,
+  });
+  final Map<String, String> fields;
+  final Uint8List bytes;
+  final String filename;
+  final String mediaType;
 }
 
 final class BackendResponse {
@@ -106,7 +122,10 @@ final class BackendApiClient {
         request.path.contains('?') ||
         request.path.contains('#') ||
         request.path.split('/').contains('..') ||
-        ((method == 'GET' || method == 'DELETE') && request.jsonBody != null)) {
+        (method == 'GET' &&
+            (request.jsonBody != null || request.multipartBody != null)) ||
+        (request.jsonBody != null && request.multipartBody != null) ||
+        (request.multipartBody != null && method != 'POST')) {
       throw const BackendApiException(kind: BackendFailureKind.invalidRequest);
     }
 
@@ -120,11 +139,34 @@ final class BackendApiClient {
     }
 
     final abort = Completer<void>();
-    final message = http.AbortableRequest(
-      method,
-      uri,
-      abortTrigger: abort.future,
-    );
+    final http.BaseRequest message;
+    if (request.multipartBody case final multipart?) {
+      if (multipart.bytes.isEmpty ||
+          multipart.filename.isEmpty ||
+          !const {'image/jpeg', 'image/png'}.contains(multipart.mediaType) ||
+          multipart.fields.isEmpty) {
+        throw const BackendApiException(
+          kind: BackendFailureKind.invalidRequest,
+        );
+      }
+      final upload = http.AbortableMultipartRequest(
+        method,
+        uri,
+        abortTrigger: abort.future,
+      );
+      upload.fields.addAll(multipart.fields);
+      upload.files.add(
+        http.MultipartFile.fromBytes(
+          'image',
+          multipart.bytes,
+          filename: multipart.filename,
+          contentType: http.MediaType.parse(multipart.mediaType),
+        ),
+      );
+      message = upload;
+    } else {
+      message = http.AbortableRequest(method, uri, abortTrigger: abort.future);
+    }
     message.headers['Accept'] = 'application/json, application/problem+json';
     if (request.requiresSession) {
       String? token;
@@ -176,7 +218,7 @@ final class BackendApiClient {
       }
       message.headers['Content-Type'] = 'application/json; charset=utf-8';
       try {
-        message.body = jsonEncode(request.jsonBody);
+        (message as http.Request).body = jsonEncode(request.jsonBody);
       } on JsonUnsupportedObjectError {
         throw const BackendApiException(
           kind: BackendFailureKind.invalidRequest,

@@ -4,6 +4,7 @@ export interface AppConfig {
   environment: AppEnvironment;
   port: number;
   databaseUrl: string;
+  d7LocalAiFixtureManifest?: string;
 }
 
 function parseLocalPostgres(value: string, name: string): URL {
@@ -85,5 +86,11 @@ export function loadAppConfig(
       throw new Error('DATABASE_URL must equal TEST_DATABASE_URL in test mode');
     }
   }
-  return { environment, port, databaseUrl };
+  const fixtureManifest = input.D7_LOCAL_AI_FIXTURE_MANIFEST?.trim() || undefined;
+  return {
+    environment,
+    port,
+    databaseUrl,
+    d7LocalAiFixtureManifest: fixtureManifest,
+  };
 }

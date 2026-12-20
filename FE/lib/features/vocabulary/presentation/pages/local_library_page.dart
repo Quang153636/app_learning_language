@@ -395,11 +395,7 @@ class _LocalLibraryPageState extends ConsumerState<LocalLibraryPage> {
           content: Text(AppLocalizations.of(context).localHomeFeaturePending),
         ),
       ),
-      onCamera: () => ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).localHomeCameraPending),
-        ),
-      ),
+      onCamera: () => context.go('/__local/camera'),
       onLanguageSelect: (_) => context.go('/__local/switch-language'),
       onProfile: () => ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

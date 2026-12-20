@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:app_learning_language/core/design_system/tokens/app_colors.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_radius.dart';
 import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
@@ -12,18 +14,31 @@ class AiCameraPage extends StatefulWidget {
     required this.languageCode,
     required this.onClose,
     required this.onCreateVocabulary,
+    this.runtimeDetections,
+    this.runtimeImage,
+    this.runtimeImageWidth,
+    this.runtimeImageHeight,
+    this.onRetake,
+    this.runtimeStatus,
+    this.busy = false,
   });
 
   final String languageCode;
   final VoidCallback onClose;
   final ValueChanged<String> onCreateVocabulary;
+  final List<CameraVisualDetection>? runtimeDetections;
+  final Uint8List? runtimeImage;
+  final int? runtimeImageWidth, runtimeImageHeight;
+  final VoidCallback? onRetake;
+  final String? runtimeStatus;
+  final bool busy;
 
   @override
   State<AiCameraPage> createState() => _AiCameraPageState();
 }
 
 class _AiCameraPageState extends State<AiCameraPage> {
-  String _selectedObjectId = 'cup';
+  String? _selectedObjectId;
   bool _flashEnabled = false;
 
   bool get _isChinese => widget.languageCode == 'ZH';
@@ -31,10 +46,22 @@ class _AiCameraPageState extends State<AiCameraPage> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    final language = _isChinese ? strings.homeChinese : strings.homeEnglish;
-    final detections = _isChinese
-        ? CameraPreviewFixtures.chinese
-        : CameraPreviewFixtures.english;
+    final language = switch (widget.languageCode) {
+      'ZH' => strings.homeChinese,
+      'JA' => strings.chooseLanguageJapanese,
+      'KO' => strings.chooseLanguageKorean,
+      _ => strings.homeEnglish,
+    };
+    final detections =
+        widget.runtimeDetections ??
+        (_isChinese
+                ? CameraPreviewFixtures.chinese
+                : CameraPreviewFixtures.english)
+            .map(CameraVisualDetection.fromPreview)
+            .toList();
+    final selected = detections.any((d) => d.id == _selectedObjectId)
+        ? _selectedObjectId
+        : (detections.isEmpty ? null : detections.first.id);
 
     return Scaffold(
       body: Semantics(
@@ -65,15 +92,22 @@ class _AiCameraPageState extends State<AiCameraPage> {
                     children: [
                       _DetectionPhoto(
                         detections: detections,
-                        selectedObjectId: _selectedObjectId,
+                        selectedObjectId: selected,
                         onSelect: _selectObject,
+                        runtimeImage: widget.runtimeDetections == null
+                            ? null
+                            : widget.runtimeImage,
+                        imageWidth: widget.runtimeImageWidth,
+                        imageHeight: widget.runtimeImageHeight,
+                        runtimeMode: widget.runtimeDetections != null,
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       _DetectionSummary(
                         strings: strings,
                         detections: detections,
-                        selectedObjectId: _selectedObjectId,
+                        selectedObjectId: selected,
                         onSelect: _selectObject,
+                        runtimeStatus: widget.runtimeStatus,
                       ),
                     ],
                   ),
@@ -81,9 +115,17 @@ class _AiCameraPageState extends State<AiCameraPage> {
               ),
               _CameraActions(
                 strings: strings,
-                onRetake: () => _selectObject('cup'),
-                onCreateVocabulary: () =>
-                    widget.onCreateVocabulary(_selectedObjectId),
+                onRetake: widget.busy
+                    ? null
+                    : (widget.onRetake ?? () => _selectObject('cup')),
+                onCreateVocabulary: widget.busy || selected == null
+                    ? null
+                    : () => widget.onCreateVocabulary(
+                        _selectedObjectId != null &&
+                                detections.any((d) => d.id == _selectedObjectId)
+                            ? _selectedObjectId!
+                            : selected,
+                      ),
               ),
             ],
           ),
@@ -95,6 +137,31 @@ class _AiCameraPageState extends State<AiCameraPage> {
   void _selectObject(String objectId) {
     setState(() => _selectedObjectId = objectId);
   }
+}
+
+final class CameraVisualDetection {
+  const CameraVisualDetection({
+    required this.id,
+    required this.label,
+    required this.left,
+    required this.top,
+    required this.width,
+    required this.height,
+    this.confidence,
+  });
+  final String id, label;
+  final double left, top, width, height;
+  final int? confidence;
+  factory CameraVisualDetection.fromPreview(CameraDetectionPreview value) =>
+      CameraVisualDetection(
+        id: value.id,
+        label: value.label,
+        left: value.left,
+        top: value.top,
+        width: value.width,
+        height: value.height,
+        confidence: value.confidence,
+      );
 }
 
 class _CameraHeader extends StatelessWidget {
@@ -186,11 +253,18 @@ class _DetectionPhoto extends StatelessWidget {
     required this.detections,
     required this.selectedObjectId,
     required this.onSelect,
+    this.runtimeImage,
+    this.imageWidth,
+    this.imageHeight,
+    this.runtimeMode = false,
   });
 
-  final List<CameraDetectionPreview> detections;
-  final String selectedObjectId;
+  final List<CameraVisualDetection> detections;
+  final String? selectedObjectId;
   final ValueChanged<String> onSelect;
+  final Uint8List? runtimeImage;
+  final int? imageWidth, imageHeight;
+  final bool runtimeMode;
 
   @override
   Widget build(BuildContext context) {
@@ -198,21 +272,69 @@ class _DetectionPhoto extends StatelessWidget {
       aspectRatio: 3 / 4,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.hero),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset(
-              CameraPreviewFixtures.imageAsset,
-              fit: BoxFit.cover,
-              semanticLabel: AppLocalizations.of(context).cameraPreviewImage,
-            ),
-            for (final detection in detections)
-              _DetectionBox(
-                detection: detection,
-                selected: detection.id == selectedObjectId,
-                onTap: () => onSelect(detection.id),
-              ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final image = runtimeMode
+                ? runtimeImage == null
+                      ? ColoredBox(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHigh,
+                        )
+                      : Image.memory(
+                          runtimeImage!,
+                          fit: BoxFit.contain,
+                          semanticLabel: AppLocalizations.of(context)
+                              .cameraPreviewImage,
+                        )
+                : Image.asset(
+                    CameraPreviewFixtures.imageAsset,
+                    fit: BoxFit.cover,
+                    semanticLabel: AppLocalizations.of(context)
+                        .cameraPreviewImage,
+                  );
+            final validSize =
+                runtimeMode &&
+                imageWidth != null &&
+                imageHeight != null &&
+                imageWidth! > 0 &&
+                imageHeight! > 0;
+            final scale = validSize
+                ? (constraints.maxWidth / imageWidth!).clamp(
+                    0.0,
+                    constraints.maxHeight / imageHeight!,
+                  )
+                : 1.0;
+            final boxWidth = validSize
+                ? imageWidth! * scale
+                : constraints.maxWidth;
+            final boxHeight = validSize
+                ? imageHeight! * scale
+                : constraints.maxHeight;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                image,
+                if (!runtimeMode || validSize)
+                  Positioned(
+                    left: (constraints.maxWidth - boxWidth) / 2,
+                    top: (constraints.maxHeight - boxHeight) / 2,
+                    width: boxWidth,
+                    height: boxHeight,
+                    child: Stack(
+                      children: [
+                        for (final detection in detections)
+                          _DetectionBox(
+                            detection: detection,
+                            selected: detection.id == selectedObjectId,
+                            onTap: () => onSelect(detection.id),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -226,7 +348,7 @@ class _DetectionBox extends StatelessWidget {
     required this.onTap,
   });
 
-  final CameraDetectionPreview detection;
+  final CameraVisualDetection detection;
   final bool selected;
   final VoidCallback onTap;
 
@@ -248,10 +370,12 @@ class _DetectionBox extends StatelessWidget {
                   key: ValueKey('camera-object-box-${detection.id}'),
                   button: true,
                   selected: selected,
-                  label: AppLocalizations.of(context).cameraObjectSemantics(
-                    detection.label,
-                    detection.confidence,
-                  ),
+                  label: detection.confidence == null
+                      ? detection.label
+                      : AppLocalizations.of(context).cameraObjectSemantics(
+                          detection.label,
+                          detection.confidence!,
+                        ),
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: onTap,
@@ -281,7 +405,9 @@ class _DetectionBox extends StatelessWidget {
                               ),
                             ),
                             child: Text(
-                              '${detection.label} · ${detection.confidence}%',
+                              detection.confidence == null
+                                  ? detection.label
+                                  : '${detection.label} · ${detection.confidence}%',
                               style: AppTypography.caption.copyWith(
                                 color: selected
                                     ? AppColors.onPrimary
@@ -310,12 +436,14 @@ class _DetectionSummary extends StatelessWidget {
     required this.detections,
     required this.selectedObjectId,
     required this.onSelect,
+    this.runtimeStatus,
   });
 
   final AppLocalizations strings;
-  final List<CameraDetectionPreview> detections;
-  final String selectedObjectId;
+  final List<CameraVisualDetection> detections;
+  final String? selectedObjectId;
   final ValueChanged<String> onSelect;
+  final String? runtimeStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -334,7 +462,7 @@ class _DetectionSummary extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  strings.cameraSelectedCount(1),
+                  strings.cameraSelectedCount(selectedObjectId == null ? 0 : 1),
                   style: AppTypography.caption.copyWith(
                     color: Theme.of(context).colorScheme.primary,
                   ),
@@ -343,7 +471,7 @@ class _DetectionSummary extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              strings.cameraDetectionInstructions,
+              runtimeStatus ?? strings.cameraDetectionInstructions,
               style: AppTypography.caption,
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -373,7 +501,7 @@ class _DetectionChip extends StatelessWidget {
     required this.onTap,
   });
 
-  final CameraDetectionPreview detection;
+  final CameraVisualDetection detection;
   final bool selected;
   final VoidCallback onTap;
 
@@ -383,8 +511,10 @@ class _DetectionChip extends StatelessWidget {
       key: ValueKey('camera-object-${detection.id}'),
       button: true,
       selected: selected,
-      label: AppLocalizations.of(context)
-          .cameraObjectSemantics(detection.label, detection.confidence),
+      label: detection.confidence == null
+          ? detection.label
+          : AppLocalizations.of(context)
+                .cameraObjectSemantics(detection.label, detection.confidence!),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -424,8 +554,8 @@ class _CameraActions extends StatelessWidget {
   });
 
   final AppLocalizations strings;
-  final VoidCallback onRetake;
-  final VoidCallback onCreateVocabulary;
+  final VoidCallback? onRetake;
+  final VoidCallback? onCreateVocabulary;
 
   @override
   Widget build(BuildContext context) {

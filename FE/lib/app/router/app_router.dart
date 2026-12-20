@@ -17,6 +17,7 @@ import 'package:app_learning_language/features/learning_environment/presentation
 import 'package:app_learning_language/features/auth/presentation/auth_session_controller.dart';
 import 'package:app_learning_language/app/router/local_auth_route_guard.dart';
 import 'package:app_learning_language/features/camera/presentation/pages/ai_camera_page.dart';
+import 'package:app_learning_language/features/camera/presentation/pages/local_camera_flow_page.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/pages/vocabulary_result_page.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/pages/vocabulary_library_page.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/pages/local_library_page.dart';
@@ -106,6 +107,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: '/__local/library',
           builder: (context, state) => const LocalLibraryPage(),
+        ),
+      if (localRuntimeEnabled)
+        GoRoute(
+          path: '/__local/camera',
+          builder: (context, state) => const LocalCameraFlowPage(),
         ),
       if (localRuntimeEnabled)
         GoRoute(

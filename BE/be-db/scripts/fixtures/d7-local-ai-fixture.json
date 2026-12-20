@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "images": [
+    {
+      "imageFile": "../../.temp/gemini-smoke/01_single.jpg",
+      "sourceSha256": "372c260c99d4a319d297b085a975156c9112892df858ce563dcf0e129903c521",
+      "orientedSha256": "b26477afa69925a3b3aac30bd37089e30b897e68c21e7d42ccb8cdd15278182e",
+      "candidates": [
+        {
+          "instanceId": "mug-1",
+          "label": "mug",
+          "box": { "x1": 0.2265625, "y1": 0.2216796875, "x2": 0.90625, "y2": 0.86328125 },
+          "uncertainty": "HIGH"
+        }
+      ],
+      "vocabulary": {
+        "EN": {
+          "mug-1": { "term": "mug", "meaningVi": "cốc có quai", "exampleTarget": "This mug is on the table.", "exampleVi": "Cốc này ở trên bàn.", "contentVersion": 1 }
+        },
+        "ZH": {
+          "mug-1": { "term": "马克杯", "meaningVi": "cốc có quai", "exampleTarget": "这个马克杯在桌子上。", "exampleVi": "Cốc này ở trên bàn.", "readingText": "mǎkèbēi", "readingKind": "PINYIN", "contentVersion": 1 }
+        },
+        "JA": {
+          "mug-1": { "term": "マグカップ", "meaningVi": "cốc có quai", "exampleTarget": "このマグカップは机の上にあります。", "exampleVi": "Cốc này ở trên bàn.", "contentVersion": 1 }
+        },
+        "KO": {
+          "mug-1": { "term": "머그컵", "meaningVi": "cốc có quai", "exampleTarget": "이 머그컵은 탁자 위에 있습니다.", "exampleVi": "Cốc này ở trên bàn.", "contentVersion": 1 }
+        }
+      }
+    }
+  ]
+}
