@@ -1,0 +1,1372 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LINGOLENS D7 local fixture API overlay",
+    "version": "D7-local",
+    "description": "Exactly C01-C05 and V01-V05; internal debug fixture only. C7.3 historical 30-operation artifact remains separate."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:3000",
+      "description": "Local Backend only"
+    }
+  ],
+  "paths": {
+    "/api/v1/environments/{environmentId}/camera-requests": {
+      "post": {
+        "operationId": "C01",
+        "tags": [
+          "D7 internal fixture only"
+        ],
+        "description": "Development/test only. Explicit localFixturePurposeAccepted=true sends an approved synthetic image to the local Backend fixture; this is not Cloud consent.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalCameraUpload"
+              },
+              "encoding": {
+                "image": {
+                  "contentType": "image/jpeg, image/png"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted local fixture response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraRequest"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/camera-requests/{requestId}": {
+      "get": {
+        "operationId": "C02",
+        "tags": [
+          "D7 internal fixture only"
+        ],
+        "description": "Requires a valid opaque session and original active Environment context. No Cloud inference.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted local fixture response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraRequest"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "C04",
+        "tags": [
+          "D7 internal fixture only"
+        ],
+        "description": "Requires a valid opaque session and original active Environment context. No Cloud inference.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Accepted local fixture response"
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/camera-requests/{requestId}/detection-retries": {
+      "post": {
+        "operationId": "C03",
+        "tags": [
+          "D7 internal fixture only"
+        ],
+        "description": "Requires a valid opaque session and original active Environment context. No Cloud inference.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted local fixture response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraRequest"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/camera-requests/{requestId}/selections": {
+      "post": {
+        "operationId": "C05",
+        "tags": [
+          "D7 internal fixture only"
+        ],
+        "description": "Requires a valid opaque session and original active Environment context. No Cloud inference.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Accepted local fixture response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectedObject"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/camera-requests/{requestId}/candidates/{candidateId}/drafts": {
+      "post": {
+        "operationId": "V01",
+        "tags": [
+          "D7 internal fixture only"
+        ],
+        "description": "Requires a valid opaque session and original active Environment context. No Cloud inference.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "candidateId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted local fixture response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VocabularyDraft"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vocabulary-drafts/{draftId}": {
+      "get": {
+        "operationId": "V02",
+        "tags": [
+          "D7 internal fixture only"
+        ],
+        "description": "Requires a valid opaque session and original active Environment context. No Cloud inference.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted local fixture response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VocabularyDraft"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "V03",
+        "tags": [
+          "D7 internal fixture only"
+        ],
+        "description": "Requires a valid opaque session and original active Environment context. No Cloud inference.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditDraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted local fixture response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VocabularyDraft"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vocabulary-drafts/{draftId}/regenerations": {
+      "post": {
+        "operationId": "V04",
+        "tags": [
+          "D7 internal fixture only"
+        ],
+        "description": "Typed Flutter adapter only in D7; no approved UI action. Local fixture and original context only.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegenerateDraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted local fixture response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VocabularyDraft"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vocabulary-drafts/{draftId}/save": {
+      "post": {
+        "operationId": "V05",
+        "tags": [
+          "D7 internal fixture only"
+        ],
+        "description": "Requires a valid opaque session and original active Environment context. No Cloud inference.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Environment-Context-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted local fixture response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedVocabulary"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Accepted local fixture response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedVocabulary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Safe application problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BackendSession": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Opaque local session"
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "correlationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status"
+        ]
+      },
+      "LocalCameraUpload": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "format": "binary"
+          },
+          "localFixturePurposeAccepted": {
+            "type": "string",
+            "enum": [
+              "true"
+            ]
+          }
+        },
+        "required": [
+          "image",
+          "localFixturePurposeAccepted"
+        ]
+      },
+      "Box": {
+        "type": "object",
+        "properties": {
+          "x1": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "y1": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "x2": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "y2": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "x1",
+          "y1",
+          "x2",
+          "y2"
+        ]
+      },
+      "Candidate": {
+        "type": "object",
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "box": {
+            "$ref": "#/components/schemas/Box"
+          },
+          "uncertainty": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH"
+            ]
+          }
+        },
+        "required": [
+          "candidateId",
+          "label",
+          "box",
+          "uncertainty"
+        ]
+      },
+      "CameraRequest": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "DETECTED",
+              "NO_RESULT",
+              "FAILED",
+              "SELECTED",
+              "CANCELED",
+              "INVALIDATED",
+              "EXPIRED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "useExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cleanupDueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Candidate"
+            }
+          },
+          "selectedCandidateId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "requestId",
+          "status",
+          "version",
+          "generation",
+          "useExpiresAt",
+          "cleanupDueAt",
+          "width",
+          "height",
+          "candidates",
+          "selectedCandidateId",
+          "failureCode"
+        ]
+      },
+      "VersionRequest": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ]
+      },
+      "SelectionRequest": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "candidateId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "candidateId"
+        ]
+      },
+      "SelectedObject": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "box": {
+            "$ref": "#/components/schemas/Box"
+          },
+          "uncertainty": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH"
+            ]
+          }
+        },
+        "required": [
+          "requestId",
+          "candidateId",
+          "label",
+          "box",
+          "uncertainty"
+        ]
+      },
+      "DraftContent": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string"
+          },
+          "meaningVi": {
+            "type": "string"
+          },
+          "exampleTarget": {
+            "type": "string"
+          },
+          "exampleVi": {
+            "type": "string"
+          },
+          "readingText": {
+            "type": "string",
+            "nullable": true
+          },
+          "readingKind": {
+            "type": "string",
+            "enum": [
+              "IPA",
+              "PINYIN",
+              "KANA",
+              "HANGUL_AID"
+            ],
+            "nullable": true
+          },
+          "partOfSpeech": {
+            "type": "string",
+            "nullable": true
+          },
+          "partOfSpeechGrounded": {
+            "type": "boolean"
+          },
+          "contentVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "audioContentVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true
+          }
+        },
+        "required": [
+          "term",
+          "meaningVi",
+          "exampleTarget",
+          "exampleVi",
+          "contentVersion"
+        ]
+      },
+      "DuplicateCandidate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "term": {
+            "type": "string",
+            "nullable": true
+          },
+          "meaningVi": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "term",
+          "meaningVi"
+        ]
+      },
+      "VocabularyDraft": {
+        "type": "object",
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "GENERATING",
+              "READY",
+              "FAILED",
+              "SAVED",
+              "INVALIDATED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "EN",
+              "ZH",
+              "JA",
+              "KO"
+            ]
+          },
+          "sourceRequestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceCandidateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceLabel": {
+            "type": "string"
+          },
+          "sourceBox": {
+            "$ref": "#/components/schemas/Box"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "term": {
+                "type": "string"
+              },
+              "meaningVi": {
+                "type": "string"
+              },
+              "exampleTarget": {
+                "type": "string"
+              },
+              "exampleVi": {
+                "type": "string"
+              },
+              "readingText": {
+                "type": "string",
+                "nullable": true
+              },
+              "readingKind": {
+                "type": "string",
+                "enum": [
+                  "IPA",
+                  "PINYIN",
+                  "KANA",
+                  "HANGUL_AID"
+                ],
+                "nullable": true
+              },
+              "partOfSpeech": {
+                "type": "string",
+                "nullable": true
+              },
+              "partOfSpeechGrounded": {
+                "type": "boolean"
+              },
+              "contentVersion": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "audioContentVersion": {
+                "type": "integer",
+                "minimum": 1,
+                "nullable": true
+              }
+            },
+            "required": [
+              "term",
+              "meaningVi",
+              "exampleTarget",
+              "exampleVi",
+              "contentVersion"
+            ],
+            "nullable": true
+          },
+          "duplicateCandidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuplicateCandidate"
+            }
+          },
+          "savedItemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "draftId",
+          "status",
+          "version",
+          "generation",
+          "failureCode",
+          "environmentId",
+          "language",
+          "sourceRequestId",
+          "sourceCandidateId",
+          "sourceLabel",
+          "sourceBox",
+          "content",
+          "duplicateCandidates",
+          "savedItemId"
+        ]
+      },
+      "EditDraftRequest": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "term": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "meaningVi": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "exampleTarget": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "exampleVi": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "readingText": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "readingKind": {
+            "type": "string",
+            "enum": [
+              "IPA",
+              "PINYIN",
+              "KANA",
+              "HANGUL_AID"
+            ]
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ]
+      },
+      "RegenerateDraftRequest": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "reason"
+        ]
+      },
+      "ReviewedCandidate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ]
+      },
+      "DuplicateReview": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "CREATE_NEW",
+              "DISTINCT_SENSE",
+              "USE_EXISTING"
+            ]
+          },
+          "reviewedCandidates": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/ReviewedCandidate"
+            }
+          },
+          "existingItemId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "decision",
+          "reviewedCandidates"
+        ]
+      },
+      "SaveDraftRequest": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sourceRequestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceCandidateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "duplicateReview": {
+            "$ref": "#/components/schemas/DuplicateReview"
+          },
+          "collectionIds": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "sourceRequestId",
+          "sourceCandidateId",
+          "duplicateReview",
+          "collectionIds"
+        ]
+      },
+      "SavedVocabulary": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "environmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "term": {
+            "type": "string"
+          },
+          "meaningVi": {
+            "type": "string"
+          },
+          "exampleTarget": {
+            "type": "string"
+          },
+          "exampleVi": {
+            "type": "string"
+          },
+          "readingText": {
+            "type": "string",
+            "nullable": true
+          },
+          "readingKind": {
+            "type": "string",
+            "nullable": true
+          },
+          "partOfSpeech": {
+            "type": "string",
+            "nullable": true
+          },
+          "contentVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "materialVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "itemId",
+          "environmentId",
+          "term",
+          "meaningVi",
+          "exampleTarget",
+          "exampleVi",
+          "readingText",
+          "readingKind",
+          "partOfSpeech",
+          "contentVersion",
+          "materialVersion",
+          "savedAt",
+          "replayed"
+        ]
+      }
+    }
+  }
+}
