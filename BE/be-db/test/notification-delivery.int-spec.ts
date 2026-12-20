@@ -25,23 +25,31 @@ describe('C6.3 protected device binding', () => {
   }
   async function readyDigest(deviceCount = 1) {
     const actor = await owner();
-    await db.authSession.update({ where: { id: actor.sessionId }, data: { lastUserActivityAt: new Date('2026-12-19T18:00:00Z') } });
+    // Keep the simulated 19:00 digest within the session's allowed 24-hour idle lifetime.
+    // The previous fixed date eventually made the session invalid at schedule time.
+    const now = new Date();
+    const due = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 19));
+    if (due <= now) due.setUTCDate(due.getUTCDate() + 1);
+    const scheduleAt = new Date(due.getTime() - 60 * 60 * 1000);
+    const issuedAt = new Date(scheduleAt.getTime() - 60_000);
+    await db.authSession.update({ where: { id: actor.sessionId }, data: {
+      issuedAt, absoluteExpiresAt: new Date(issuedAt.getTime() + 7 * 86_400_000),
+    } });
     const environment = await db.learningEnvironment.create({ data: { accountId: actor.accountId, languageCode: 'EN' } });
     await db.activeEnvironment.create({ data: { accountId: actor.accountId, environmentId: environment.id,
-      contextVersion: 1n, selectedAt: new Date('2026-12-19T18:00:00Z') } });
+      contextVersion: 1n, selectedAt: scheduleAt } });
     await db.learningCalendar.create({ data: { accountId: actor.accountId, currentZone: 'UTC' } });
     await db.environmentGoal.create({ data: { environmentId: environment.id, currentGoal: 5 } });
     await db.notificationPreference.create({ data: { accountId: actor.accountId, learningEnabled: true } });
     for (let index = 0; index < deviceCount; index++)
       await bindings.bind(actor, randomUUID(), `fixture-${randomUUID()}-${randomUUID()}`, true, 0);
     const access = new AccountAccessService(); const environments = new EnvironmentService(db, access);
-    const calendar = new LearningCalendarService(db, access, () => new Date('2026-12-19T18:00:00Z'));
+    const calendar = new LearningCalendarService(db, access, () => scheduleAt);
     const progress = new ProgressOverviewService(db, environments, calendar, access);
     const notifications = new NotificationService(db, access);
     const scheduler = new NotificationDigestScheduler(db, access, environments, calendar);
     const digest = new NotificationDigestWorker(db, access, environments, calendar, progress, notifications);
-    const due = new Date('2026-12-19T19:00:00Z');
-    expect(await scheduler.scheduleDue(new Date('2026-12-19T18:00:00Z'))).toMatchObject({ scheduled: 1 });
+    expect(await scheduler.scheduleDue(scheduleAt)).toMatchObject({ scheduled: 1 });
     expect(await digest.tick(due)).toMatchObject({ completed: 1 });
     const port = new FixturePushDeliveryAdapter();
     const delivery = new NotificationPushDeliveryWorker(db, access, environments, calendar, progress, bindings, port);
@@ -148,8 +156,8 @@ describe('C6.3 protected device binding', () => {
   });
 
   it('cancels optional Push in quiet hours when no eligible time remains in the day', async () => {
-    const { port, delivery } = await readyDigest();
-    expect(await delivery.tick(new Date('2026-12-19T22:00:00Z'))).toMatchObject({ sent: 0, cancelled: 1 });
+    const { due, port, delivery } = await readyDigest();
+    expect(await delivery.tick(new Date(due.getTime() + 3 * 60 * 60 * 1000))).toMatchObject({ sent: 0, cancelled: 1 });
     expect(port.sent).toHaveLength(0);
   });
 

@@ -564,6 +564,7 @@ class ReviewCard extends StatelessWidget {
                     data.reviewDescription ??
                         strings.homeFlashcardReviewDescription(
                           data.wordsToReview,
+                          data.languageName,
                         ),
                     style: AppTypography.caption.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,

@@ -770,8 +770,8 @@ abstract class AppLocalizations {
   /// No description provided for @homeFlashcardReviewDescription.
   ///
   /// In vi, this message translates to:
-  /// **'{count} từ Tiếng Anh đến hạn hôm nay'**
-  String homeFlashcardReviewDescription(int count);
+  /// **'{count} từ {language} đến hạn hôm nay'**
+  String homeFlashcardReviewDescription(int count, String language);
 
   /// No description provided for @homeReviewAction.
   ///

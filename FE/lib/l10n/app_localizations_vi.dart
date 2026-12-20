@@ -388,8 +388,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get homeFlashcardReviewTitle => 'Ôn tập Flashcard';
 
   @override
-  String homeFlashcardReviewDescription(int count) {
-    return '$count từ Tiếng Anh đến hạn hôm nay';
+  String homeFlashcardReviewDescription(int count, String language) {
+    return '$count từ $language đến hạn hôm nay';
   }
 
   @override

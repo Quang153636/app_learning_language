@@ -212,11 +212,14 @@
   "homeLearnedLabel": "Đã học",
   "homeReviewDueLabel": "Cần ôn tập",
   "homeFlashcardReviewTitle": "Ôn tập Flashcard",
-  "homeFlashcardReviewDescription": "{count} từ Tiếng Anh đến hạn hôm nay",
+  "homeFlashcardReviewDescription": "{count} từ {language} đến hạn hôm nay",
   "@homeFlashcardReviewDescription": {
     "placeholders": {
       "count": {
         "type": "int"
+      },
+      "language": {
+        "type": "String"
       }
     }
   },

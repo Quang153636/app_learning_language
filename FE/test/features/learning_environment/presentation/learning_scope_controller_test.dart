@@ -6,8 +6,11 @@ import 'package:app_learning_language/features/auth/domain/session_store.dart';
 import 'package:app_learning_language/features/auth/presentation/auth_session_controller.dart';
 import 'package:app_learning_language/features/learning_environment/domain/learning_repository.dart';
 import 'package:app_learning_language/features/learning_environment/presentation/learning_scope_controller.dart';
+import 'package:app_learning_language/features/learning_environment/presentation/pages/local_learning_pages.dart';
+import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   const account = '11111111-1111-4111-8111-111111111111';
@@ -66,6 +69,93 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+  });
+
+  Future<void> showLocalHome(WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('vi'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: const LocalHomePage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  for (final (language, id, label) in [
+    ('EN', en, 'Tiếng Anh'),
+    ('ZH', zh, 'Tiếng Trung'),
+    ('JA', '55555555-5555-4555-8555-555555555555', 'Tiếng Nhật'),
+    ('KO', '66666666-6666-4666-8666-666666666666', 'Tiếng Hàn'),
+  ]) {
+    testWidgets('local Home review label follows $language Environment', (
+      tester,
+    ) async {
+      authRepo.value = context(id, '7');
+      learningRepo.items = [environment(id, language, true)];
+      learningRepo.progress = progress(id);
+      learningRepo.stats = LearningStatistics(
+        environmentId: id,
+        savedItems: 0,
+        distinctPracticedItems: 0,
+        xpEarned: 0,
+      );
+      await container.read(authSessionControllerProvider.notifier).restore();
+      await container.read(learningScopeControllerProvider.notifier).load();
+      await showLocalHome(tester);
+      expect(find.text('1 từ $label đến hạn hôm nay'), findsOneWidget);
+      if (language != 'EN') {
+        expect(find.text('1 từ Tiếng Anh đến hạn hôm nay'), findsNothing);
+      }
+    });
+  }
+
+  testWidgets('local Home review label changes after Environment switch', (
+    tester,
+  ) async {
+    authRepo.value = context(en, '7');
+    learningRepo.items = [
+      environment(en, 'EN', true),
+      environment(zh, 'ZH', false),
+    ];
+    learningRepo.progress = progress(en);
+    learningRepo.stats = LearningStatistics(
+      environmentId: en,
+      savedItems: 0,
+      distinctPracticedItems: 0,
+      xpEarned: 0,
+    );
+    await container.read(authSessionControllerProvider.notifier).restore();
+    final scope = container.read(learningScopeControllerProvider.notifier);
+    await scope.load();
+    await showLocalHome(tester);
+    expect(find.text('1 từ Tiếng Anh đến hạn hôm nay'), findsOneWidget);
+
+    learningRepo.switchResult = const ActiveSelection(zh, '8');
+    learningRepo.items = [
+      environment(en, 'EN', false),
+      environment(zh, 'ZH', true),
+    ];
+    learningRepo.progress = progress(zh);
+    learningRepo.stats = LearningStatistics(
+      environmentId: zh,
+      savedItems: 0,
+      distinctPracticedItems: 0,
+      xpEarned: 0,
+    );
+    await scope.switchTo(zh);
+    await tester.pumpAndSettle();
+    expect(find.text('1 từ Tiếng Trung đến hạn hôm nay'), findsOneWidget);
+    expect(find.text('1 từ Tiếng Anh đến hạn hôm nay'), findsNothing);
   });
 
   test('I11 with no Environment enters real empty Choose state', () async {

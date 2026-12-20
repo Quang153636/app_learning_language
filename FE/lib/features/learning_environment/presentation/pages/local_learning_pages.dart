@@ -516,6 +516,7 @@ class LocalHomePage extends ConsumerWidget {
                                   Text(
                                     strings.homeFlashcardReviewDescription(
                                       progress.dueCount,
+                                      name,
                                     ),
                                     style: AppTypography.caption,
                                   ),

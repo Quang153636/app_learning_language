@@ -40,7 +40,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Nhóm học'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('study-groups-search')), 'Lan Anh');
+    await tester.enterText(
+      find.byKey(const ValueKey('study-groups-search')),
+      'Lan Anh',
+    );
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Nhắn tin'));
     await tester.tap(find.text('Nhắn tin'));
@@ -88,14 +91,19 @@ void main() {
     expect(find.text('Bạn học không tồn tại trong preview'), findsOneWidget);
   });
 
-  testWidgets('composer keeps draft and send/attach only report pending', (tester) async {
+  testWidgets('composer keeps draft and send/attach only report pending', (
+    tester,
+  ) async {
     await tester.pumpWidget(const ProviderScope(child: LingoLensApp()));
     await tester.pumpAndSettle();
     GoRouter.of(tester.element(find.byType(Scaffold)))
         .go('/__preview/community/chat/en/lan-anh');
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('chat-draft')), findsOneWidget);
-    await tester.enterText(find.byKey(const ValueKey('chat-draft')), 'Từ mới hôm nay');
+    await tester.enterText(
+      find.byKey(const ValueKey('chat-draft')),
+      'Từ mới hôm nay',
+    );
     await tester.tap(find.byTooltip('Gửi tin nhắn'));
     await tester.pumpAndSettle();
     expect(find.textContaining('đang chờ triển khai'), findsOneWidget);
@@ -110,7 +118,9 @@ void main() {
 
   for (final width in [320.0, 390.0, 480.0]) {
     for (final scale in [1.0, 2.0]) {
-      testWidgets('Chat responsive $width at $scale with keyboard', (tester) async {
+      testWidgets('Chat responsive $width at $scale with keyboard', (
+        tester,
+      ) async {
         await tester.binding.setSurfaceSize(Size(width, 640));
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(() {
@@ -122,7 +132,10 @@ void main() {
         GoRouter.of(tester.element(find.byType(Scaffold)))
             .go('/__preview/community/chat/en/lan-anh');
         await tester.pumpAndSettle();
-        await tester.enterText(find.byKey(const ValueKey('chat-draft')), 'Lời nhắn dài bằng Tiếng Việt và 中文 ' * 9);
+        await tester.enterText(
+          find.byKey(const ValueKey('chat-draft')),
+          'Lời nhắn dài bằng Tiếng Việt và 中文 ' * 9,
+        );
         tester.view.viewInsets = const FakeViewPadding(bottom: 280);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
