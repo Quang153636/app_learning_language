@@ -662,5 +662,8 @@
   "localLibraryErrorNetwork": "Không thể kết nối mạng đến Backend local. Vui lòng thử lại.",
   "localLibraryErrorInput": "Dữ liệu nhập không hợp lệ. Vui lòng kiểm tra lại.",
   "localLibraryErrorAccess": "Bạn không có quyền truy cập dữ liệu này.",
-  "localLibraryErrorGeneral": "Thao tác chưa hoàn tất. Tải lại dữ liệu để kiểm tra."
+  "localLibraryErrorGeneral": "Thao tác chưa hoàn tất. Tải lại dữ liệu để kiểm tra.",
+  "localStudyEmpty": "Chưa có thẻ học phù hợp trong môi trường này.",
+  "localStudyCompleted": "Đã hoàn thành {count} thẻ học.",
+  "@localStudyCompleted": {"placeholders": {"count": {"type": "int"}}}
 }

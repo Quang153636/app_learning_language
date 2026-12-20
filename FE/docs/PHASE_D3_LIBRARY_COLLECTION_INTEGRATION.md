@@ -4,6 +4,8 @@
 
 ## Scope and UI baseline
 
+**Owner acceptance update, 2026-12-20:** D3 is Owner Accepted — Scoped Local Verified. Manual Android Library/Collection verification remains Pending; the earlier review-pending wording above is the historical submission verdict. All B3/B8, QG-01 and production gates remain open.
+
 The pre-edit Library widget was `lib/features/vocabulary/presentation/pages/vocabulary_library_page.dart` at SHA-256 `BB34F0DEB57C9CCDC3D1E57D3A5FC6EF2203CF0B745062D91FA2E3DF425E907C`; the pre-edit Vocabulary Result widget was `62FAEE03224C59B9558338B0E11F124C8B886E91736CEA55BA6940657B735BBC`. The existing ignored Preview screenshot `build/screenshots/stage91_library_en_final.png` was `6F9E427423E75953F64FF4F574C63B9D9398873CA6FBB4FEAEFE432715E6EA07C`. No page override exists. The approved MASTER, existing widget structure, and this captured source state form the UI baseline.
 
 Owner explicitly approved minimal UI for a missing saved-item detail view and Collection create/rename/membership controls. Owner also approved a neutral 48×48 image placeholder and disabled audio for runtime items because L01/V06 return neither image nor playable audio. The existing Preview route still uses its original fixture image/audio. The local runtime uses the same Library widget for header, shortcuts, search, filter chips, Collection cards, word cards and bottom navigation. New controls are restricted to sorting, Collection creation/rename/filter, pagination and item detail/membership. Static new copy is in Vietnamese ARB. No Theme, Design System token or shared component was modified.

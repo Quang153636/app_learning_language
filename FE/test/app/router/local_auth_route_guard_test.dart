@@ -16,7 +16,11 @@ void main() {
   );
 
   test('local Library and detail reject unverified or mismatched session', () {
-    for (final path in ['/__local/library', '/__local/vocabulary/item']) {
+    for (final path in [
+      '/__local/library',
+      '/__local/vocabulary/item',
+      '/__local/flashcard',
+    ]) {
       expect(
         localAuthRedirect(path, const AuthState(AuthPhase.signedOut), now),
         '/login',

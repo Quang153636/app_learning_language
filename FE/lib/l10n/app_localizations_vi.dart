@@ -1355,4 +1355,12 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get localLibraryErrorGeneral =>
       'Thao tác chưa hoàn tất. Tải lại dữ liệu để kiểm tra.';
+
+  @override
+  String get localStudyEmpty => 'Chưa có thẻ học phù hợp trong môi trường này.';
+
+  @override
+  String localStudyCompleted(int count) {
+    return 'Đã hoàn thành $count thẻ học.';
+  }
 }

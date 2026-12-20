@@ -2494,6 +2494,18 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Thao tác chưa hoàn tất. Tải lại dữ liệu để kiểm tra.'**
   String get localLibraryErrorGeneral;
+
+  /// No description provided for @localStudyEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có thẻ học phù hợp trong môi trường này.'**
+  String get localStudyEmpty;
+
+  /// No description provided for @localStudyCompleted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã hoàn thành {count} thẻ học.'**
+  String localStudyCompleted(int count);
 }
 
 class _AppLocalizationsDelegate

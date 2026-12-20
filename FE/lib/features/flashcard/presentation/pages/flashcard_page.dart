@@ -6,6 +6,51 @@ import 'package:app_learning_language/features/vocabulary/presentation/preview/v
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Display-only data. The local lane builds it exclusively from Study responses.
+final class FlashcardDisplayData {
+  const FlashcardDisplayData({
+    required this.objectId,
+    required this.languageCode,
+    required this.word,
+    required this.meaningVi,
+    this.pronunciation,
+    this.partOfSpeech,
+    this.example,
+    this.exampleTranslation,
+  });
+  factory FlashcardDisplayData.fromPreview(VocabularyPreviewData data) =>
+      FlashcardDisplayData(
+        objectId: data.objectId,
+        languageCode: data.languageCode,
+        word: data.word,
+        meaningVi: data.meaningVi,
+        pronunciation: data.pronunciation,
+        partOfSpeech: data.partOfSpeech,
+        example: data.example,
+        exampleTranslation: data.exampleTranslation,
+      );
+  final String objectId, languageCode, word, meaningVi;
+  final String? pronunciation, partOfSpeech, example, exampleTranslation;
+}
+
+final class FlashcardRuntimeView {
+  const FlashcardRuntimeView({
+    required this.cards,
+    required this.index,
+    required this.revealed,
+    required this.busy,
+    required this.onReveal,
+    required this.onRate,
+    required this.onPrevious,
+    required this.onNext,
+  });
+  final List<FlashcardDisplayData> cards;
+  final int index;
+  final bool revealed, busy;
+  final VoidCallback onReveal, onPrevious, onNext;
+  final ValueChanged<bool> onRate;
+}
+
 class FlashcardPage extends StatefulWidget {
   const FlashcardPage({
     super.key,
@@ -13,12 +58,14 @@ class FlashcardPage extends StatefulWidget {
     required this.cards,
     required this.initialObjectId,
     required this.onClose,
+    this.runtime,
   });
 
   final String? languageCode;
   final List<VocabularyPreviewData> cards;
   final String initialObjectId;
   final VoidCallback onClose;
+  final FlashcardRuntimeView? runtime;
 
   @override
   State<FlashcardPage> createState() => _FlashcardPageState();
@@ -27,6 +74,7 @@ class FlashcardPage extends StatefulWidget {
 class _FlashcardPageState extends State<FlashcardPage> {
   late int _currentIndex;
   bool _showBack = false;
+  bool _runtimeShowFront = false;
   final Map<String, bool> _ratings = {};
 
   @override
@@ -41,16 +89,26 @@ class _FlashcardPageState extends State<FlashcardPage> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    final cards = widget.cards;
+    final runtime = widget.runtime;
+    final cards =
+        runtime?.cards ??
+        widget.cards.map(FlashcardDisplayData.fromPreview).toList();
+    final currentIndex = runtime?.index ?? _currentIndex;
     final hasCards =
         cards.isNotEmpty &&
-        cards.any((card) => card.objectId == widget.initialObjectId);
-    final card = hasCards ? cards[_currentIndex] : null;
+        (runtime != null
+            ? currentIndex >= 0 && currentIndex < cards.length
+            : cards.any((card) => card.objectId == widget.initialObjectId));
+    final card = hasCards ? cards[currentIndex] : null;
     final isChinese = widget.languageCode == 'ZH';
     final language = widget.languageCode == null
         ? strings.vocabularyInvalidPreview
         : isChinese
         ? strings.homeChinese
+        : widget.languageCode == 'JA'
+        ? strings.chooseLanguageJapanese
+        : widget.languageCode == 'KO'
+        ? strings.chooseLanguageKorean
         : strings.homeEnglish;
 
     return Scaffold(
@@ -76,7 +134,7 @@ class _FlashcardPageState extends State<FlashcardPage> {
                     _FlashcardHeader(
                       strings: strings,
                       languageCode: widget.languageCode,
-                      current: hasCards ? _currentIndex + 1 : 0,
+                      current: hasCards ? currentIndex + 1 : 0,
                       total: cards.length,
                       stack: stackControls,
                       onClose: widget.onClose,
@@ -85,11 +143,11 @@ class _FlashcardPageState extends State<FlashcardPage> {
                     if (hasCards)
                       Semantics(
                         label: strings.flashcardProgress,
-                        value: '${_currentIndex + 1} / ${cards.length}',
+                        value: '${currentIndex + 1} / ${cards.length}',
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(AppRadius.pill),
                           child: LinearProgressIndicator(
-                            value: (_currentIndex + 1) / cards.length,
+                            value: (currentIndex + 1) / cards.length,
                             minHeight: 6,
                             backgroundColor: Theme.of(context)
                                 .colorScheme
@@ -128,18 +186,45 @@ class _FlashcardPageState extends State<FlashcardPage> {
                                             key: ValueKey(card.objectId),
                                             data: card,
                                             strings: strings,
-                                            showBack: _showBack,
-                                            rating: _ratings[card.objectId],
-                                            onFlip: () => setState(() {
-                                              _showBack = !_showBack;
-                                            }),
-                                            onRate: (remembered) =>
-                                                setState(() {
-                                                  _ratings[card.objectId] =
-                                                      remembered;
-                                                }),
-                                            onAudio: () =>
-                                                _showAudioPending(strings),
+                                            showBack: runtime == null
+                                                ? _showBack
+                                                : runtime.revealed &&
+                                                      !_runtimeShowFront,
+                                            rating: runtime == null
+                                                ? _ratings[card.objectId]
+                                                : null,
+                                            onFlip: runtime == null
+                                                ? () => setState(() {
+                                                    _showBack = !_showBack;
+                                                  })
+                                                : () {
+                                                    if (runtime.busy) return;
+                                                    if (!runtime.revealed) {
+                                                      runtime.onReveal();
+                                                    } else {
+                                                      setState(
+                                                        () => _runtimeShowFront =
+                                                            !_runtimeShowFront,
+                                                      );
+                                                    }
+                                                  },
+                                            onRate: runtime == null
+                                                ? (remembered) => setState(() {
+                                                    _ratings[card.objectId] =
+                                                        remembered;
+                                                  })
+                                                : (remembered) {
+                                                    if (runtime.revealed &&
+                                                        !runtime.busy) {
+                                                      runtime.onRate(
+                                                        remembered,
+                                                      );
+                                                    }
+                                                  },
+                                            onAudio: runtime == null
+                                                ? () =>
+                                                      _showAudioPending(strings)
+                                                : null,
                                           ),
                                         ),
                                       );
@@ -151,10 +236,20 @@ class _FlashcardPageState extends State<FlashcardPage> {
                             _FlashcardNavigation(
                               strings: strings,
                               stack: stackControls,
-                              canGoPrevious: _currentIndex > 0,
-                              canGoNext: _currentIndex < cards.length - 1,
-                              onPrevious: () => _move(-1),
-                              onNext: () => _move(1),
+                              canGoPrevious: currentIndex > 0,
+                              canGoNext: currentIndex < cards.length - 1,
+                              onPrevious: runtime == null
+                                  ? () => _move(-1)
+                                  : () {
+                                      _runtimeShowFront = false;
+                                      runtime.onPrevious();
+                                    },
+                              onNext: runtime == null
+                                  ? () => _move(1)
+                                  : () {
+                                      _runtimeShowFront = false;
+                                      runtime.onNext();
+                                    },
                             ),
                           ],
                         ],
@@ -166,10 +261,18 @@ class _FlashcardPageState extends State<FlashcardPage> {
                       _FlashcardRatingActions(
                         strings: strings,
                         stack: stackControls,
-                        rating: card == null ? null : _ratings[card.objectId],
-                        onRate: (remembered) => setState(() {
-                          _ratings[card!.objectId] = remembered;
-                        }),
+                        rating: runtime == null && card != null
+                            ? _ratings[card.objectId]
+                            : null,
+                        onRate: runtime == null
+                            ? (remembered) => setState(() {
+                                _ratings[card!.objectId] = remembered;
+                              })
+                            : (remembered) {
+                                if (runtime.revealed && !runtime.busy) {
+                                  runtime.onRate(remembered);
+                                }
+                              },
                       ),
                     ],
                   ],
@@ -244,7 +347,13 @@ class _FlashcardHeader extends StatelessWidget {
             ),
             child: Text(
               strings.vocabularyLanguageTag(
-                isChinese ? strings.homeChinese : strings.homeEnglish,
+                isChinese
+                    ? strings.homeChinese
+                    : code == 'JA'
+                    ? strings.chooseLanguageJapanese
+                    : code == 'KO'
+                    ? strings.chooseLanguageKorean
+                    : strings.homeEnglish,
                 code,
               ),
               style: AppTypography.label.copyWith(
@@ -294,13 +403,13 @@ class _FlashcardSurface extends StatelessWidget {
     required this.onAudio,
   });
 
-  final VocabularyPreviewData data;
+  final FlashcardDisplayData data;
   final AppLocalizations strings;
   final bool showBack;
   final bool? rating;
   final VoidCallback onFlip;
   final ValueChanged<bool> onRate;
-  final VoidCallback onAudio;
+  final VoidCallback? onAudio;
 
   @override
   Widget build(BuildContext context) {
@@ -395,7 +504,7 @@ class _FlashcardCardHeader extends StatelessWidget {
 
   final String label;
   final AppLocalizations strings;
-  final VoidCallback onAudio;
+  final VoidCallback? onAudio;
 
   @override
   Widget build(BuildContext context) {
@@ -440,7 +549,7 @@ class _FlashcardCardHeader extends StatelessWidget {
 class _FlashcardFront extends StatelessWidget {
   const _FlashcardFront({required this.data});
 
-  final VocabularyPreviewData data;
+  final FlashcardDisplayData data;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -454,32 +563,36 @@ class _FlashcardFront extends StatelessWidget {
         ),
       ),
       const SizedBox(height: AppSpacing.xs),
-      Wrap(
-        alignment: WrapAlignment.center,
-        spacing: AppSpacing.xs,
-        children: [
-          Text(
-            data.pronunciation,
-            textAlign: TextAlign.center,
-            style: AppTypography.body.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          Text(
-            '·',
-            style: AppTypography.body.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ),
-          Text(
-            data.partOfSpeech,
-            textAlign: TextAlign.center,
-            style: AppTypography.body.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ),
-        ],
-      ),
+      if (data.pronunciation != null || data.partOfSpeech != null)
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: AppSpacing.xs,
+          children: [
+            if (data.pronunciation != null)
+              Text(
+                data.pronunciation!,
+                textAlign: TextAlign.center,
+                style: AppTypography.body.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            if (data.pronunciation != null && data.partOfSpeech != null)
+              Text(
+                '·',
+                style: AppTypography.body.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+            if (data.partOfSpeech != null)
+              Text(
+                data.partOfSpeech!,
+                textAlign: TextAlign.center,
+                style: AppTypography.body.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+          ],
+        ),
     ],
   );
 }
@@ -487,7 +600,7 @@ class _FlashcardFront extends StatelessWidget {
 class _FlashcardBack extends StatelessWidget {
   const _FlashcardBack({required this.data, required this.strings});
 
-  final VocabularyPreviewData data;
+  final FlashcardDisplayData data;
   final AppLocalizations strings;
 
   @override
@@ -505,28 +618,31 @@ class _FlashcardBack extends StatelessWidget {
               : Theme.of(context).colorScheme.onSurface,
         ),
       ),
-      const SizedBox(height: AppSpacing.md),
-      Text(
-        strings.vocabularyExampleHeading,
-        textAlign: TextAlign.center,
-        style: AppTypography.label.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+      if (data.example != null) ...[
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          strings.vocabularyExampleHeading,
+          textAlign: TextAlign.center,
+          style: AppTypography.label.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
-      ),
-      const SizedBox(height: AppSpacing.xs),
-      Text(
-        data.languageCode == 'ZH' ? '“${data.example}”' : '"${data.example}"',
-        textAlign: TextAlign.center,
-        style: AppTypography.bodyStrong,
-      ),
-      const SizedBox(height: AppSpacing.xs),
-      Text(
-        data.exampleTranslation,
-        textAlign: TextAlign.center,
-        style: AppTypography.body.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          data.languageCode == 'ZH' ? '“${data.example}”' : '"${data.example}"',
+          textAlign: TextAlign.center,
+          style: AppTypography.bodyStrong,
         ),
-      ),
+        const SizedBox(height: AppSpacing.xs),
+        if (data.exampleTranslation != null)
+          Text(
+            data.exampleTranslation!,
+            textAlign: TextAlign.center,
+            style: AppTypography.body.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+      ],
     ],
   );
 }

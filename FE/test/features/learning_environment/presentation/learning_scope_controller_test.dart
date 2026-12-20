@@ -127,6 +127,46 @@ void main() {
   });
 
   test(
+    'accepted Study refreshes P01/P02 without dropping active context',
+    () async {
+      authRepo.value = context(en, '7');
+      learningRepo.items = [environment(en, 'EN', true)];
+      learningRepo.progress = progress(en);
+      learningRepo.stats = const LearningStatistics(
+        environmentId: en,
+        savedItems: 5,
+        distinctPracticedItems: 1,
+        xpEarned: 10,
+      );
+      await container.read(authSessionControllerProvider.notifier).restore();
+      final scope = container.read(learningScopeControllerProvider.notifier);
+      await scope.load();
+      learningRepo.progress = LearningProgress(
+        environmentId: en,
+        distinctItemsToday: 3,
+        xpToday: 30,
+        goalTarget: 10,
+        pendingGoal: null,
+        streakDays: 3,
+        dueCount: 0,
+        vocabularyTotal: 5,
+      );
+      learningRepo.stats = const LearningStatistics(
+        environmentId: en,
+        savedItems: 5,
+        distinctPracticedItems: 3,
+        xpEarned: 30,
+      );
+      await scope.refreshProgress();
+      final state = container.read(learningScopeControllerProvider);
+      expect(state.phase, LearningPhase.ready);
+      expect(state.contextVersion, '7');
+      expect(state.progress?.xpToday, 30);
+      expect(state.statistics?.xpEarned, 30);
+    },
+  );
+
+  test(
     'E03 clears prior Home before new P01 finishes and ignores late result',
     () async {
       authRepo.value = context(en, '7');

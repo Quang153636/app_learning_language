@@ -137,6 +137,53 @@ final class LearningScopeController extends Notifier<LearningScopeState> {
     }
   }
 
+  /// Re-read Backend credit after an accepted Study assessment in this context.
+  Future<void> refreshProgress() async {
+    final snapshot = state;
+    final origin = ref.read(authSessionControllerProvider).session;
+    if (snapshot.phase != LearningPhase.ready ||
+        origin == null ||
+        snapshot.accountId != origin.accountId ||
+        snapshot.sessionId != origin.sessionId ||
+        snapshot.active == null ||
+        snapshot.contextVersion == null ||
+        !ref
+            .read(authSessionControllerProvider)
+            .canAccessLearningAt(ref.read(authClockProvider)())) {
+      return;
+    }
+    final generation = ++_generation;
+    final environmentId = snapshot.active!.id;
+    final contextVersion = snapshot.contextVersion!;
+    try {
+      final repo = ref.read(learningRepositoryProvider);
+      final progress = await repo.overview(environmentId, contextVersion);
+      if (!_current(generation, origin) ||
+          state.active?.id != environmentId ||
+          state.contextVersion != contextVersion) {
+        return;
+      }
+      final statistics = await repo.statistics(environmentId, contextVersion);
+      if (!_current(generation, origin) ||
+          state.active?.id != environmentId ||
+          state.contextVersion != contextVersion) {
+        return;
+      }
+      state = LearningScopeState(
+        LearningPhase.ready,
+        accountId: snapshot.accountId,
+        sessionId: snapshot.sessionId,
+        contextVersion: contextVersion,
+        active: snapshot.active,
+        environments: snapshot.environments,
+        progress: progress,
+        statistics: statistics,
+      );
+    } catch (error) {
+      await _fail(error, origin, generation);
+    }
+  }
+
   Future<void> switchTo(String environmentId) async {
     final snapshot = state;
     final origin = ref.read(authSessionControllerProvider).session;

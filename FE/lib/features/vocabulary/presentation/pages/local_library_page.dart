@@ -384,10 +384,10 @@ class _LocalLibraryPageState extends ConsumerState<LocalLibraryPage> {
       ),
       languageCode: learning.active!.language,
       runtime: runtime,
-      onFlashcard: () => ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).localHomeFeaturePending),
-        ),
+      onFlashcard: () => context.push(
+        _selectedCollectionId == null
+            ? '/__local/flashcard'
+            : '/__local/flashcard?collectionId=$_selectedCollectionId',
       ),
       onHome: () => context.go('/__local/home'),
       onCommunity: () => ScaffoldMessenger.of(context).showSnackBar(
