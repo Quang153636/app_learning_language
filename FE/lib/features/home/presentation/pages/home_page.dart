@@ -60,7 +60,7 @@ class HomePage extends StatelessWidget {
                     LearningMetrics(data: data, strings: strings),
                     const SizedBox(height: AppSpacing.sm),
                     CameraHero(
-                      data: data,
+                      languageCode: data.languageCode,
                       strings: strings,
                       isChinese: _isChinese,
                       onTap: onCameraOpen,

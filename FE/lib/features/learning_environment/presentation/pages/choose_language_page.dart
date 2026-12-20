@@ -10,10 +10,18 @@ class ChooseLanguagePage extends StatefulWidget {
     super.key,
     required this.onBack,
     required this.onContinue,
+    this.allowAllLanguages = false,
+    this.initialLanguageCode,
+    this.submitting = false,
+    this.errorText,
   });
 
   final VoidCallback onBack;
   final void Function(String languageCode, int dailyGoalWords) onContinue;
+  final bool allowAllLanguages;
+  final String? initialLanguageCode;
+  final bool submitting;
+  final String? errorText;
 
   @override
   State<ChooseLanguagePage> createState() => _ChooseLanguagePageState();
@@ -24,6 +32,17 @@ enum _LearningLanguage { english, chinese, japanese, korean }
 class _ChooseLanguagePageState extends State<ChooseLanguagePage> {
   _LearningLanguage _selectedLanguage = _LearningLanguage.english;
   int _selectedDailyGoal = 10;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedLanguage = switch (widget.initialLanguageCode) {
+      'ZH' => _LearningLanguage.chinese,
+      'JA' => _LearningLanguage.japanese,
+      'KO' => _LearningLanguage.korean,
+      _ => _LearningLanguage.english,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +112,15 @@ class _ChooseLanguagePageState extends State<ChooseLanguagePage> {
                               _selectedDailyGoal = goal;
                             }),
                           ),
+                          if (widget.errorText != null) ...[
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              widget.errorText!,
+                              style: AppTypography.caption.copyWith(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -110,7 +138,9 @@ class _ChooseLanguagePageState extends State<ChooseLanguagePage> {
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () => _continuePreview(context, strings),
+                  onPressed: widget.submitting
+                      ? null
+                      : () => _continuePreview(context, strings),
                   style: ElevatedButton.styleFrom(
                     minimumSize: const Size(0, 48),
                     shape: RoundedRectangleBorder(
@@ -147,7 +177,9 @@ class _ChooseLanguagePageState extends State<ChooseLanguagePage> {
       _LearningLanguage.korean => 'KO',
     };
 
-    if (languageCode == 'EN' || languageCode == 'ZH') {
+    if (widget.allowAllLanguages ||
+        languageCode == 'EN' ||
+        languageCode == 'ZH') {
       widget.onContinue(languageCode, _selectedDailyGoal);
       return;
     }

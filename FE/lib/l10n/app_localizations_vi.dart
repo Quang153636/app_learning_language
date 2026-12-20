@@ -1199,4 +1199,89 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get notificationUnreadStatus => 'Chưa đọc';
+
+  @override
+  String get localLearningLoading => 'Đang tải môi trường học tập…';
+
+  @override
+  String get localLearningError =>
+      'Chưa thể tải dữ liệu học tập từ Backend. Dữ liệu cũ đã được ẩn.';
+
+  @override
+  String get localLearningUnknown =>
+      'Kết quả thay đổi chưa xác định. Kiểm tra lại trạng thái trước khi thao tác tiếp.';
+
+  @override
+  String get localLearningRetry => 'Kiểm tra lại';
+
+  @override
+  String get localHomeGreeting => 'Chào bạn!';
+
+  @override
+  String get localHomeSavedItems => 'Từ đã lưu';
+
+  @override
+  String get localHomePracticedItems => 'Từ đã luyện';
+
+  @override
+  String get localHomeRankPending => 'Giải đấu chưa khả dụng';
+
+  @override
+  String get localHomeCameraPending =>
+      'AI Camera chưa khả dụng trong bản local này';
+
+  @override
+  String get localHomeUnavailableAction => 'Chưa khả dụng';
+
+  @override
+  String get localHomeReviewPending =>
+      'Ôn tập sẽ được kết nối ở bước tiếp theo';
+
+  @override
+  String get localHomeCommunityPending => 'Cộng đồng chưa khả dụng';
+
+  @override
+  String get localHomeGoalChange => 'Đổi mục tiêu';
+
+  @override
+  String get localHomeGoalPending =>
+      'Mục tiêu mới sẽ áp dụng từ ngày học tiếp theo';
+
+  @override
+  String get localHomeFeaturePending =>
+      'Chức năng này chưa được kết nối với Backend local.';
+
+  @override
+  String get localSwitchAdd => 'Thêm ngôn ngữ';
+
+  @override
+  String get localSwitchConfirm => 'Chuyển môi trường';
+
+  @override
+  String localSwitchSummary(int saved, int streak) {
+    return '$saved từ đã lưu · Chuỗi $streak ngày';
+  }
+
+  @override
+  String get localChooseZoneTitle => 'Xác nhận múi giờ học tập';
+
+  @override
+  String get localChooseZoneBody =>
+      'Nhập múi giờ IANA bạn muốn dùng cho ngày học. Backend sẽ dùng múi giờ này cho tất cả môi trường; thay đổi sau cần thao tác riêng.';
+
+  @override
+  String get localChooseZoneLabel => 'Múi giờ IANA (ví dụ Asia/Ho_Chi_Minh)';
+
+  @override
+  String get localChooseZoneInvalid =>
+      'Nhập múi giờ theo dạng Khu_vực/Thành_phố.';
+
+  @override
+  String get localChooseZoneConfirm => 'Xác nhận và tạo';
+
+  @override
+  String get localChooseExisting => 'Ngôn ngữ này đã có môi trường học tập.';
+
+  @override
+  String get localChooseCancel => 'Hủy';
 }

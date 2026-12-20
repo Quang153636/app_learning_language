@@ -249,6 +249,27 @@ void main() {
       );
     },
   );
+
+  test(
+    'protected 401 removes only the matching session without revoke call',
+    () async {
+      final store = _FakeStore(token);
+      final repo = _FakeRepository()..current = (() async => context);
+      final container = harness(store, repo);
+      final controller = container.read(authSessionControllerProvider.notifier);
+      await controller.restore();
+      await controller.invalidateProtectedSession(
+        accountId: accountId,
+        sessionId: sessionId,
+      );
+      expect(store.token, isNull);
+      expect(
+        container.read(authSessionControllerProvider).phase,
+        AuthPhase.signedOut,
+      );
+      expect(repo.logoutCalls, 0);
+    },
+  );
 }
 
 final class _FakeStore implements SessionStore {

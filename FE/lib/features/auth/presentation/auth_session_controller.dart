@@ -252,6 +252,24 @@ final class AuthSessionController extends Notifier<AuthState> {
     }
   }
 
+  /// A selected protected route rejected the current verified session.
+  /// Ignore a late 401 belonging to an earlier Account or session.
+  Future<void> invalidateProtectedSession({
+    required String accountId,
+    required String sessionId,
+  }) async {
+    final current = state.session;
+    if (state.phase != AuthPhase.authenticated ||
+        current == null ||
+        current.accountId != accountId ||
+        current.sessionId != sessionId) {
+      return;
+    }
+    final generation = ++_generation;
+    state = const AuthState(AuthPhase.checking);
+    await _clearIfCurrent(generation, AuthFailure.expired);
+  }
+
   bool _live(SessionContext session) {
     final now = ref.read(authClockProvider)();
     return session.absoluteExpiresAt.isAfter(now) &&

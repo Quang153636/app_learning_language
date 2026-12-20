@@ -1,6 +1,8 @@
 import 'dart:ui' show Tristate;
 
 import 'package:app_learning_language/app/app.dart';
+import 'package:app_learning_language/features/learning_environment/presentation/pages/choose_language_page.dart';
+import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +14,57 @@ const _previewEnabled = bool.fromEnvironment(
 );
 
 void main() {
+  testWidgets('local Choose accepts JA without preview restriction', (
+    tester,
+  ) async {
+    String? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('vi'),
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ChooseLanguagePage(
+          onBack: () {},
+          allowAllLanguages: true,
+          onContinue: (language, goal) => selected = language,
+        ),
+      ),
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('language-JA')));
+    await tester.tap(find.byKey(const ValueKey('language-JA')));
+    await tester.ensureVisible(find.byType(ElevatedButton).last);
+    await tester.tap(find.byType(ElevatedButton).last);
+    expect(selected, 'JA');
+  });
+
+  testWidgets('local add-language preselects the requested language', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('vi'),
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ChooseLanguagePage(
+          onBack: () {},
+          onContinue: (_, _) {},
+          allowAllLanguages: true,
+          initialLanguageCode: 'JA',
+        ),
+      ),
+    );
+    final japanese = tester.getSemantics(
+      find.byKey(const ValueKey('language-option-JA')),
+    );
+    expect(japanese.flagsCollection.isSelected, Tristate.isTrue);
+  });
+
   if (_previewEnabled) {
     testWidgets('debug preview opens the choose language screen', (
       tester,

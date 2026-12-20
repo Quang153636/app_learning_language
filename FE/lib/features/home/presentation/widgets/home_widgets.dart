@@ -213,16 +213,18 @@ class MetricCard extends StatelessWidget {
 class CameraHero extends StatelessWidget {
   const CameraHero({
     super.key,
-    required this.data,
+    required this.languageCode,
     required this.strings,
     required this.isChinese,
     required this.onTap,
+    this.unavailableMessage,
   });
 
-  final HomePreviewData data;
+  final String languageCode;
   final AppLocalizations strings;
   final bool isChinese;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final String? unavailableMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -236,9 +238,11 @@ class CameraHero extends StatelessWidget {
     final title = isChinese
         ? strings.homeHeroChineseTitle
         : strings.homeHeroEnglishTitle;
-    final description = isChinese
-        ? strings.homeHeroChineseDescription
-        : strings.homeHeroEnglishDescription;
+    final description =
+        unavailableMessage ??
+        (isChinese
+            ? strings.homeHeroChineseDescription
+            : strings.homeHeroEnglishDescription);
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
@@ -273,7 +277,7 @@ class CameraHero extends StatelessWidget {
                         const SizedBox(width: AppSpacing.xxs),
                         Flexible(
                           child: Text(
-                            strings.homeCameraBadge(data.languageCode),
+                            strings.homeCameraBadge(languageCode),
                             style: AppTypography.label.copyWith(
                               color: AppColors.onPrimarySoft,
                             ),
@@ -294,6 +298,8 @@ class CameraHero extends StatelessWidget {
                   style: IconButton.styleFrom(
                     backgroundColor: iconSurface,
                     foregroundColor: iconForeground,
+                    disabledBackgroundColor: iconSurface,
+                    disabledForegroundColor: iconForeground,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppRadius.control),
                     ),
@@ -321,13 +327,19 @@ class CameraHero extends StatelessWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.surface,
                 foregroundColor: AppColors.primary,
+                disabledBackgroundColor: AppColors.surface,
+                disabledForegroundColor: AppColors.onPrimarySoft,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadius.control),
                 ),
                 textStyle: AppTypography.button,
               ),
               icon: const Icon(Icons.center_focus_weak_rounded, size: 18),
-              label: Text(strings.homeCameraAction),
+              label: Text(
+                unavailableMessage == null
+                    ? strings.homeCameraAction
+                    : strings.localHomeUnavailableAction,
+              ),
             ),
           ),
         ],
@@ -658,7 +670,7 @@ class CommunityCard extends StatelessWidget {
     required this.detail,
   });
 
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final IconData icon;
   final Color iconColor;
   final String topLabel;

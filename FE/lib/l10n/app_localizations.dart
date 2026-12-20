@@ -2218,6 +2218,156 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa đọc'**
   String get notificationUnreadStatus;
+
+  /// No description provided for @localLearningLoading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải môi trường học tập…'**
+  String get localLearningLoading;
+
+  /// No description provided for @localLearningError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thể tải dữ liệu học tập từ Backend. Dữ liệu cũ đã được ẩn.'**
+  String get localLearningError;
+
+  /// No description provided for @localLearningUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết quả thay đổi chưa xác định. Kiểm tra lại trạng thái trước khi thao tác tiếp.'**
+  String get localLearningUnknown;
+
+  /// No description provided for @localLearningRetry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra lại'**
+  String get localLearningRetry;
+
+  /// No description provided for @localHomeGreeting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chào bạn!'**
+  String get localHomeGreeting;
+
+  /// No description provided for @localHomeSavedItems.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ đã lưu'**
+  String get localHomeSavedItems;
+
+  /// No description provided for @localHomePracticedItems.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ đã luyện'**
+  String get localHomePracticedItems;
+
+  /// No description provided for @localHomeRankPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giải đấu chưa khả dụng'**
+  String get localHomeRankPending;
+
+  /// No description provided for @localHomeCameraPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'AI Camera chưa khả dụng trong bản local này'**
+  String get localHomeCameraPending;
+
+  /// No description provided for @localHomeUnavailableAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa khả dụng'**
+  String get localHomeUnavailableAction;
+
+  /// No description provided for @localHomeReviewPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ôn tập sẽ được kết nối ở bước tiếp theo'**
+  String get localHomeReviewPending;
+
+  /// No description provided for @localHomeCommunityPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cộng đồng chưa khả dụng'**
+  String get localHomeCommunityPending;
+
+  /// No description provided for @localHomeGoalChange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi mục tiêu'**
+  String get localHomeGoalChange;
+
+  /// No description provided for @localHomeGoalPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mục tiêu mới sẽ áp dụng từ ngày học tiếp theo'**
+  String get localHomeGoalPending;
+
+  /// No description provided for @localHomeFeaturePending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chức năng này chưa được kết nối với Backend local.'**
+  String get localHomeFeaturePending;
+
+  /// No description provided for @localSwitchAdd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm ngôn ngữ'**
+  String get localSwitchAdd;
+
+  /// No description provided for @localSwitchConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển môi trường'**
+  String get localSwitchConfirm;
+
+  /// No description provided for @localSwitchSummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'{saved} từ đã lưu · Chuỗi {streak} ngày'**
+  String localSwitchSummary(int saved, int streak);
+
+  /// No description provided for @localChooseZoneTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác nhận múi giờ học tập'**
+  String get localChooseZoneTitle;
+
+  /// No description provided for @localChooseZoneBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập múi giờ IANA bạn muốn dùng cho ngày học. Backend sẽ dùng múi giờ này cho tất cả môi trường; thay đổi sau cần thao tác riêng.'**
+  String get localChooseZoneBody;
+
+  /// No description provided for @localChooseZoneLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Múi giờ IANA (ví dụ Asia/Ho_Chi_Minh)'**
+  String get localChooseZoneLabel;
+
+  /// No description provided for @localChooseZoneInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập múi giờ theo dạng Khu_vực/Thành_phố.'**
+  String get localChooseZoneInvalid;
+
+  /// No description provided for @localChooseZoneConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác nhận và tạo'**
+  String get localChooseZoneConfirm;
+
+  /// No description provided for @localChooseExisting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngôn ngữ này đã có môi trường học tập.'**
+  String get localChooseExisting;
+
+  /// No description provided for @localChooseCancel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hủy'**
+  String get localChooseCancel;
 }
 
 class _AppLocalizationsDelegate

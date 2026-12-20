@@ -10,8 +10,10 @@ import 'package:app_learning_language/features/community/presentation/preview/co
 import 'package:app_learning_language/features/learning_environment/presentation/pages/choose_language_page.dart';
 import 'package:app_learning_language/features/onboarding/presentation/pages/welcome_page.dart';
 import 'package:app_learning_language/features/auth/presentation/pages/login_page.dart';
-import 'package:app_learning_language/features/auth/presentation/pages/register_page.dart';
 import 'package:app_learning_language/features/auth/presentation/pages/local_session_page.dart';
+import 'package:app_learning_language/features/auth/presentation/pages/register_page.dart';
+import 'package:app_learning_language/features/learning_environment/presentation/learning_scope_controller.dart';
+import 'package:app_learning_language/features/learning_environment/presentation/pages/local_learning_pages.dart';
 import 'package:app_learning_language/features/auth/presentation/auth_session_controller.dart';
 import 'package:app_learning_language/app/router/local_auth_route_guard.dart';
 import 'package:app_learning_language/features/camera/presentation/pages/ai_camera_page.dart';
@@ -43,6 +45,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             state.uri.path,
             ref.read(authSessionControllerProvider),
             DateTime.now(),
+            learning: ref.read(learningScopeControllerProvider),
           )
         : null,
     routes: [
@@ -82,7 +85,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (localRuntimeEnabled)
         GoRoute(
           path: '/__local/session',
-          builder: (context, state) => const LocalSessionPage(),
+          builder: (context, state) => const LocalLearningGatePage(),
+        ),
+      if (localRuntimeEnabled)
+        GoRoute(
+          path: '/__local/choose-language',
+          builder: (context, state) => LocalChooseLanguagePage(
+            initialLanguageCode: state.uri.queryParameters['language'],
+          ),
+        ),
+      if (localRuntimeEnabled)
+        GoRoute(
+          path: '/__local/home',
+          builder: (context, state) => const LocalHomePage(),
+        ),
+      if (localRuntimeEnabled)
+        GoRoute(
+          path: '/__local/switch-language',
+          builder: (context, state) => const LocalSwitchEnvironmentPage(),
         ),
       if (localRuntimeEnabled)
         GoRoute(
@@ -411,6 +431,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
   if (localRuntimeEnabled) {
     ref.listen(authSessionControllerProvider, (previous, next) {
+      router.refresh();
+    });
+    ref.listen(learningScopeControllerProvider, (previous, next) {
       router.refresh();
     });
   }

@@ -1,8 +1,54 @@
 import '../../features/auth/presentation/auth_session_controller.dart';
+import '../../features/learning_environment/presentation/learning_scope_controller.dart';
 
-/// The local runtime has no learning route until D2. Its session route is gated.
-String? localAuthRedirect(String path, AuthState auth, DateTime now) {
+/// Local learning routes require the I11 session and matching Account scope.
+String? localAuthRedirect(
+  String path,
+  AuthState auth,
+  DateTime now, {
+  LearningScopeState? learning,
+}) {
   final verified = auth.canAccessLearningAt(now);
+  if (path == '/__local/home' ||
+      path == '/__local/switch-language' ||
+      path == '/__local/choose-language') {
+    if (!verified) {
+      return auth.phase == AuthPhase.unverified
+          ? '/__local/reconnect'
+          : '/login';
+    }
+    final sameSession =
+        learning?.accountId == auth.session?.accountId &&
+        learning?.sessionId == auth.session?.sessionId;
+    if (!sameSession ||
+        learning == null ||
+        !const {
+          LearningPhase.ready,
+          LearningPhase.empty,
+          LearningPhase.needsSelection,
+        }.contains(learning.phase)) {
+      return '/__local/session';
+    }
+    if (path == '/__local/home' && learning.phase == LearningPhase.empty) {
+      return '/__local/choose-language';
+    }
+    if (path == '/__local/home' &&
+        learning.phase == LearningPhase.needsSelection) {
+      return '/__local/switch-language';
+    }
+    if (path == '/__local/switch-language' &&
+        !const {
+          LearningPhase.ready,
+          LearningPhase.needsSelection,
+        }.contains(learning.phase)) {
+      return '/__local/session';
+    }
+    if (path == '/__local/choose-language' &&
+        learning.phase == LearningPhase.needsSelection) {
+      return '/__local/switch-language';
+    }
+    return null;
+  }
   if (path == '/__local/session') {
     if (verified) return null;
     return auth.phase == AuthPhase.unverified ? '/__local/reconnect' : '/login';

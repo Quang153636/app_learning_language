@@ -1,6 +1,7 @@
 import 'package:app_learning_language/app/router/local_auth_route_guard.dart';
 import 'package:app_learning_language/features/auth/domain/auth_repository.dart';
 import 'package:app_learning_language/features/auth/presentation/auth_session_controller.dart';
+import 'package:app_learning_language/features/learning_environment/presentation/learning_scope_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -54,6 +55,71 @@ void main() {
           ),
         ),
         now,
+      ),
+      '/login',
+    );
+  });
+
+  test('local Home follows I11 and same-session Environment readiness', () {
+    final auth = AuthState(AuthPhase.authenticated, session: valid);
+    expect(
+      localAuthRedirect(
+        '/__local/home',
+        auth,
+        now,
+        learning: const LearningScopeState(LearningPhase.idle),
+      ),
+      '/__local/session',
+    );
+    expect(
+      localAuthRedirect(
+        '/__local/home',
+        auth,
+        now,
+        learning: LearningScopeState(
+          LearningPhase.empty,
+          accountId: valid.accountId,
+          sessionId: valid.sessionId,
+        ),
+      ),
+      '/__local/choose-language',
+    );
+    expect(
+      localAuthRedirect(
+        '/__local/home',
+        auth,
+        now,
+        learning: LearningScopeState(
+          LearningPhase.ready,
+          accountId: valid.accountId,
+          sessionId: valid.sessionId,
+        ),
+      ),
+      isNull,
+    );
+    expect(
+      localAuthRedirect(
+        '/__local/home',
+        auth,
+        now,
+        learning: const LearningScopeState(
+          LearningPhase.ready,
+          accountId: 'other',
+          sessionId: 'other',
+        ),
+      ),
+      '/__local/session',
+    );
+    expect(
+      localAuthRedirect(
+        '/__local/home',
+        const AuthState(AuthPhase.signedOut),
+        now,
+        learning: LearningScopeState(
+          LearningPhase.ready,
+          accountId: valid.accountId,
+          sessionId: valid.sessionId,
+        ),
       ),
       '/login',
     );
