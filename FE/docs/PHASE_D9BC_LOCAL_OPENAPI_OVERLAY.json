@@ -1,0 +1,50 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "LINGOLENS D9B/D9C scoped local deletion overlay", "version": "D9BC-local"},
+  "servers": [{"url": "http://127.0.0.1:3000", "description": "Local Backend only"}],
+  "paths": {
+    "/api/v1/vocabulary-items/{itemId}/deletion-confirmations": {"post": {
+      "operationId": "V08", "security": [{"BackendSession": []}],
+      "parameters": [{"$ref": "#/components/parameters/ItemId"}, {"$ref": "#/components/parameters/ContextVersion"}, {"$ref": "#/components/parameters/IfMatch"}],
+      "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ConfirmDeletion"}}}},
+      "responses": {"204": {"description": "Vocabulary inaccessible and active transaction committed"}, "default": {"$ref": "#/components/responses/Problem"}}
+    }},
+    "/api/v1/collections/{collectionId}/deletion-confirmations": {"post": {
+      "operationId": "L07", "security": [{"BackendSession": []}],
+      "parameters": [{"$ref": "#/components/parameters/CollectionId"}, {"$ref": "#/components/parameters/ContextVersion"}, {"$ref": "#/components/parameters/IfMatch"}],
+      "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ConfirmDeletion"}}}},
+      "responses": {"204": {"description": "Collection and memberships deleted; Vocabulary preserved"}, "default": {"$ref": "#/components/responses/Problem"}}
+    }},
+    "/api/v1/me/reauthentications": {"post": {
+      "operationId": "I14", "security": [{"BackendSession": []}],
+      "description": "D9C local scope ENVIRONMENT_DELETE only; grant is session-bound and expires after 300 seconds.",
+      "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EnvironmentReauth"}}}},
+      "responses": {"201": {"description": "Fresh purpose-bound grant", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReauthGrant"}}}}, "default": {"$ref": "#/components/responses/Problem"}}
+    }},
+    "/api/v1/me/environments/{environmentId}/deletion-confirmations": {"post": {
+      "operationId": "E05", "security": [{"BackendSession": []}],
+      "parameters": [{"$ref": "#/components/parameters/EnvironmentId"}, {"$ref": "#/components/parameters/ContextVersion"}, {"$ref": "#/components/parameters/IfMatch"}, {"$ref": "#/components/parameters/IdempotencyKey"}],
+      "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DeleteEnvironment"}}}},
+      "responses": {"200": {"description": "Accepted active deletion; status may still be pending cleanup", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/EnvironmentDeletionState"}}}}, "default": {"$ref": "#/components/responses/Problem"}}
+    }}
+  },
+  "components": {
+    "securitySchemes": {"BackendSession": {"type": "http", "scheme": "bearer", "description": "Opaque Backend session"}},
+    "parameters": {
+      "ItemId": {"name": "itemId", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+      "CollectionId": {"name": "collectionId", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+      "EnvironmentId": {"name": "environmentId", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+      "ContextVersion": {"name": "X-Environment-Context-Version", "in": "header", "required": true, "schema": {"type": "string", "pattern": "^[1-9][0-9]*$"}},
+      "IfMatch": {"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string"}},
+      "IdempotencyKey": {"name": "Idempotency-Key", "in": "header", "required": true, "schema": {"type": "string", "maxLength": 200}}
+    },
+    "responses": {"Problem": {"description": "Backend problem", "content": {"application/problem+json": {"schema": {"type": "object", "required": ["code"], "properties": {"code": {"type": "string"}}}}}}},
+    "schemas": {
+      "ConfirmDeletion": {"type": "object", "additionalProperties": false, "required": ["confirmDeletion"], "properties": {"confirmDeletion": {"type": "boolean", "enum": [true]}}},
+      "EnvironmentReauth": {"type": "object", "additionalProperties": false, "required": ["password", "operationScope"], "properties": {"password": {"type": "string", "format": "password"}, "operationScope": {"type": "string", "enum": ["ENVIRONMENT_DELETE"]}}},
+      "ReauthGrant": {"type": "object", "required": ["grant", "expiresAt"], "properties": {"grant": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "expiresAt": {"type": "string", "format": "date-time"}}},
+      "DeleteEnvironment": {"type": "object", "additionalProperties": false, "required": ["confirmDeletion", "reauthenticationGrant"], "properties": {"confirmDeletion": {"type": "boolean", "enum": [true]}, "reauthenticationGrant": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "replacementEnvironmentId": {"type": "string", "format": "uuid"}}},
+      "EnvironmentDeletionState": {"type": "object", "required": ["deletionId", "environmentId", "activeEnvironmentId", "contextVersion", "status", "acceptedAt", "cleanupDueAt", "completedAt"], "properties": {"deletionId": {"type": "string", "format": "uuid"}, "environmentId": {"type": "string", "format": "uuid"}, "activeEnvironmentId": {"type": "string", "format": "uuid", "nullable": true}, "contextVersion": {"type": "string"}, "status": {"type": "string", "enum": ["PENDING_ACTIVE_CLEANUP", "COMPLETE_ACTIVE"]}, "acceptedAt": {"type": "string", "format": "date-time"}, "cleanupDueAt": {"type": "string", "format": "date-time"}, "completedAt": {"type": "string", "format": "date-time", "nullable": true}}}
+    }
+  }
+}

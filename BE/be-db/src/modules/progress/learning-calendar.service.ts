@@ -19,6 +19,14 @@ export interface LearningDayState {
   zone: string;
   transition: boolean;
 }
+export interface LearningCalendarState {
+  currentZone: string;
+  pendingZone: string | null;
+  transitionStartedAt: Date | null;
+  transitionEndsAt: Date | null;
+  version: number;
+  currentDay: LearningDayState | null;
+}
 export interface GoalChangeState {
   currentGoal: DailyGoal;
   pendingGoal: DailyGoal | null;
@@ -43,6 +51,57 @@ export class LearningCalendarService {
     });
   }
 
+  async readCalendar(
+    actor: AuthorizedAccountActor,
+  ): Promise<LearningCalendarState> {
+    return this.prisma.$transaction(async (tx) => {
+      await this.access.requireActive(tx, actor);
+      const calendar = await tx.learningCalendar.findUnique({
+        where: { accountId: actor.accountId },
+      });
+      if (!calendar) throw new ProgressError('CALENDAR_NOT_INITIALIZED');
+      const now = this.clock();
+      const day = await tx.learningDay.findFirst({
+        where: {
+          accountId: actor.accountId,
+          startsAt: { lte: now },
+          endsAt: { gt: now },
+        },
+      });
+      return this.calendarState(calendar, day ? this.dayState(day) : null);
+    });
+  }
+
+  private calendarState(
+    calendar: {
+      currentZone: string;
+      pendingZone: string | null;
+      transitionStartedAt: Date | null;
+      version: number;
+    },
+    currentDay: LearningDayState | null,
+  ): LearningCalendarState {
+    if (
+      (calendar.pendingZone === null) !==
+      (calendar.transitionStartedAt === null)
+    )
+      throw new Error('CALENDAR_INCONSISTENT');
+    return {
+      currentZone: calendar.currentZone,
+      pendingZone: calendar.pendingZone,
+      transitionStartedAt: calendar.transitionStartedAt,
+      transitionEndsAt:
+        calendar.pendingZone && calendar.transitionStartedAt
+          ? transitionDayFrom(
+              calendar.transitionStartedAt,
+              calendar.pendingZone,
+            ).endsAt
+          : null,
+      version: calendar.version,
+      currentDay,
+    };
+  }
+
   async currentDayInTransaction(
     tx: Prisma.TransactionClient,
     accountId: string,
@@ -50,27 +109,56 @@ export class LearningCalendarService {
     return this.openDay(tx, accountId, this.clock());
   }
 
-  async currentDayAtInTransaction(tx: Prisma.TransactionClient, accountId: string, now: Date): Promise<LearningDayState> {
+  async currentDayAtInTransaction(
+    tx: Prisma.TransactionClient,
+    accountId: string,
+    now: Date,
+  ): Promise<LearningDayState> {
     return this.openDay(tx, accountId, now);
   }
 
-  async currentOrdinalForReadInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<bigint> {
+  async currentOrdinalForReadInTransaction(
+    tx: Prisma.TransactionClient,
+    accountId: string,
+  ): Promise<bigint> {
     const now = this.clock();
-    const calendar = await tx.learningCalendar.findUnique({ where: { accountId } });
+    const calendar = await tx.learningCalendar.findUnique({
+      where: { accountId },
+    });
     if (!calendar) throw new ProgressError('CALENDAR_MISSING');
-    const latest = await tx.learningDay.findFirst({ where: { accountId }, orderBy: { ordinal: 'desc' } });
-    if (latest && now >= latest.startsAt && now < latest.endsAt) return latest.ordinal;
-    if (latest && now < latest.startsAt) throw new ProgressError('CLOCK_BEFORE_CURRENT_DAY');
+    const latest = await tx.learningDay.findFirst({
+      where: { accountId },
+      orderBy: { ordinal: 'desc' },
+    });
+    if (latest && now >= latest.startsAt && now < latest.endsAt)
+      return latest.ordinal;
+    if (latest && now < latest.startsAt)
+      throw new ProgressError('CLOCK_BEFORE_CURRENT_DAY');
     let ordinal = latest ? latest.ordinal + 1n : 1n;
-    let start = latest ? latest.endsAt : ordinaryDayAt(now, calendar.currentZone).startsAt;
+    let start = latest
+      ? latest.endsAt
+      : ordinaryDayAt(now, calendar.currentZone).startsAt;
     let zone = calendar.currentZone;
     let pending = calendar.pendingZone;
     let transitionStart = calendar.transitionStartedAt;
-    if (latest?.isTransition && pending) { zone = pending; pending = null; transitionStart = null; }
+    if (latest?.isTransition && pending) {
+      zone = pending;
+      pending = null;
+      transitionStart = null;
+    }
     while (true) {
-      const transition = pending !== null && transitionStart !== null && start.getTime() === transitionStart.getTime();
-      const boundary = transition ? transitionDayFrom(start, pending!) : ordinaryDayAt(start, zone);
-      if (transition && now >= boundary.endsAt) { zone = pending!; pending = null; transitionStart = null; }
+      const transition =
+        pending !== null &&
+        transitionStart !== null &&
+        start.getTime() === transitionStart.getTime();
+      const boundary = transition
+        ? transitionDayFrom(start, pending!)
+        : ordinaryDayAt(start, zone);
+      if (transition && now >= boundary.endsAt) {
+        zone = pending!;
+        pending = null;
+        transitionStart = null;
+      }
       if (now < boundary.endsAt) return ordinal;
       start = boundary.endsAt;
       ordinal += 1n;
@@ -120,7 +208,7 @@ export class LearningCalendarService {
     actor: AuthorizedAccountActor,
     zone: string,
     expectedVersion: number,
-  ): Promise<LearningDayState> {
+  ): Promise<LearningCalendarState> {
     try {
       assertValidZone(zone);
     } catch {
@@ -128,25 +216,39 @@ export class LearningCalendarService {
     }
     return this.prisma.$transaction(async (tx) => {
       await this.access.requireActive(tx, actor);
+      const initialized = await tx.learningCalendar.findUnique({
+        where: { accountId: actor.accountId },
+        select: { accountId: true },
+      });
+      if (!initialized) throw new ProgressError('CALENDAR_NOT_INITIALIZED');
       const day = await this.openDay(tx, actor.accountId, this.clock());
       const calendar = await tx.learningCalendar.findUnique({
         where: { accountId: actor.accountId },
       });
       if (!calendar) throw new ProgressError('CALENDAR_MISSING');
-      if (calendar.pendingZone)
-        throw new ProgressError('TIMEZONE_TRANSITION_PENDING');
       if (calendar.version !== expectedVersion)
         throw new ProgressError('CALENDAR_CONFLICT');
-      if (calendar.currentZone === zone) return day;
-      await tx.learningCalendar.update({
-        where: { accountId: actor.accountId },
+      if (calendar.pendingZone)
+        throw new ProgressError('TIMEZONE_TRANSITION_PENDING');
+      if (calendar.currentZone === zone)
+        return this.calendarState(calendar, day);
+      const accepted = await tx.learningCalendar.updateMany({
+        where: {
+          accountId: actor.accountId,
+          version: expectedVersion,
+          pendingZone: null,
+        },
         data: {
           pendingZone: zone,
           transitionStartedAt: day.endsAt,
           version: { increment: 1 },
         },
       });
-      return day;
+      if (accepted.count !== 1) throw new ProgressError('CALENDAR_CONFLICT');
+      const updated = await tx.learningCalendar.findUniqueOrThrow({
+        where: { accountId: actor.accountId },
+      });
+      return this.calendarState(updated, day);
     });
   }
 

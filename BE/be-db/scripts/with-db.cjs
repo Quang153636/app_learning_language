@@ -40,6 +40,11 @@ const child = spawnSync(process.execPath, command, {
     ...process.env,
     APP_ENV: target === 'test' ? 'test' : 'development',
     DATABASE_URL: target === 'test' ? test : development,
+    // HTTP E2E uses fixed synthetic policy versions. Keep them isolated from
+    // the Owner-approved, versioned local development policy in .env.
+    ...(target === 'test'
+      ? { AUTH_TERMS_VERSION: 'dev-terms-v1', AUTH_PRIVACY_VERSION: 'dev-privacy-v1' }
+      : {}),
   },
 });
 if (child.error) throw child.error;

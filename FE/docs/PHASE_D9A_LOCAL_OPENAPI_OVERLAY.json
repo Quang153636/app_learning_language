@@ -1,0 +1,48 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LINGOLENS D9A local fixture pronunciation overlay",
+    "version": "D9A-local",
+    "description": "Exactly V09/V10; local fixture only. GET audio is a guarded playback helper, not a B6 business operation."
+  },
+  "servers": [{ "url": "http://127.0.0.1:3000", "description": "Local Backend only" }],
+  "paths": {
+    "/api/v1/pronunciations": {
+      "get": {
+        "operationId": "V09",
+        "security": [{ "BackendSession": [] }],
+        "parameters": [
+          { "name": "X-Environment-Context-Version", "in": "header", "required": true, "schema": { "type": "string", "pattern": "^[0-9]+$" } },
+          { "name": "draftId", "in": "query", "required": false, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "itemId", "in": "query", "required": false, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "contentVersion", "in": "query", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "description": "Exactly one of draftId or itemId. Original session is required for a draft. Available playback is scoped to the exact version.",
+        "responses": {
+          "200": { "description": "Current audio availability", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AudioAvailability" } } } },
+          "default": { "description": "Backend problem", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+        }
+      }
+    },
+    "/api/v1/pronunciation-requests": {
+      "post": {
+        "operationId": "V10",
+        "security": [{ "BackendSession": [] }],
+        "parameters": [{ "name": "X-Environment-Context-Version", "in": "header", "required": true, "schema": { "type": "string", "pattern": "^[0-9]+$" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PronunciationReference" } } } },
+        "responses": {
+          "202": { "description": "One durable target and version intent", "headers": { "Location": { "description": "Exact V09 status URL", "schema": { "type": "string" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AudioAvailability" } } } },
+          "default": { "description": "Backend problem", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "BackendSession": { "type": "http", "scheme": "bearer", "description": "Opaque Backend session" } },
+    "schemas": {
+      "PronunciationReference": { "type": "object", "additionalProperties": false, "required": ["contentVersion"], "properties": { "draftId": { "type": "string", "format": "uuid" }, "itemId": { "type": "string", "format": "uuid" }, "contentVersion": { "type": "integer", "minimum": 1 } }, "oneOf": [{ "required": ["draftId"], "not": { "required": ["itemId"] } }, { "required": ["itemId"], "not": { "required": ["draftId"] } }] },
+      "AudioAvailability": { "type": "object", "additionalProperties": false, "required": ["status", "contentVersion", "playbackUrl", "failureCode"], "properties": { "status": { "type": "string", "enum": ["AVAILABLE", "PROCESSING", "UNAVAILABLE", "FAILED"] }, "contentVersion": { "type": "integer", "minimum": 1 }, "playbackUrl": { "type": "string", "nullable": true }, "failureCode": { "type": "string", "nullable": true } } },
+      "Problem": { "type": "object", "required": ["code"], "properties": { "code": { "type": "string" } } }
+    }
+  }
+}

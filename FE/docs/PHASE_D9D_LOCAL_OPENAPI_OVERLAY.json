@@ -1,0 +1,58 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "LINGOLENS D9D scoped local calendar overlay", "version": "D9D-local" },
+  "servers": [{ "url": "http://127.0.0.1:3000", "description": "Local Backend only" }],
+  "paths": {
+    "/api/v1/me/learning-calendar": {
+      "get": {
+        "operationId": "P04",
+        "security": [{ "BackendSession": [] }],
+        "description": "Read-only Account calendar projection; does not create a learning day.",
+        "responses": {
+          "200": { "description": "Current Account calendar", "headers": { "ETag": { "schema": { "type": "string", "pattern": "^\"calendar-[1-9][0-9]*\"$" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LearningCalendar" } } } },
+          "401": { "$ref": "#/components/responses/Problem" },
+          "409": { "$ref": "#/components/responses/Problem" },
+          "default": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/api/v1/me/learning-timezone": {
+      "put": {
+        "operationId": "P05",
+        "security": [{ "BackendSession": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/CalendarIfMatch" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChangeLearningTimezone" } } } },
+        "responses": {
+          "200": { "description": "Accepted calendar transition or same-zone no-op", "headers": { "ETag": { "schema": { "type": "string", "pattern": "^\"calendar-[1-9][0-9]*\"$" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LearningCalendar" } } } },
+          "400": { "$ref": "#/components/responses/Problem" },
+          "401": { "$ref": "#/components/responses/Problem" },
+          "409": { "$ref": "#/components/responses/Problem" },
+          "default": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "BackendSession": { "type": "http", "scheme": "bearer", "description": "Opaque Backend session" } },
+    "parameters": { "CalendarIfMatch": { "name": "If-Match", "in": "header", "required": true, "schema": { "type": "string", "pattern": "^\"calendar-[1-9][0-9]{0,8}\"$" } } },
+    "responses": { "Problem": { "description": "Backend problem response; P04/P05 use CALENDAR_NOT_INITIALIZED (409) before E02; P05 also uses CALENDAR_VERSION_REQUIRED/ZONE_INVALID (400) and CALENDAR_CONFLICT/TIMEZONE_TRANSITION_PENDING (409)", "content": { "application/problem+json": { "schema": { "type": "object", "required": ["code"], "properties": { "code": { "type": "string" } } } } } } },
+    "schemas": {
+      "ChangeLearningTimezone": { "type": "object", "additionalProperties": false, "required": ["zone"], "properties": { "zone": { "type": "string", "minLength": 1, "description": "Valid IANA timezone; validated by Backend" } } },
+      "LearningCalendar": { "type": "object", "additionalProperties": false, "required": ["currentZone", "pendingZone", "transitionStartedAt", "transitionEndsAt", "version", "currentDay"], "properties": {
+        "currentZone": { "type": "string" },
+        "pendingZone": { "type": "string", "nullable": true },
+        "transitionStartedAt": { "type": "string", "format": "date-time", "nullable": true },
+        "transitionEndsAt": { "type": "string", "format": "date-time", "nullable": true },
+        "version": { "type": "integer", "minimum": 1 },
+        "currentDay": { "type": "object", "nullable": true, "additionalProperties": false, "required": ["id", "ordinal", "startsAt", "endsAt", "zone", "transition"], "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "ordinal": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+          "startsAt": { "type": "string", "format": "date-time" },
+          "endsAt": { "type": "string", "format": "date-time" },
+          "zone": { "type": "string" },
+          "transition": { "type": "boolean" }
+        } }
+      } }
+    }
+  }
+}

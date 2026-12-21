@@ -2411,6 +2411,90 @@ abstract class AppLocalizations {
   /// **'Lưu'**
   String get localLibrarySave;
 
+  /// No description provided for @localDeleteCollection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa bộ sưu tập'**
+  String get localDeleteCollection;
+
+  /// No description provided for @localDeleteVocabulary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa từ vựng'**
+  String get localDeleteVocabulary;
+
+  /// No description provided for @localDeleteCollectionConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa bộ sưu tập này? Từ vựng bên trong vẫn được giữ.'**
+  String get localDeleteCollectionConfirm;
+
+  /// No description provided for @localDeleteVocabularyConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa từ vựng này? Nội dung và liên kết hiện tại sẽ bị xóa.'**
+  String get localDeleteVocabularyConfirm;
+
+  /// No description provided for @localDeleteConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác nhận xóa'**
+  String get localDeleteConfirm;
+
+  /// No description provided for @localDeleteEnvironment.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa môi trường học'**
+  String get localDeleteEnvironment;
+
+  /// No description provided for @localDeleteEnvironmentConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa môi trường học này cùng dữ liệu học tập của nó?'**
+  String get localDeleteEnvironmentConfirm;
+
+  /// No description provided for @localDeletePassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập mật khẩu để xác nhận'**
+  String get localDeletePassword;
+
+  /// No description provided for @localDeleteEnvironmentPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Yêu cầu xóa đã được chấp nhận; đang dọn dữ liệu còn lại.'**
+  String get localDeleteEnvironmentPending;
+
+  /// No description provided for @localDeleteEnvironmentOverdue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Việc dọn dữ liệu đã quá hạn; chưa thể xác nhận hoàn tất.'**
+  String get localDeleteEnvironmentOverdue;
+
+  /// No description provided for @localDeleteEnvironmentComplete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Yêu cầu xóa đã hoàn tất trong hệ thống active.'**
+  String get localDeleteEnvironmentComplete;
+
+  /// No description provided for @localDeleteEnvironmentReplacement.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn môi trường học thay thế'**
+  String get localDeleteEnvironmentReplacement;
+
+  /// No description provided for @localDeleteUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết quả xóa chưa xác định. Vui lòng tải lại trạng thái trước khi thao tác tiếp.'**
+  String get localDeleteUnknown;
+
+  /// No description provided for @localDeleteFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thể xác nhận xóa. Vui lòng kiểm tra phiên, phiên bản và kết nối Backend.'**
+  String get localDeleteFailed;
+
   /// No description provided for @localLibraryLoadMore.
   ///
   /// In vi, this message translates to:
@@ -2626,6 +2710,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa có thẻ học phù hợp trong môi trường này.'**
   String get localStudyEmpty;
+
+  /// No description provided for @localPronunciationConfirmTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo phát âm mẫu local?'**
+  String get localPronunciationConfirmTitle;
+
+  /// No description provided for @localPronunciationConfirmBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Backend local sẽ thử tạo phát âm cho từ này bằng fixture đã được cho phép. Không gửi dữ liệu lên Cloud. Nếu chưa có fixture, sẽ không có âm thanh để phát.'**
+  String get localPronunciationConfirmBody;
+
+  /// No description provided for @localPronunciationConfirmAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác nhận'**
+  String get localPronunciationConfirmAction;
 
   /// No description provided for @localStudyCompleted.
   ///

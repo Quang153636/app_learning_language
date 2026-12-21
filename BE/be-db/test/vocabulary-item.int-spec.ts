@@ -172,7 +172,7 @@ describe('C4.4 saved Vocabulary item with PostgreSQL', () => {
     const environments = new EnvironmentService(prisma, new AccountAccessService());
     const pronunciations = new PronunciationService(prisma, environments, store);
     const wav = Buffer.from('524946462400000057415645666d74201000000001000100401f0000803e0000020010006461746100000000', 'hex');
-    const worker = new PronunciationWorker(prisma, environments, new FixtureTtsAdapter(new Map([['EN:cup:', wav]])), store);
+    const worker = new PronunciationWorker(prisma, environments, new FixtureTtsAdapter(new Map([[JSON.stringify(['VOCABULARY_ITEM', user.itemId, 'EN', 'cup', null, 1]), wav]])), store);
     expect(await pronunciations.read(user.actor, { itemId: user.itemId }, 1, 1n)).toMatchObject({ status: 'UNAVAILABLE' });
     expect(await pronunciations.request(user.actor, { itemId: user.itemId }, 1, 1n)).toMatchObject({ status: 'PROCESSING' });
     expect(await pronunciations.request(user.actor, { itemId: user.itemId }, 1, 1n)).toMatchObject({ status: 'PROCESSING' });
@@ -219,7 +219,7 @@ describe('C4.4 saved Vocabulary item with PostgreSQL', () => {
     const environments = new EnvironmentService(prisma, new AccountAccessService());
     const pronunciations = new PronunciationService(prisma, environments, store);
     const wav = Buffer.from('524946462400000057415645666d74201000000001000100401f0000803e0000020010006461746100000000', 'hex');
-    const worker = new PronunciationWorker(prisma, environments, new FixtureTtsAdapter(new Map([['EN:cup:', wav]])), store);
+    const worker = new PronunciationWorker(prisma, environments, new FixtureTtsAdapter(new Map([[JSON.stringify(['VOCABULARY_DRAFT', draft.id, 'EN', 'cup', null, 1]), wav]])), store);
     await expect(pronunciations.read(other.actor, { draftId: draft.id }, 1, 1n)).rejects.toMatchObject({ code: 'DRAFT_UNAVAILABLE' });
     const foreignSession = { ...user.actor, sessionId: other.actor.sessionId };
     await expect(pronunciations.read(foreignSession, { draftId: draft.id }, 1, 1n)).rejects.toMatchObject({ code: 'DRAFT_UNAVAILABLE' });

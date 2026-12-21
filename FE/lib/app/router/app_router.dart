@@ -1,5 +1,6 @@
 import 'package:app_learning_language/features/community/presentation/pages/community_page.dart';
 import 'package:app_learning_language/features/profile/presentation/pages/profile_page.dart';
+import 'package:app_learning_language/features/profile/presentation/pages/local_profile_pages.dart';
 import 'package:app_learning_language/features/profile/presentation/pages/theme_settings_page.dart';
 import 'package:app_learning_language/features/community/presentation/pages/create_post_page.dart';
 import 'package:app_learning_language/features/community/presentation/pages/create_study_group_page.dart';
@@ -104,6 +105,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: '/__local/home',
           builder: (context, state) => const LocalHomePage(),
+        ),
+      if (localRuntimeEnabled)
+        GoRoute(
+          path: '/__local/profile',
+          builder: (context, state) => const LocalProfilePage(),
+        ),
+      if (localRuntimeEnabled)
+        GoRoute(
+          path: '/__local/profile/settings',
+          builder: (context, state) => const LocalProfileSettingsPage(),
         ),
       if (localRuntimeEnabled)
         GoRoute(

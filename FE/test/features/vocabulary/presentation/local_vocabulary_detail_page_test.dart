@@ -27,6 +27,7 @@ void main() {
     );
     var added = 0;
     var edited = 0;
+    var deleted = 0;
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('vi'),
@@ -48,6 +49,7 @@ void main() {
             ],
             busy: false,
             onEdit: () => edited++,
+            onDelete: () => deleted++,
             onAdd: (_) => added++,
             onRemove: (_) {},
           ),
@@ -62,6 +64,8 @@ void main() {
     expect(added, 1);
     await tester.tap(find.text('Chỉnh sửa từ vựng'));
     expect(edited, 1);
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    expect(deleted, 1);
   });
 
   testWidgets('V07 edit Dialog returns an explicit change only on save', (

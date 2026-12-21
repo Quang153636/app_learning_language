@@ -8,8 +8,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ThemeSettingsPage extends ConsumerStatefulWidget {
-  const ThemeSettingsPage({super.key, required this.onBack});
+  const ThemeSettingsPage({
+    super.key,
+    required this.onBack,
+    this.timezoneSection,
+  });
   final VoidCallback onBack;
+  final Widget? timezoneSection;
   @override
   ConsumerState<ThemeSettingsPage> createState() => _ThemeSettingsPageState();
 }
@@ -104,6 +109,10 @@ class _ThemeSettingsPageState extends ConsumerState<ThemeSettingsPage> {
                         ],
                       ),
                     ),
+                    if (widget.timezoneSection != null) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      widget.timezoneSection!,
+                    ],
                   ],
                 ),
               ),

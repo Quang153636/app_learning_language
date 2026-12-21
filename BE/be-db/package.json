@@ -16,6 +16,7 @@
     "lint": "oxlint --type-aware src/ test/",
     "contract:local": "node scripts/check-local-api-contract.cjs",
     "contract:d7": "node scripts/check-d7-local-api-contract.cjs",
+    "contract:d9d": "node scripts/check-d9d-local-api-contract.cjs",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "test:watch": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --watch",
     "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage",

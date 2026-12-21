@@ -27,6 +27,7 @@ import { LocalAudioStore } from './local-audio.store';
 import { PronunciationService } from './pronunciation.service';
 import { PronunciationWorker } from './pronunciation.worker';
 import { FixtureTtsAdapter, TTS_PORT } from './tts.port';
+import { loadD9A1AudioFixtures } from './d9a1-audio-fixtures';
 import { loadD7Fixtures } from '../camera/d7-fixtures';
 import {
   validateVocabularyContent,
@@ -62,13 +63,15 @@ import type { LearningLanguage } from '../learning-environment/environment.servi
     {
       provide: TTS_PORT,
       inject: [APP_CONFIG],
-      useFactory: (config: AppConfig) => {
+      useFactory: async (config: AppConfig) => {
         if (
           config.environment !== 'development' &&
           config.environment !== 'test'
         )
           throw new Error('TTS_FIXTURE_DISABLED');
-        return new FixtureTtsAdapter();
+        return new FixtureTtsAdapter(config.d9a1LocalTtsFixtureManifest
+          ? await loadD9A1AudioFixtures(config.d9a1LocalTtsFixtureManifest)
+          : undefined);
       },
     },
     {

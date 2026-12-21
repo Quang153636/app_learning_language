@@ -1,0 +1,18 @@
+# HIBP Pwned Passwords range API: policy source notes
+
+Checked 2026-12-21 against HIBP's own documentation. This records the external service contract and privacy statements; it is not an end-to-end security or availability verification of LINGOLENS.
+
+## Official service facts
+
+| Topic | HIBP's published position |
+| --- | --- |
+| Lookup | Hash the complete candidate password locally as UTF-8 SHA-1, request `GET https://api.pwnedpasswords.com/range/{first 5 SHA-1 hex characters}`, and compare the remaining 35 hex characters with returned suffixes locally. Only the five-character prefix is sent; neither plaintext nor the complete hash is sent in this flow. HIBP also offers NTLM via `?mode=ntlm`, but SHA-1 is the default. [API documentation](https://haveibeenpwned.com/API/v3), [Pwned Passwords page](https://haveibeenpwned.com/Passwords). |
+| Response | A valid prefix returns HTTP 200 with `SUFFIX:COUNT` lines for that range; the response includes many candidate suffixes, so a 200 or nonempty range does not itself mean this password was found. A password is found only when its exact suffix has a positive count. HIBP documents HTTP 304 for an unchanged, conditional unpadded range. [API documentation](https://haveibeenpwned.com/API/v3). |
+| Padding | `Add-Padding: true` requests a randomized response of 800–1,000 entries to reduce prefix inference from encrypted response size. Added entries have count `0` and must be ignored as matches. [API documentation](https://haveibeenpwned.com/API/v3). |
+| Query timing | HIBP warns that checking after each character is typed can leak enough successive prefixes to infer the password to an observer of inbound requests. Check only after the complete password is entered. [API documentation](https://haveibeenpwned.com/API/v3). |
+| Cost and access | HIBP says this Pwned Passwords API is free, needs no subscription or API key, and has no imposed rate limit or licensing/attribution requirement for its use. This is distinct from paid HIBP email/domain APIs and optional paid integration support. These are current published terms, not a promise that they cannot change. [HIBP support article](https://support.haveibeenpwned.com/hc/en-au/articles/15316377846671-I-wish-to-use-the-Pwned-Passwords-API-How-can-I-get-started), [API documentation](https://haveibeenpwned.com/API/v3), [Pwned Passwords page](https://haveibeenpwned.com/Passwords). |
+| Privacy and retention | HIBP says it receives only the partial hash for this feature and stores no identifying information about the owner of a pwned password. Its privacy policy also says web server logs can be retained for **up to 31 days** and may include submitted information, user-agent headers, and sometimes IP addresses. Do not turn the partial-hash design into a claim that requests, prefixes, or IP metadata are never logged or retained. [Privacy Policy](https://haveibeenpwned.com/Privacy). |
+
+## Workspace observation, separate from HIBP's claims
+
+The current backend adapter at `BE/be-db/src/modules/identity-access/domain/pwned-password-screen.ts` visibly computes a local UTF-8 SHA-1 digest, requests only its first five hex characters, sets `Add-Padding: true`, and accepts an exact suffix only when its count is greater than zero. It also sets a three-second timeout and converts request or response errors into `PASSWORD_SCREEN_UNAVAILABLE`. These are source observations only; this review did not call HIBP, inspect production telemetry or logs, verify availability, or establish LINGOLENS's own password retention practices. The older local integration claim is in `FE/docs/PHASE_C_AUTHENTICATION_FOUNDATION.md`; it is not evidence of current production behavior.

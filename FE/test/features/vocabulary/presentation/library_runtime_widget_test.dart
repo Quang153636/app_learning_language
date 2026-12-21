@@ -1,4 +1,5 @@
 import 'package:app_learning_language/features/vocabulary/presentation/pages/vocabulary_library_page.dart';
+import 'package:app_learning_language/features/vocabulary/domain/pronunciation_repository.dart';
 import 'package:app_learning_language/features/notifications/presentation/widgets/notification_bell.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,89 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('runtime audio action follows actual V09 availability', (
+    tester,
+  ) async {
+    final tapped = <String>[];
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('vi'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: VocabularyLibraryPage(
+            languageCode: 'EN',
+            onFlashcard: () {},
+            onHome: () {},
+            onCommunity: () {},
+            onCamera: () {},
+            onLanguageSelect: (_) {},
+            onProfile: () {},
+            onNotifications: () {},
+            runtime: LibraryRuntimeView(
+              total: 3,
+              review: 0,
+              learned: 0,
+              collections: const [],
+              words: const [
+                LibraryDisplayWord(
+                  'one',
+                  'One',
+                  'Một',
+                  null,
+                  null,
+                  LibraryWordStatus.learning,
+                  audioStatus: AudioStatus.unavailable,
+                ),
+                LibraryDisplayWord(
+                  'two',
+                  'Two',
+                  'Hai',
+                  null,
+                  null,
+                  LibraryWordStatus.learning,
+                  audioStatus: AudioStatus.available,
+                ),
+                LibraryDisplayWord(
+                  'three',
+                  'Three',
+                  'Ba',
+                  null,
+                  null,
+                  LibraryWordStatus.learning,
+                  audioStatus: AudioStatus.failed,
+                ),
+              ],
+              onAudio: tapped.add,
+              onSearch: (_) {},
+              onFilter: (_) {},
+              onSort: (_) {},
+              onWord: (_) {},
+              onCollection: (_) {},
+              onCreateCollection: () {},
+              onRetry: () {},
+              onNextPage: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final buttons = tester
+        .widgetList<IconButton>(
+          find.widgetWithIcon(IconButton, Icons.volume_up_outlined),
+        )
+        .toList();
+    expect(buttons.length, 3);
+    expect(buttons[0].onPressed, isNotNull);
+    expect(buttons[1].onPressed, isNotNull);
+    expect(buttons[2].onPressed, isNull);
+    buttons[0].onPressed!();
+    buttons[1].onPressed!();
+    expect(tapped, ['one', 'two']);
+  });
   testWidgets(
     'runtime collection controls remain usable at 320 and 200% text',
     (tester) async {

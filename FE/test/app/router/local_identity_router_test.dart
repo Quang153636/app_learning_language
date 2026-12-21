@@ -14,418 +14,462 @@ import 'package:app_learning_language/features/home/presentation/widgets/home_wi
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets(
-    'local session route denies unverified access and revokes on logout',
-    (tester) async {
-      final store = _Store();
-      final repo = _Repository();
+  // The Preview build intentionally removes every /__local route. Exercise
+  // local guard behavior in the runtime build, and the Preview boundary here.
+  const previewMode = bool.fromEnvironment('LINGOLENS_ENABLE_UI_PREVIEW');
+  if (previewMode) {
+    testWidgets('Preview router excludes local session routes', (tester) async {
       final container = ProviderContainer(
-        overrides: [
-          localIdentityRuntimeProvider.overrideWithValue(true),
-          sessionStoreProvider.overrideWithValue(store),
-          authRepositoryProvider.overrideWithValue(repo),
-          learningRepositoryProvider.overrideWithValue(
-            _EmptyLearningRepository(),
-          ),
-        ],
+        overrides: [localIdentityRuntimeProvider.overrideWithValue(true)],
       );
       addTearDown(container.dispose);
       final router = container.read(appRouterProvider);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp.router(
-            locale: const Locale('vi'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: [
-              AppLocalizations.delegate,
-              ...GlobalMaterialLocalizations.delegates,
-            ],
-            routerConfig: router,
-          ),
-        ),
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        '/__preview/choose-language',
       );
+      expect(
+        router.configuration.routes.whereType<GoRoute>().any(
+          (route) => route.path.startsWith('/__local/'),
+        ),
+        isFalse,
+      );
+    });
+  } else {
+    testWidgets(
+      'local session route denies unverified access and revokes on logout',
+      (tester) async {
+        final store = _Store();
+        final repo = _Repository();
+        final container = ProviderContainer(
+          overrides: [
+            localIdentityRuntimeProvider.overrideWithValue(true),
+            sessionStoreProvider.overrideWithValue(store),
+            authRepositoryProvider.overrideWithValue(repo),
+            learningRepositoryProvider.overrideWithValue(
+              _EmptyLearningRepository(),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        final router = container.read(appRouterProvider);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp.router(
+              locale: const Locale('vi'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              routerConfig: router,
+            ),
+          ),
+        );
 
-      router.go('/__local/session');
-      await tester.pumpAndSettle();
-      expect(find.byType(LoginPage), findsOneWidget);
-      expect(find.byType(LocalSessionPage), findsNothing);
+        router.go('/__local/session');
+        await tester.pumpAndSettle();
+        expect(find.byType(LoginPage), findsOneWidget);
+        expect(find.byType(LocalSessionPage), findsNothing);
 
-      store.token = 'a' * 64;
-      await container.read(authSessionControllerProvider.notifier).restore();
-      router.go('/__local/session');
-      await tester.pumpAndSettle();
-      expect(find.byType(LocalChooseLanguagePage), findsOneWidget);
+        store.token = 'a' * 64;
+        await container.read(authSessionControllerProvider.notifier).restore();
+        router.go('/__local/session');
+        await tester.pumpAndSettle();
+        expect(find.byType(LocalChooseLanguagePage), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Quay lại'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Đăng xuất').last);
-      await tester.pumpAndSettle();
-      expect(repo.logoutCalls, 1);
-      expect(store.token, isNull);
-      expect(find.byType(LocalSessionPage), findsNothing);
-    },
-  );
+        await tester.tap(find.byTooltip('Quay lại'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Đăng xuất').last);
+        await tester.pumpAndSettle();
+        expect(repo.logoutCalls, 1);
+        expect(store.token, isNull);
+        expect(find.byType(LocalSessionPage), findsNothing);
+      },
+    );
 
-  testWidgets(
-    'unknown remote logout is disclosed without restoring private UI',
-    (tester) async {
+    testWidgets(
+      'unknown remote logout is disclosed without restoring private UI',
+      (tester) async {
+        final store = _Store()..token = 'a' * 64;
+        final repo = _Repository()
+          ..logoutError = const BackendApiException(
+            kind: BackendFailureKind.timeout,
+            outcomeUnknown: true,
+          );
+        final container = ProviderContainer(
+          overrides: [
+            localIdentityRuntimeProvider.overrideWithValue(true),
+            sessionStoreProvider.overrideWithValue(store),
+            authRepositoryProvider.overrideWithValue(repo),
+          ],
+        );
+        addTearDown(container.dispose);
+        final controller = container.read(
+          authSessionControllerProvider.notifier,
+        );
+        await controller.restore();
+        await controller.logout(allDevices: false);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              locale: const Locale('vi'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              home: LoginPage(onBack: () {}, onRegister: () {}),
+            ),
+          ),
+        );
+
+        expect(store.token, isNull);
+        expect(
+          find.text(
+            'Đã xóa phiên trên thiết bị. Backend chưa xác nhận thu hồi phiên.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.byType(LocalSessionPage), findsNothing);
+      },
+    );
+
+    testWidgets('startup does not unlock learning on I11 network failure', (
+      tester,
+    ) async {
       final store = _Store()..token = 'a' * 64;
       final repo = _Repository()
-        ..logoutError = const BackendApiException(
-          kind: BackendFailureKind.timeout,
-          outcomeUnknown: true,
+        ..currentError = const BackendApiException(
+          kind: BackendFailureKind.network,
         );
-      final container = ProviderContainer(
-        overrides: [
-          localIdentityRuntimeProvider.overrideWithValue(true),
-          sessionStoreProvider.overrideWithValue(store),
-          authRepositoryProvider.overrideWithValue(repo),
-        ],
-      );
-      addTearDown(container.dispose);
-      final controller = container.read(authSessionControllerProvider.notifier);
-      await controller.restore();
-      await controller.logout(allDevices: false);
       await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            locale: const Locale('vi'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: [
-              AppLocalizations.delegate,
-              ...GlobalMaterialLocalizations.delegates,
-            ],
-            home: LoginPage(onBack: () {}, onRegister: () {}),
-          ),
+        ProviderScope(
+          overrides: [
+            localIdentityRuntimeProvider.overrideWithValue(true),
+            sessionStoreProvider.overrideWithValue(store),
+            authRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: const LingoLensApp(),
         ),
       );
+      await tester.pumpAndSettle();
 
-      expect(store.token, isNull);
-      expect(
-        find.text(
-          'Đã xóa phiên trên thiết bị. Backend chưa xác nhận thu hồi phiên.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.byType(LocalReconnectPage), findsOneWidget);
       expect(find.byType(LocalSessionPage), findsNothing);
-    },
-  );
+      expect(store.token, 'a' * 64);
+    });
 
-  testWidgets('startup does not unlock learning on I11 network failure', (
-    tester,
-  ) async {
-    final store = _Store()..token = 'a' * 64;
-    final repo = _Repository()
-      ..currentError = const BackendApiException(
-        kind: BackendFailureKind.network,
-      );
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          localIdentityRuntimeProvider.overrideWithValue(true),
-          sessionStoreProvider.overrideWithValue(store),
-          authRepositoryProvider.overrideWithValue(repo),
-        ],
-        child: const LingoLensApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(LocalReconnectPage), findsOneWidget);
-    expect(find.byType(LocalSessionPage), findsNothing);
-    expect(store.token, 'a' * 64);
-  });
-
-  testWidgets('verified active Environment opens Home with Backend figures', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(393, 851));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    const environmentId = '33333333-3333-4333-8333-333333333333';
-    final store = _Store()..token = 'a' * 64;
-    final auth = _Repository()..activeEnvironmentId = environmentId;
-    final progress = LearningProgress(
-      environmentId: environmentId,
-      distinctItemsToday: 2,
-      xpToday: 20,
-      goalTarget: 10,
-      pendingGoal: null,
-      streakDays: 3,
-      dueCount: 1,
-      vocabularyTotal: 5,
-    );
-    final learning = _EmptyLearningRepository()
-      ..items = [
-        LearningEnvironment(
-          id: environmentId,
-          language: 'EN',
-          active: true,
-          currentGoal: 10,
-          pendingGoal: null,
-          goalEtag: '"goal-1"',
-          progress: progress,
-        ),
-      ]
-      ..progress = progress
-      ..statisticsValue = const LearningStatistics(
-        environmentId: environmentId,
-        savedItems: 5,
-        distinctPracticedItems: 4,
-        xpEarned: 80,
-      );
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          localIdentityRuntimeProvider.overrideWithValue(true),
-          sessionStoreProvider.overrideWithValue(store),
-          authRepositoryProvider.overrideWithValue(auth),
-          learningRepositoryProvider.overrideWithValue(learning),
-        ],
-        child: const LingoLensApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byType(LocalHomePage), findsOneWidget);
-    expect(find.text('80'), findsOneWidget);
-    expect(find.text('2 / 10 từ'), findsOneWidget);
-    expect(find.text('EN Tiếng Anh'), findsOneWidget);
-    expect(find.byType(CameraHero), findsOneWidget);
-    expect(find.byType(CommunityCard), findsNWidgets(2));
-    expect(
-      find.text('AI Camera chưa khả dụng trong bản local này'),
-      findsOneWidget,
-    );
-    expect(
-      tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Chưa khả dụng'),
-          )
-          .onPressed,
-      isNull,
-    );
-    expect(
-      (tester.getTopLeft(find.byType(AppEnvironmentSwitchChip)).dy -
-              tester.getTopLeft(find.text('Chào bạn!')).dy)
-          .abs(),
-      lessThan(30),
-    );
-    expect(find.text('Minh'), findsNothing);
-    expect(find.text('IELTS Vocab Club'), findsNothing);
-  });
-
-  testWidgets('local Home stays usable at 320 width and 200 percent text', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(320, 640));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    const environmentId = '33333333-3333-4333-8333-333333333333';
-    final progress = LearningProgress(
-      environmentId: environmentId,
-      distinctItemsToday: 2,
-      xpToday: 20,
-      goalTarget: 10,
-      pendingGoal: null,
-      streakDays: 3,
-      dueCount: 1,
-      vocabularyTotal: 5,
-    );
-    final learning = _EmptyLearningRepository()
-      ..items = [
-        LearningEnvironment(
-          id: environmentId,
-          language: 'EN',
-          active: true,
-          currentGoal: 10,
-          pendingGoal: null,
-          goalEtag: '"goal-1"',
-          progress: progress,
-        ),
-      ]
-      ..progress = progress
-      ..statisticsValue = const LearningStatistics(
-        environmentId: environmentId,
-        savedItems: 5,
-        distinctPracticedItems: 4,
-        xpEarned: 80,
-      );
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          localIdentityRuntimeProvider.overrideWithValue(true),
-          sessionStoreProvider.overrideWithValue(_Store()..token = 'a' * 64),
-          authRepositoryProvider.overrideWithValue(
-            _Repository()..activeEnvironmentId = environmentId,
-          ),
-          learningRepositoryProvider.overrideWithValue(learning),
-        ],
-        child: const MediaQuery(
-          data: MediaQueryData(textScaler: TextScaler.linear(2)),
-          child: LingoLensApp(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byType(LocalHomePage), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('local Switch selects the owned Environment and replaces Home', (
-    tester,
-  ) async {
-    const en = '33333333-3333-4333-8333-333333333333';
-    const zh = '44444444-4444-4444-8444-444444444444';
-    LearningProgress snapshot(String id) => LearningProgress(
-      environmentId: id,
-      distinctItemsToday: 1,
-      xpToday: 10,
-      goalTarget: 10,
-      pendingGoal: null,
-      streakDays: 1,
-      dueCount: 0,
-      vocabularyTotal: 1,
-    );
-    LearningEnvironment item(String id, String code, bool active) =>
-        LearningEnvironment(
-          id: id,
-          language: code,
-          active: active,
-          currentGoal: 10,
-          pendingGoal: null,
-          goalEtag: '"goal-1"',
-          progress: snapshot(id),
-        );
-    final learning = _EmptyLearningRepository()
-      ..items = [item(en, 'EN', true), item(zh, 'ZH', false)]
-      ..progress = snapshot(en)
-      ..statisticsValue = const LearningStatistics(
-        environmentId: en,
-        savedItems: 1,
-        distinctPracticedItems: 1,
-        xpEarned: 10,
-      );
-    learning.onSwitch = () {
-      learning.items = [item(en, 'EN', false), item(zh, 'ZH', true)];
-      learning.progress = snapshot(zh);
-      learning.statisticsValue = const LearningStatistics(
-        environmentId: zh,
-        savedItems: 1,
-        distinctPracticedItems: 1,
-        xpEarned: 10,
-      );
-    };
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          localIdentityRuntimeProvider.overrideWithValue(true),
-          sessionStoreProvider.overrideWithValue(_Store()..token = 'a' * 64),
-          authRepositoryProvider.overrideWithValue(
-            _Repository()..activeEnvironmentId = en,
-          ),
-          learningRepositoryProvider.overrideWithValue(learning),
-        ],
-        child: const LingoLensApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byType(LocalHomePage), findsOneWidget);
-    await tester.tap(find.byType(AppEnvironmentSwitchChip));
-    await tester.pumpAndSettle();
-    expect(find.byType(LocalSwitchEnvironmentPage), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('local-environment-ZH')));
-    await tester.pump();
-    expect(
-      tester
-          .widget<ListTile>(find.byKey(const ValueKey('local-environment-ZH')))
-          .selected,
-      isTrue,
-    );
-    await tester.tap(find.text('Chuyển môi trường'));
-    await tester.pumpAndSettle();
-    expect(learning.lastSwitchId, zh);
-    final scopeContainer = ProviderScope.containerOf(
-      tester.element(find.byType(LingoLensApp)),
-    );
-    expect(
-      scopeContainer.read(learningScopeControllerProvider).phase,
-      LearningPhase.ready,
-    );
-    expect(
-      scopeContainer
-          .read(appRouterProvider)
-          .routeInformationProvider
-          .value
-          .uri
-          .path,
-      '/__local/home',
-    );
-    expect(find.byType(LocalHomePage), findsOneWidget);
-    expect(find.textContaining('ZH Tiếng Trung'), findsOneWidget);
-  });
-
-  testWidgets('first confirmed E02 creation leaves Choose for real Home', (
-    tester,
-  ) async {
-    const en = '33333333-3333-4333-8333-333333333333';
-    final auth = _Repository();
-    final learning = _EmptyLearningRepository()
-      ..created = const CreatedEnvironment(en, 'EN', true);
-    learning.onCreate = () {
-      auth.activeEnvironmentId = en;
+    testWidgets('verified active Environment opens Home with Backend figures', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(393, 851));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      const environmentId = '33333333-3333-4333-8333-333333333333';
+      final store = _Store()..token = 'a' * 64;
+      final auth = _Repository()..activeEnvironmentId = environmentId;
       final progress = LearningProgress(
-        environmentId: en,
-        distinctItemsToday: 0,
-        xpToday: 0,
+        environmentId: environmentId,
+        distinctItemsToday: 2,
+        xpToday: 20,
         goalTarget: 10,
         pendingGoal: null,
-        streakDays: 0,
-        dueCount: 0,
-        vocabularyTotal: 0,
+        streakDays: 3,
+        dueCount: 1,
+        vocabularyTotal: 5,
       );
-      learning.items = [
-        LearningEnvironment(
-          id: en,
-          language: 'EN',
-          active: true,
-          currentGoal: 10,
-          pendingGoal: null,
-          goalEtag: '"goal-1"',
-          progress: progress,
+      final learning = _EmptyLearningRepository()
+        ..items = [
+          LearningEnvironment(
+            id: environmentId,
+            language: 'EN',
+            active: true,
+            currentGoal: 10,
+            pendingGoal: null,
+            goalEtag: '"goal-1"',
+            progress: progress,
+          ),
+        ]
+        ..progress = progress
+        ..statisticsValue = const LearningStatistics(
+          environmentId: environmentId,
+          savedItems: 5,
+          distinctPracticedItems: 4,
+          xpEarned: 80,
+        );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            localIdentityRuntimeProvider.overrideWithValue(true),
+            sessionStoreProvider.overrideWithValue(store),
+            authRepositoryProvider.overrideWithValue(auth),
+            learningRepositoryProvider.overrideWithValue(learning),
+          ],
+          child: const LingoLensApp(),
         ),
-      ];
-      learning.progress = progress;
-      learning.statisticsValue = const LearningStatistics(
-        environmentId: en,
-        savedItems: 0,
-        distinctPracticedItems: 0,
-        xpEarned: 0,
       );
-    };
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          localIdentityRuntimeProvider.overrideWithValue(true),
-          sessionStoreProvider.overrideWithValue(_Store()..token = 'a' * 64),
-          authRepositoryProvider.overrideWithValue(auth),
-          learningRepositoryProvider.overrideWithValue(learning),
-        ],
-        child: const LingoLensApp(),
-      ),
+      await tester.pumpAndSettle();
+      expect(find.byType(LocalHomePage), findsOneWidget);
+      expect(find.text('80'), findsOneWidget);
+      expect(find.text('2 / 10 từ'), findsOneWidget);
+      expect(find.text('EN Tiếng Anh'), findsOneWidget);
+      expect(find.byType(CameraHero), findsOneWidget);
+      expect(find.byType(CommunityCard), findsNWidgets(2));
+      expect(
+        find.text('AI Camera chưa khả dụng trong bản local này'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Chưa khả dụng'),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(
+        (tester.getTopLeft(find.byType(AppEnvironmentSwitchChip)).dy -
+                tester.getTopLeft(find.text('Chào bạn!')).dy)
+            .abs(),
+        lessThan(30),
+      );
+      expect(find.text('Minh'), findsNothing);
+      expect(find.text('IELTS Vocab Club'), findsNothing);
+    });
+
+    testWidgets('local Home stays usable at 320 width and 200 percent text', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      const environmentId = '33333333-3333-4333-8333-333333333333';
+      final progress = LearningProgress(
+        environmentId: environmentId,
+        distinctItemsToday: 2,
+        xpToday: 20,
+        goalTarget: 10,
+        pendingGoal: null,
+        streakDays: 3,
+        dueCount: 1,
+        vocabularyTotal: 5,
+      );
+      final learning = _EmptyLearningRepository()
+        ..items = [
+          LearningEnvironment(
+            id: environmentId,
+            language: 'EN',
+            active: true,
+            currentGoal: 10,
+            pendingGoal: null,
+            goalEtag: '"goal-1"',
+            progress: progress,
+          ),
+        ]
+        ..progress = progress
+        ..statisticsValue = const LearningStatistics(
+          environmentId: environmentId,
+          savedItems: 5,
+          distinctPracticedItems: 4,
+          xpEarned: 80,
+        );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            localIdentityRuntimeProvider.overrideWithValue(true),
+            sessionStoreProvider.overrideWithValue(_Store()..token = 'a' * 64),
+            authRepositoryProvider.overrideWithValue(
+              _Repository()..activeEnvironmentId = environmentId,
+            ),
+            learningRepositoryProvider.overrideWithValue(learning),
+          ],
+          child: const MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: LingoLensApp(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(LocalHomePage), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'local Switch selects the owned Environment and replaces Home',
+      (tester) async {
+        const en = '33333333-3333-4333-8333-333333333333';
+        const zh = '44444444-4444-4444-8444-444444444444';
+        LearningProgress snapshot(String id) => LearningProgress(
+          environmentId: id,
+          distinctItemsToday: 1,
+          xpToday: 10,
+          goalTarget: 10,
+          pendingGoal: null,
+          streakDays: 1,
+          dueCount: 0,
+          vocabularyTotal: 1,
+        );
+        LearningEnvironment item(String id, String code, bool active) =>
+            LearningEnvironment(
+              id: id,
+              language: code,
+              active: active,
+              currentGoal: 10,
+              pendingGoal: null,
+              goalEtag: '"goal-1"',
+              progress: snapshot(id),
+            );
+        final learning = _EmptyLearningRepository()
+          ..items = [item(en, 'EN', true), item(zh, 'ZH', false)]
+          ..progress = snapshot(en)
+          ..statisticsValue = const LearningStatistics(
+            environmentId: en,
+            savedItems: 1,
+            distinctPracticedItems: 1,
+            xpEarned: 10,
+          );
+        learning.onSwitch = () {
+          learning.items = [item(en, 'EN', false), item(zh, 'ZH', true)];
+          learning.progress = snapshot(zh);
+          learning.statisticsValue = const LearningStatistics(
+            environmentId: zh,
+            savedItems: 1,
+            distinctPracticedItems: 1,
+            xpEarned: 10,
+          );
+        };
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              localIdentityRuntimeProvider.overrideWithValue(true),
+              sessionStoreProvider.overrideWithValue(
+                _Store()..token = 'a' * 64,
+              ),
+              authRepositoryProvider.overrideWithValue(
+                _Repository()..activeEnvironmentId = en,
+              ),
+              learningRepositoryProvider.overrideWithValue(learning),
+            ],
+            child: const LingoLensApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(LocalHomePage), findsOneWidget);
+        await tester.tap(find.byType(AppEnvironmentSwitchChip));
+        await tester.pumpAndSettle();
+        expect(find.byType(LocalSwitchEnvironmentPage), findsOneWidget);
+        expect(find.byTooltip('Xóa môi trường học'), findsNWidgets(2));
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.byKey(const ValueKey('local-environment-ZH')));
+        await tester.pump();
+        expect(
+          tester
+              .widget<ListTile>(
+                find.byKey(const ValueKey('local-environment-ZH')),
+              )
+              .selected,
+          isTrue,
+        );
+        await tester.tap(find.text('Chuyển môi trường'));
+        await tester.pumpAndSettle();
+        expect(learning.lastSwitchId, zh);
+        final scopeContainer = ProviderScope.containerOf(
+          tester.element(find.byType(LingoLensApp)),
+        );
+        expect(
+          scopeContainer.read(learningScopeControllerProvider).phase,
+          LearningPhase.ready,
+        );
+        expect(
+          scopeContainer
+              .read(appRouterProvider)
+              .routeInformationProvider
+              .value
+              .uri
+              .path,
+          '/__local/home',
+        );
+        expect(find.byType(LocalHomePage), findsOneWidget);
+        expect(find.textContaining('ZH Tiếng Trung'), findsOneWidget);
+        await tester.binding.setSurfaceSize(const Size(320, 640));
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(() {
+          tester.binding.setSurfaceSize(null);
+          tester.platformDispatcher.clearTextScaleFactorTestValue();
+        });
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(AppEnvironmentSwitchChip));
+        await tester.pumpAndSettle();
+        expect(find.byType(LocalSwitchEnvironmentPage), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
     );
-    await tester.pumpAndSettle();
-    expect(find.byType(LocalChooseLanguagePage), findsOneWidget);
-    await tester.tap(find.text('Bắt đầu hành trình'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Asia/Ho_Chi_Minh');
-    await tester.tap(find.text('Xác nhận và tạo'));
-    await tester.pumpAndSettle();
-    expect(learning.lastZone, 'Asia/Ho_Chi_Minh');
-    expect(find.byType(LocalHomePage), findsOneWidget);
-  });
+
+    testWidgets('first confirmed E02 creation leaves Choose for real Home', (
+      tester,
+    ) async {
+      const en = '33333333-3333-4333-8333-333333333333';
+      final auth = _Repository();
+      final learning = _EmptyLearningRepository()
+        ..created = const CreatedEnvironment(en, 'EN', true);
+      learning.onCreate = () {
+        auth.activeEnvironmentId = en;
+        final progress = LearningProgress(
+          environmentId: en,
+          distinctItemsToday: 0,
+          xpToday: 0,
+          goalTarget: 10,
+          pendingGoal: null,
+          streakDays: 0,
+          dueCount: 0,
+          vocabularyTotal: 0,
+        );
+        learning.items = [
+          LearningEnvironment(
+            id: en,
+            language: 'EN',
+            active: true,
+            currentGoal: 10,
+            pendingGoal: null,
+            goalEtag: '"goal-1"',
+            progress: progress,
+          ),
+        ];
+        learning.progress = progress;
+        learning.statisticsValue = const LearningStatistics(
+          environmentId: en,
+          savedItems: 0,
+          distinctPracticedItems: 0,
+          xpEarned: 0,
+        );
+      };
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            localIdentityRuntimeProvider.overrideWithValue(true),
+            sessionStoreProvider.overrideWithValue(_Store()..token = 'a' * 64),
+            authRepositoryProvider.overrideWithValue(auth),
+            learningRepositoryProvider.overrideWithValue(learning),
+          ],
+          child: const LingoLensApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(LocalChooseLanguagePage), findsOneWidget);
+      await tester.tap(find.text('Bắt đầu hành trình'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Asia/Ho_Chi_Minh');
+      await tester.tap(find.text('Xác nhận và tạo'));
+      await tester.pumpAndSettle();
+      expect(learning.lastZone, 'Asia/Ho_Chi_Minh');
+      expect(find.byType(LocalHomePage), findsOneWidget);
+    });
+  }
 }
 
 final class _EmptyLearningRepository implements LearningRepository {

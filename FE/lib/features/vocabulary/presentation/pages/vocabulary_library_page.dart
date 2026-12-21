@@ -7,6 +7,7 @@ import 'package:app_learning_language/core/design_system/tokens/app_typography.d
 import 'package:app_learning_language/features/vocabulary/presentation/preview/vocabulary_library_preview_data.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/preview/vocabulary_library_preview_fixtures.dart';
 import 'package:app_learning_language/features/vocabulary/presentation/preview/vocabulary_preview_fixtures.dart';
+import 'package:app_learning_language/features/vocabulary/domain/pronunciation_repository.dart';
 import 'package:app_learning_language/features/notifications/presentation/widgets/notification_bell.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,11 +21,13 @@ final class LibraryDisplayWord {
     this.meaningVi,
     this.pronunciation,
     this.partOfSpeech,
-    this.status,
-  );
+    this.status, {
+    this.audioStatus,
+  });
   final String id, word, meaningVi;
   final String? pronunciation, partOfSpeech;
   final LibraryWordStatus status;
+  final AudioStatus? audioStatus;
 }
 
 final class LibraryDisplayCollection {
@@ -50,6 +53,8 @@ final class LibraryRuntimeView {
     required this.onRetry,
     required this.onNextPage,
     this.onRenameCollection,
+    this.onDeleteCollection,
+    this.onAudio,
     this.loading = false,
     this.error = false,
     this.hasMore = false,
@@ -65,6 +70,8 @@ final class LibraryRuntimeView {
   final ValueChanged<bool> onSort;
   final ValueChanged<String> onWord, onCollection;
   final ValueChanged<String>? onRenameCollection;
+  final ValueChanged<String>? onDeleteCollection;
+  final ValueChanged<String>? onAudio;
   final VoidCallback onCreateCollection, onRetry, onNextPage;
   final bool loading, error, hasMore, sortOldest;
   final String? selectedCollectionId;
@@ -471,19 +478,39 @@ class _VocabularyLibraryPageState extends State<VocabularyLibraryPage> {
                                         collection.name,
                                         style: AppTypography.label,
                                       ),
-                                      if (runtime != null &&
-                                          runtime.onRenameCollection != null)
-                                        IconButton(
-                                          onPressed: () =>
-                                              runtime.onRenameCollection!(
-                                                collection.id,
+                                      if (runtime != null)
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (runtime.onRenameCollection !=
+                                                null)
+                                              IconButton(
+                                                onPressed: () =>
+                                                    runtime.onRenameCollection!(
+                                                      collection.id,
+                                                    ),
+                                                tooltip:
+                                                    '${s.localLibraryRenameCollection}: ${collection.name}',
+                                                icon: const Icon(
+                                                  Icons.edit_outlined,
+                                                  size: 18,
+                                                ),
                                               ),
-                                          tooltip:
-                                              '${s.localLibraryRenameCollection}: ${collection.name}',
-                                          icon: const Icon(
-                                            Icons.edit_outlined,
-                                            size: 18,
-                                          ),
+                                            if (runtime.onDeleteCollection !=
+                                                null)
+                                              IconButton(
+                                                onPressed: () =>
+                                                    runtime.onDeleteCollection!(
+                                                      collection.id,
+                                                    ),
+                                                tooltip:
+                                                    '${s.localDeleteCollection}: ${collection.name}',
+                                                icon: const Icon(
+                                                  Icons.delete_outline,
+                                                  size: 18,
+                                                ),
+                                              ),
+                                          ],
                                         ),
                                       Text(
                                         '${collection.count} ${s.libraryWords} · ${widget.languageCode}',
@@ -505,10 +532,24 @@ class _VocabularyLibraryPageState extends State<VocabularyLibraryPage> {
                             '${collection.count} ${s.libraryWords}',
                           ),
                           onTap: () => runtime.onCollection(collection.id),
-                          trailing: IconButton(
-                            onPressed: () =>
-                                runtime.onRenameCollection?.call(collection.id),
-                            icon: const Icon(Icons.edit_outlined),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                onPressed: () => runtime.onRenameCollection
+                                    ?.call(collection.id),
+                                icon: const Icon(Icons.edit_outlined),
+                              ),
+                              if (runtime.onDeleteCollection != null)
+                                IconButton(
+                                  onPressed: () => runtime.onDeleteCollection!(
+                                    collection.id,
+                                  ),
+                                  tooltip:
+                                      '${s.localDeleteCollection}: ${collection.name}',
+                                  icon: const Icon(Icons.delete_outline),
+                                ),
+                            ],
                           ),
                         ),
                     if (runtime?.selectedCollectionId != null)
@@ -675,7 +716,15 @@ class _VocabularyLibraryPageState extends State<VocabularyLibraryPage> {
                                     ),
                                   ),
                                   IconButton(
-                                    onPressed: runtime == null ? pending : null,
+                                    onPressed: runtime == null
+                                        ? pending
+                                        : runtime.onAudio != null &&
+                                              const {
+                                                AudioStatus.unavailable,
+                                                AudioStatus.available,
+                                              }.contains(word.audioStatus)
+                                        ? () => runtime.onAudio!(word.id)
+                                        : null,
                                     tooltip: s.libraryPronunciation,
                                     icon: const Icon(Icons.volume_up_outlined),
                                   ),

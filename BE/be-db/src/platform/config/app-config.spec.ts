@@ -32,6 +32,13 @@ describe('C0 configuration boundary', () => {
     ).toBe('scripts/fixtures/d7-local-ai-fixture.json');
   });
 
+  it('keeps reviewed D9A.1 audio disabled unless a local manifest is explicit', () => {
+    expect(loadAppConfig(development).d9a1LocalTtsFixtureManifest).toBeUndefined();
+    expect(loadAppConfig({ ...development, D9A1_LOCAL_TTS_FIXTURE_MANIFEST: '' }).d9a1LocalTtsFixtureManifest).toBeUndefined();
+    expect(loadAppConfig({ ...development, D9A1_LOCAL_TTS_FIXTURE_MANIFEST: '.temp/d9a1-audio/manifest.json' }).d9a1LocalTtsFixtureManifest)
+      .toBe('.temp/d9a1-audio/manifest.json');
+  });
+
   it('fails closed when the test target is the development target', () => {
     expect(() =>
       assertTestDatabaseIsolation(

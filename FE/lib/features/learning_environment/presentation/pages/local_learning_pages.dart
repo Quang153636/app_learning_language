@@ -14,6 +14,9 @@ import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:app_learning_language/core/networking/backend_api_client.dart';
+import 'package:app_learning_language/features/learning_environment/presentation/environment_deletion_provider.dart';
+import 'package:app_learning_language/features/learning_environment/domain/environment_deletion_repository.dart';
 
 class LocalLearningGatePage extends ConsumerStatefulWidget {
   const LocalLearningGatePage({super.key});
@@ -589,7 +592,7 @@ class LocalHomePage extends ConsumerWidget {
               onLearning: () => context.go('/__local/library'),
               onCamera: () => context.go('/__local/camera'),
               onCommunity: pending,
-              onProfile: pending,
+              onProfile: () => context.go('/__local/profile'),
             ),
           ],
         ),
@@ -631,6 +634,201 @@ class LocalSwitchEnvironmentPage extends ConsumerStatefulWidget {
 class _LocalSwitchEnvironmentPageState
     extends ConsumerState<LocalSwitchEnvironmentPage> {
   String? selectedId;
+  bool deleting = false;
+  String? _deleteIntentKey;
+  String? _deleteIntentFingerprint;
+
+  bool _sameOrigin(
+    LearningScopeState origin,
+    String accountId,
+    String sessionId,
+  ) {
+    final auth = ref.read(authSessionControllerProvider);
+    final current = ref.read(learningScopeControllerProvider);
+    return mounted &&
+        auth.phase == AuthPhase.authenticated &&
+        auth.canAccessLearningAt(ref.read(authClockProvider)()) &&
+        auth.session?.accountId == accountId &&
+        auth.session?.sessionId == sessionId &&
+        current.accountId == origin.accountId &&
+        current.sessionId == origin.sessionId &&
+        current.contextVersion == origin.contextVersion;
+  }
+
+  Future<void> _deleteEnvironment(LearningEnvironment item) async {
+    if (deleting) return;
+    final origin = ref.read(learningScopeControllerProvider);
+    final session = ref.read(authSessionControllerProvider).session;
+    final etag = item.environmentEtag;
+    if (session == null ||
+        origin.contextVersion == null ||
+        etag == null ||
+        !origin.environments.any((value) => value.id == item.id) ||
+        !_sameOrigin(origin, session.accountId, session.sessionId)) {
+      return;
+    }
+    final strings = AppLocalizations.of(context);
+    final others = origin.environments
+        .where((value) => value.id != item.id)
+        .toList();
+    String? replacement;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(strings.localDeleteEnvironment),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(strings.localDeleteEnvironmentConfirm),
+              if (item.active && others.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  decoration: InputDecoration(
+                    labelText: strings.localDeleteEnvironmentReplacement,
+                  ),
+                  items: [
+                    for (final other in others)
+                      DropdownMenuItem(
+                        value: other.id,
+                        child: Text(_languageName(other.language, strings)),
+                      ),
+                  ],
+                  onChanged: (value) =>
+                      setDialogState(() => replacement = value),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(strings.localChooseCancel),
+            ),
+            TextButton(
+              onPressed: item.active && others.isNotEmpty && replacement == null
+                  ? null
+                  : () => Navigator.pop(dialogContext, true),
+              child: Text(strings.localDeleteConfirm),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true ||
+        !_sameOrigin(origin, session.accountId, session.sessionId)) {
+      return;
+    }
+    final passwordController = TextEditingController();
+    String? password;
+    try {
+      if (!mounted) return;
+      password = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(strings.localDeletePassword),
+          content: TextField(
+            controller: passwordController,
+            obscureText: true,
+            autofocus: true,
+            decoration: InputDecoration(labelText: strings.localDeletePassword),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(strings.localChooseCancel),
+            ),
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, passwordController.text),
+              child: Text(strings.localDeleteConfirm),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      passwordController.dispose();
+    }
+    if (password == null ||
+        password.isEmpty ||
+        !_sameOrigin(origin, session.accountId, session.sessionId)) {
+      return;
+    }
+    setState(() => deleting = true);
+    try {
+      final repository = ref.read(environmentDeletionRepositoryProvider);
+      final grant = await repository.reauthenticate(password);
+      password = null;
+      if (!_sameOrigin(origin, session.accountId, session.sessionId) ||
+          !grant.expiresAt.isAfter(DateTime.now().toUtc())) {
+        return;
+      }
+      final fingerprint =
+          '${session.accountId}|${session.sessionId}|${item.id}|${origin.contextVersion}|$etag|${replacement ?? ''}';
+      if (_deleteIntentFingerprint != fingerprint) {
+        _deleteIntentKey = null;
+        _deleteIntentFingerprint = fingerprint;
+      }
+      _deleteIntentKey ??= ref.read(learningIntentKeyProvider)();
+      final receipt = await repository.deleteEnvironment(
+        environmentId: item.id,
+        contextVersion: origin.contextVersion!,
+        etag: etag,
+        idempotencyKey: _deleteIntentKey!,
+        grant: grant.grant,
+        replacementEnvironmentId: replacement,
+      );
+      final expectedActive = item.active ? replacement : origin.active?.id;
+      if (receipt.activeEnvironmentId != expectedActive ||
+          (item.active && receipt.contextVersion == origin.contextVersion) ||
+          (!item.active && receipt.contextVersion != origin.contextVersion)) {
+        throw const EnvironmentDeletionContractException();
+      }
+      if (!_sameOrigin(origin, session.accountId, session.sessionId)) return;
+      _deleteIntentKey = null;
+      _deleteIntentFingerprint = null;
+      await ref.read(authSessionControllerProvider.notifier).restore();
+      if (!mounted) return;
+      await ref.read(learningScopeControllerProvider.notifier).load();
+      if (!mounted) return;
+      setState(() => selectedId = null);
+      _notice(
+        context,
+        receipt.status == 'COMPLETE_ACTIVE'
+            ? strings.localDeleteEnvironmentComplete
+            : !receipt.cleanupDueAt.isAfter(DateTime.now().toUtc())
+            ? strings.localDeleteEnvironmentOverdue
+            : strings.localDeleteEnvironmentPending,
+      );
+      final next = ref.read(learningScopeControllerProvider);
+      if (next.phase == LearningPhase.empty) {
+        context.go('/__local/choose-language');
+      } else if (next.phase == LearningPhase.ready) {
+        context.go('/__local/home');
+      }
+    } catch (error) {
+      if (!_sameOrigin(origin, session.accountId, session.sessionId)) return;
+      final unknown =
+          error is EnvironmentDeletionContractException ||
+          error is BackendApiException && error.outcomeUnknown;
+      if (!unknown) {
+        _deleteIntentKey = null;
+        _deleteIntentFingerprint = null;
+      }
+      await ref.read(authSessionControllerProvider.notifier).restore();
+      if (mounted) {
+        await ref.read(learningScopeControllerProvider.notifier).load();
+      }
+      if (mounted) {
+        _notice(
+          context,
+          unknown ? strings.localDeleteUnknown : strings.localDeleteFailed,
+        );
+      }
+    } finally {
+      password = null;
+      if (mounted) setState(() => deleting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(learningScopeControllerProvider);
@@ -736,27 +934,54 @@ class _LocalSwitchEnvironmentPageState
     AppLocalizations strings,
   ) {
     final selected = selectedId == item.id;
+    final tile = ListTile(
+      key: ValueKey('local-environment-${item.language}'),
+      leading: EnvironmentLanguageBadge(
+        code: item.language,
+        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+        foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+        filled: item.active,
+      ),
+      title: Text(_languageName(item.language, strings)),
+      subtitle: Text(
+        strings.localSwitchSummary(
+          item.progress.vocabularyTotal,
+          item.progress.streakDays,
+        ),
+      ),
+      trailing: Icon(
+        item.active || selected ? Icons.check_circle : Icons.circle_outlined,
+      ),
+      selected: selected,
+      onTap: item.active ? null : () => setState(() => selectedId = item.id),
+    );
+    final action = IconButton(
+      onPressed: deleting ? null : () => _deleteEnvironment(item),
+      icon: const Icon(Icons.delete_outline),
+      tooltip: strings.localDeleteEnvironment,
+    );
     return Card(
-      child: ListTile(
-        key: ValueKey('local-environment-${item.language}'),
-        leading: EnvironmentLanguageBadge(
-          code: item.language,
-          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-          foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
-          filled: item.active,
-        ),
-        title: Text(_languageName(item.language, strings)),
-        subtitle: Text(
-          strings.localSwitchSummary(
-            item.progress.vocabularyTotal,
-            item.progress.streakDays,
-          ),
-        ),
-        trailing: Icon(
-          item.active || selected ? Icons.check_circle : Icons.circle_outlined,
-        ),
-        selected: selected,
-        onTap: item.active ? null : () => setState(() => selectedId = item.id),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact =
+              constraints.maxWidth < 300 ||
+              MediaQuery.textScalerOf(context).scale(1) > 1.3;
+          if (compact) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                tile,
+                Align(alignment: Alignment.centerRight, child: action),
+              ],
+            );
+          }
+          return Stack(
+            children: [
+              tile,
+              Positioned(right: 64, top: 0, child: action),
+            ],
+          );
+        },
       ),
     );
   }

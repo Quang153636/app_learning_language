@@ -6,11 +6,117 @@ import 'package:http/testing.dart';
 
 import 'dart:typed_data';
 
+import '../../support/pcm_wav_fixture.dart';
+
 void main() {
   final config = BackendTransportConfig.fromValues(
     enabled: true,
     debugMode: true,
     baseUrl: 'http://127.0.0.1:3000/api/v1',
+  );
+
+  test(
+    'authorized local WAV uses the shared session and context headers',
+    () async {
+      late http.Request captured;
+      final wav = pcmWavFixture();
+      final client = BackendApiClient(
+        config: config,
+        httpClient: MockClient((request) async {
+          captured = request;
+          return http.Response.bytes(
+            wav,
+            200,
+            headers: {'content-type': 'audio/wav'},
+          );
+        }),
+        readSessionToken: () async => 'a' * 64,
+      );
+      final bytes = await client.sendAudio(
+        const BackendRequest(
+          method: 'GET',
+          path: '/pronunciations/audio',
+          query: {'itemId': 'item-1', 'contentVersion': '2'},
+          requiresSession: true,
+          contextVersion: '3',
+        ),
+      );
+      expect(bytes, wav);
+      expect(captured.headers['authorization'], 'Bearer ${'a' * 64}');
+      expect(captured.headers['x-environment-context-version'], '3');
+      expect(captured.headers['accept'], 'audio/wav, application/problem+json');
+    },
+  );
+
+  test(
+    'binary transport rejects non-WAV response without leaking payload',
+    () async {
+      final client = BackendApiClient(
+        config: config,
+        httpClient: MockClient(
+          (_) async => http.Response.bytes(
+            Uint8List.fromList([1, 2, 3]),
+            200,
+            headers: {'content-type': 'text/plain'},
+          ),
+        ),
+        readSessionToken: () async => 'a' * 64,
+      );
+      await expectLater(
+        client.sendAudio(
+          const BackendRequest(
+            method: 'GET',
+            path: '/pronunciations/audio',
+            requiresSession: true,
+          ),
+        ),
+        throwsA(
+          isA<BackendApiException>().having(
+            (error) => error.kind,
+            'kind',
+            BackendFailureKind.invalidResponse,
+          ),
+        ),
+      );
+    },
+  );
+
+  test(
+    'binary transport rejects a fake RIFF header with no PCM chunks',
+    () async {
+      final client = BackendApiClient(
+        config: config,
+        httpClient: MockClient(
+          (_) async => http.Response.bytes(
+            Uint8List.fromList([
+              ...'RIFF'.codeUnits,
+              ...List<int>.filled(4, 0),
+              ...'WAVE'.codeUnits,
+              ...List<int>.filled(32, 0),
+            ]),
+            200,
+            headers: {'content-type': 'audio/wav'},
+          ),
+        ),
+        readSessionToken: () async => 'a' * 64,
+      );
+      await expectLater(
+        client.sendAudio(
+          const BackendRequest(
+            method: 'GET',
+            path: '/pronunciations/audio',
+            requiresSession: true,
+          ),
+        ),
+        throwsA(
+          isA<BackendApiException>().having(
+            (error) => error.kind,
+            'kind',
+            BackendFailureKind.invalidResponse,
+          ),
+        ),
+      );
+    },
   );
 
   test('sends a scoped multipart image with contract headers', () async {

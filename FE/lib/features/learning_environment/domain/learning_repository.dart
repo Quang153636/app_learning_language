@@ -38,6 +38,7 @@ final class LearningEnvironment {
     required this.currentGoal,
     required this.pendingGoal,
     required this.goalEtag,
+    this.environmentEtag,
     required this.progress,
   });
   final String id;
@@ -46,6 +47,7 @@ final class LearningEnvironment {
   final int currentGoal;
   final int? pendingGoal;
   final String goalEtag;
+  final String? environmentEtag;
   final LearningProgress progress;
 }
 

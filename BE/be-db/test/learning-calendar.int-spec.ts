@@ -199,4 +199,97 @@ describe('C3 account learning calendar and next-day Goal with real PostgreSQL', 
       transition: false,
     });
   });
+
+  it('reads calendar twice without opening a learning day or changing its version', async () => {
+    now = new Date('2026-12-14T16:00:00Z');
+    const { actor } = await owner();
+    const first = await calendar.readCalendar(actor);
+    const second = await calendar.readCalendar(actor);
+    expect(first).toMatchObject({
+      currentZone: 'Asia/Ho_Chi_Minh',
+      pendingZone: null,
+      transitionStartedAt: null,
+      transitionEndsAt: null,
+      version: 1,
+      currentDay: null,
+    });
+    expect(second).toEqual(first);
+    expect(
+      await prisma.learningDay.count({ where: { accountId: actor.accountId } }),
+    ).toBe(0);
+    expect(
+      (
+        await prisma.learningCalendar.findUniqueOrThrow({
+          where: { accountId: actor.accountId },
+        })
+      ).version,
+    ).toBe(1);
+  });
+
+  it('returns the versioned calendar and transition projection from a timezone change', async () => {
+    now = new Date('2026-12-14T16:00:00Z');
+    const { actor } = await owner();
+    const changed = await calendar.changeTimezone(actor, 'Asia/Tokyo', 1);
+    expect(changed).toMatchObject({
+      currentZone: 'Asia/Ho_Chi_Minh',
+      pendingZone: 'Asia/Tokyo',
+      transitionStartedAt: new Date('2026-12-14T17:00:00Z'),
+      transitionEndsAt: new Date('2026-12-16T15:00:00Z'),
+      version: 2,
+      currentDay: { ordinal: 1n, zone: 'Asia/Ho_Chi_Minh', transition: false },
+    });
+    expect(await calendar.readCalendar(actor)).toEqual(changed);
+    await expect(
+      calendar.changeTimezone(actor, 'Asia/Dubai', 1),
+    ).rejects.toThrow('CALENDAR_CONFLICT');
+    await expect(
+      calendar.changeTimezone(actor, 'Asia/Dubai', 2),
+    ).rejects.toThrow('TIMEZONE_TRANSITION_PENDING');
+  });
+
+  it('accepts only one of two concurrent timezone changes for the same calendar version', async () => {
+    now = new Date('2026-12-14T16:00:00Z');
+    const { actor } = await owner();
+    const outcomes = await Promise.allSettled([
+      calendar.changeTimezone(actor, 'Asia/Tokyo', 1),
+      calendar.changeTimezone(actor, 'Asia/Dubai', 1),
+    ]);
+    expect(
+      outcomes.filter((outcome) => outcome.status === 'fulfilled'),
+    ).toHaveLength(1);
+    expect(
+      outcomes.filter((outcome) => outcome.status === 'rejected'),
+    ).toHaveLength(1);
+    const state = await calendar.readCalendar(actor);
+    expect(state.version).toBe(2);
+    expect(['Asia/Tokyo', 'Asia/Dubai']).toContain(state.pendingZone);
+    expect(
+      await prisma.learningDay.count({ where: { accountId: actor.accountId } }),
+    ).toBe(1);
+  });
+
+  it('keeps a newly registered Account without an Environment free of calendar side effects', async () => {
+    now = new Date('2026-12-14T16:00:00Z');
+    const accountId = randomUUID();
+    accounts.push(accountId);
+    await prisma.account.create({
+      data: {
+        id: accountId,
+        contactEmail: `${accountId}@example.test`,
+        contactEmailVerifiedAt: now,
+        status: 'ACTIVE',
+      },
+    });
+    const actor = { accountId } as AuthorizedAccountActor;
+    await expect(calendar.readCalendar(actor)).rejects.toThrow(
+      'CALENDAR_NOT_INITIALIZED',
+    );
+    await expect(
+      calendar.changeTimezone(actor, 'Asia/Tokyo', 1),
+    ).rejects.toThrow('CALENDAR_NOT_INITIALIZED');
+    expect(await prisma.learningCalendar.count({ where: { accountId } })).toBe(
+      0,
+    );
+    expect(await prisma.learningDay.count({ where: { accountId } })).toBe(0);
+  });
 });

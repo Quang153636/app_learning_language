@@ -10,6 +10,8 @@ String? localAuthRedirect(
 }) {
   final verified = auth.canAccessLearningAt(now);
   if (path == '/__local/home' ||
+      path == '/__local/profile' ||
+      path == '/__local/profile/settings' ||
       path == '/__local/switch-language' ||
       path == '/__local/choose-language' ||
       path == '/__local/library' ||
@@ -37,6 +39,12 @@ String? localAuthRedirect(
     }
     if (path == '/__local/home' && learning.phase == LearningPhase.empty) {
       return '/__local/choose-language';
+    }
+    if ((path == '/__local/profile' || path == '/__local/profile/settings') &&
+        learning.phase != LearningPhase.ready) {
+      return learning.phase == LearningPhase.empty
+          ? '/__local/choose-language'
+          : '/__local/switch-language';
     }
     if ((path == '/__local/library' ||
             path == '/__local/camera' ||

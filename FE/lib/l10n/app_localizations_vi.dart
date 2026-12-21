@@ -1307,6 +1307,57 @@ class AppLocalizationsVi extends AppLocalizations {
   String get localLibrarySave => 'Lưu';
 
   @override
+  String get localDeleteCollection => 'Xóa bộ sưu tập';
+
+  @override
+  String get localDeleteVocabulary => 'Xóa từ vựng';
+
+  @override
+  String get localDeleteCollectionConfirm =>
+      'Xóa bộ sưu tập này? Từ vựng bên trong vẫn được giữ.';
+
+  @override
+  String get localDeleteVocabularyConfirm =>
+      'Xóa từ vựng này? Nội dung và liên kết hiện tại sẽ bị xóa.';
+
+  @override
+  String get localDeleteConfirm => 'Xác nhận xóa';
+
+  @override
+  String get localDeleteEnvironment => 'Xóa môi trường học';
+
+  @override
+  String get localDeleteEnvironmentConfirm =>
+      'Xóa môi trường học này cùng dữ liệu học tập của nó?';
+
+  @override
+  String get localDeletePassword => 'Nhập mật khẩu để xác nhận';
+
+  @override
+  String get localDeleteEnvironmentPending =>
+      'Yêu cầu xóa đã được chấp nhận; đang dọn dữ liệu còn lại.';
+
+  @override
+  String get localDeleteEnvironmentOverdue =>
+      'Việc dọn dữ liệu đã quá hạn; chưa thể xác nhận hoàn tất.';
+
+  @override
+  String get localDeleteEnvironmentComplete =>
+      'Yêu cầu xóa đã hoàn tất trong hệ thống active.';
+
+  @override
+  String get localDeleteEnvironmentReplacement =>
+      'Chọn môi trường học thay thế';
+
+  @override
+  String get localDeleteUnknown =>
+      'Kết quả xóa chưa xác định. Vui lòng tải lại trạng thái trước khi thao tác tiếp.';
+
+  @override
+  String get localDeleteFailed =>
+      'Không thể xác nhận xóa. Vui lòng kiểm tra phiên, phiên bản và kết nối Backend.';
+
+  @override
   String get localLibraryLoadMore => 'Xem thêm';
 
   @override
@@ -1427,6 +1478,16 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get localStudyEmpty => 'Chưa có thẻ học phù hợp trong môi trường này.';
+
+  @override
+  String get localPronunciationConfirmTitle => 'Tạo phát âm mẫu local?';
+
+  @override
+  String get localPronunciationConfirmBody =>
+      'Backend local sẽ thử tạo phát âm cho từ này bằng fixture đã được cho phép. Không gửi dữ liệu lên Cloud. Nếu chưa có fixture, sẽ không có âm thanh để phát.';
+
+  @override
+  String get localPronunciationConfirmAction => 'Xác nhận';
 
   @override
   String localStudyCompleted(int count) {

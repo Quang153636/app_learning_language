@@ -93,12 +93,14 @@ final class BackendResponse {
     required this.status,
     required this.data,
     this.etag,
+    this.location,
     this.correlationId,
   });
 
   final int status;
   final Object? data;
   final String? etag;
+  final String? location;
   final String? correlationId;
 }
 
@@ -115,6 +117,79 @@ final class BackendApiClient {
   final BackendSessionTokenReader? readSessionToken;
 
   Future<BackendResponse> send(BackendRequest request) async {
+    final response = await _sendHttp(
+      request,
+      accept: 'application/json, application/problem+json',
+    );
+    return _decodeJson(response);
+  }
+
+  /// Fetches bounded local fixture media through the same guarded transport.
+  Future<Uint8List> sendAudio(BackendRequest request) async {
+    if (request.method.toUpperCase() != 'GET' ||
+        !request.requiresSession ||
+        request.jsonBody != null ||
+        request.multipartBody != null) {
+      throw const BackendApiException(kind: BackendFailureKind.invalidRequest);
+    }
+    final response = await _sendHttp(
+      request,
+      accept: 'audio/wav, application/problem+json',
+    );
+    final correlationId = response.headers['x-correlation-id'];
+    if (response.statusCode != 200 ||
+        response.headers['content-type']
+                ?.split(';')
+                .first
+                .trim()
+                .toLowerCase() !=
+            'audio/wav' ||
+        !_validLocalPcmWav(response.bodyBytes)) {
+      throw BackendApiException(
+        kind: BackendFailureKind.invalidResponse,
+        status: response.statusCode,
+        correlationId: correlationId,
+      );
+    }
+    return Uint8List.fromList(response.bodyBytes);
+  }
+
+  static bool _validLocalPcmWav(List<int> bytes) {
+    if (bytes.length < 46 ||
+        bytes.length > 1000000 ||
+        String.fromCharCodes(bytes.sublist(0, 4)) != 'RIFF' ||
+        String.fromCharCodes(bytes.sublist(8, 12)) != 'WAVE') {
+      return false;
+    }
+    int u16(int at) => bytes[at] | bytes[at + 1] << 8;
+    int u32(int at) => u16(at) | u16(at + 2) << 16;
+    if (u32(4) + 8 != bytes.length) return false;
+    var offset = 12;
+    var format = false;
+    var audio = false;
+    while (offset + 8 <= bytes.length) {
+      final name = String.fromCharCodes(bytes.sublist(offset, offset + 4));
+      final size = u32(offset + 4);
+      final start = offset + 8;
+      if (start + size > bytes.length) return false;
+      if (name == 'fmt ' && size >= 16) {
+        format =
+            u16(start) == 1 &&
+            u16(start + 2) == 1 &&
+            u32(start + 4) >= 8000 &&
+            u32(start + 4) <= 48000 &&
+            u16(start + 14) == 16;
+      }
+      if (name == 'data') audio = size >= 2 && size.isEven;
+      offset = start + size + (size.isOdd ? 1 : 0);
+    }
+    return format && audio && offset == bytes.length;
+  }
+
+  Future<http.Response> _sendHttp(
+    BackendRequest request, {
+    required String accept,
+  }) async {
     final method = request.method.toUpperCase();
     if (!const {'GET', 'POST', 'PUT', 'PATCH', 'DELETE'}.contains(method) ||
         !request.path.startsWith('/') ||
@@ -167,7 +242,7 @@ final class BackendApiClient {
     } else {
       message = http.AbortableRequest(method, uri, abortTrigger: abort.future);
     }
-    message.headers['Accept'] = 'application/json, application/problem+json';
+    message.headers['Accept'] = accept;
     if (request.requiresSession) {
       String? token;
       try {
@@ -258,11 +333,14 @@ final class BackendApiClient {
     } finally {
       timer.cancel();
     }
-
-    final correlationId = response.headers['x-correlation-id'];
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw _problem(response, correlationId);
+      throw _problem(response, response.headers['x-correlation-id']);
     }
+    return response;
+  }
+
+  BackendResponse _decodeJson(http.Response response) {
+    final correlationId = response.headers['x-correlation-id'];
     if (response.statusCode == 204) {
       if (response.bodyBytes.isNotEmpty) {
         throw BackendApiException(
@@ -297,6 +375,7 @@ final class BackendApiClient {
         status: response.statusCode,
         data: data,
         etag: response.headers['etag'],
+        location: response.headers['location'],
         correlationId: correlationId,
       );
     } on FormatException {

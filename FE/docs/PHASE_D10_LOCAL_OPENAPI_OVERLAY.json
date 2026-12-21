@@ -1,0 +1,48 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "LINGOLENS D10 scoped local Profile overlay", "version": "D10-local" },
+  "servers": [{ "url": "http://127.0.0.1:3000", "description": "Local Backend only" }],
+  "paths": {
+    "/api/v1/me/profile": {
+      "get": {
+        "operationId": "M01",
+        "security": [{ "BackendSession": [] }],
+        "responses": {
+          "200": { "description": "Private current Account Profile projection; policy, avatar and email-change fields conditional", "headers": { "ETag": { "schema": { "type": "string", "pattern": "^\"profile-[1-9][0-9]*\"$" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PrivateProfile" } } } },
+          "401": { "$ref": "#/components/responses/Problem" },
+          "default": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/api/v1/me/age-declarations": {
+      "post": {
+        "operationId": "M06",
+        "security": [{ "BackendSession": [] }],
+        "parameters": [{ "name": "If-Match", "in": "header", "required": true, "schema": { "type": "string", "pattern": "^\"profile-[1-9][0-9]*\"$" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["declaration"], "properties": { "declaration": { "type": "string", "enum": ["UNDER_18", "DECLARED_ADULT"] } } } } } },
+        "responses": {
+          "200": { "description": "Age declaration stored; Community remains ineligible", "headers": { "ETag": { "schema": { "type": "string", "pattern": "^\"profile-[1-9][0-9]*\"$" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AgeDeclaration" } } } },
+          "400": { "$ref": "#/components/responses/Problem" },
+          "401": { "$ref": "#/components/responses/Problem" },
+          "409": { "$ref": "#/components/responses/Problem" },
+          "412": { "$ref": "#/components/responses/Problem" },
+          "428": { "$ref": "#/components/responses/Problem" },
+          "default": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "BackendSession": { "type": "http", "scheme": "bearer", "description": "Opaque Backend session" } },
+    "responses": { "Problem": { "description": "Backend public error code, no credential payload", "content": { "application/problem+json": { "schema": { "type": "object", "required": ["code"], "properties": { "code": { "type": "string" } } } } } } },
+    "schemas": {
+      "PrivateProfile": { "type": "object", "required": ["accountId", "displayName", "contactEmail", "version", "ageEligibility", "ageDeclaredAt", "communityEligible", "avatar", "pendingNameRevision", "totalXp", "totalSavedWords", "environments"], "properties": {
+        "accountId": { "type": "string", "format": "uuid" }, "displayName": { "type": "string" }, "contactEmail": { "type": "string" }, "version": { "type": "integer", "minimum": 1 },
+        "ageEligibility": { "type": "string", "enum": ["UNKNOWN", "UNDER_18", "DECLARED_ADULT", "REVIEW_REQUIRED"] }, "ageDeclaredAt": { "type": "string", "format": "date-time", "nullable": true }, "communityEligible": { "type": "boolean", "enum": [false] }, "avatar": { "nullable": true },
+        "pendingNameRevision": { "type": "object", "nullable": true, "required": ["id", "proposedName", "status"], "properties": { "id": { "type": "string", "format": "uuid" }, "proposedName": { "type": "string" }, "status": { "type": "string", "enum": ["PENDING"] } } },
+        "totalXp": { "type": "integer", "minimum": 0 }, "totalSavedWords": { "type": "integer", "minimum": 0 }, "environments": { "type": "array", "items": { "type": "object", "required": ["id", "language", "active", "xp", "savedWords"], "properties": { "id": { "type": "string", "format": "uuid" }, "language": { "type": "string", "enum": ["EN", "ZH", "JA", "KO"] }, "active": { "type": "boolean" }, "xp": { "type": "integer", "minimum": 0 }, "savedWords": { "type": "integer", "minimum": 0 } } } }
+      } },
+      "AgeDeclaration": { "type": "object", "required": ["ageEligibility", "communityEligible", "version", "declaredAt"], "properties": { "ageEligibility": { "type": "string", "enum": ["UNDER_18", "DECLARED_ADULT"] }, "communityEligible": { "type": "boolean", "enum": [false] }, "version": { "type": "integer", "minimum": 1 }, "declaredAt": { "type": "string", "format": "date-time" } } }
+    }
+  }
+}

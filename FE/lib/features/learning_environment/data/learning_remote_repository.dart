@@ -200,6 +200,7 @@ final class LearningRemoteRepository implements LearningRepository {
       currentGoal: _goal(data, 'currentGoal'),
       pendingGoal: _nullableGoal(data, 'pendingGoal'),
       goalEtag: goalEtag,
+      environmentEtag: _string(data, 'environmentEtag', _environmentTag),
       progress: progress,
     );
   }

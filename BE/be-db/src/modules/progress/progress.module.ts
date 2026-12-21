@@ -14,6 +14,7 @@ import { LearningEnvironmentModule } from '../learning-environment/learning-envi
 import { OwnedEnvironmentController } from '../learning-environment/environment.controller';
 import { ProgressStatisticsService } from './progress-statistics.service';
 import { ProgressStatisticsController } from './progress-statistics.controller';
+import { LearningCalendarController } from './learning-calendar.controller';
 
 @Module({
   imports: [PersistenceModule, IdentityAccessModule, LearningEnvironmentModule],
@@ -30,6 +31,7 @@ import { ProgressStatisticsController } from './progress-statistics.controller';
     ProgressOverviewController,
     ProgressStatisticsController,
     OwnedEnvironmentController,
+    LearningCalendarController,
   ],
   exports: [GoalService, LearningCalendarService, PracticeProgressService, ProgressOverviewService],
 })

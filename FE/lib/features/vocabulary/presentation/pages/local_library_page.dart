@@ -11,8 +11,12 @@ import '../../../auth/presentation/auth_session_controller.dart';
 import '../../../learning_environment/presentation/learning_scope_controller.dart';
 import '../../../learning_environment/presentation/pages/local_learning_pages.dart';
 import '../../domain/library_repository.dart';
+import '../../domain/pronunciation_repository.dart';
+import '../../data/local_pronunciation_playback.dart';
 import '../library_providers.dart';
 import '../library_error_message.dart';
+import '../pronunciation_flow.dart';
+import '../pronunciation_providers.dart';
 import 'vocabulary_library_page.dart';
 
 LibraryScope? currentLibraryScope(WidgetRef ref) {
@@ -53,10 +57,96 @@ class _LocalLibraryPageState extends ConsumerState<LocalLibraryPage> {
   String? _selectedCollectionId;
   String? _mutationError;
   LibraryScope? _renderScope;
+  final Map<String, PronunciationFlow> _audioFlows = {};
+  Map<String, int> _visibleAudioVersions = {};
+  LocalPronunciationPlayback? _audioPlayback;
+
+  String _audioKey(LibraryItem item) => '${item.id}:${item.contentVersion}';
+
+  void _clearAudio() {
+    for (final flow in _audioFlows.values) {
+      flow.dispose();
+    }
+    _audioFlows.clear();
+    _visibleAudioVersions = {};
+  }
+
+  void _stopAudioOnNavigation() {
+    if (_audioPlayback case final playback?) unawaited(playback.stop());
+  }
+
+  void _syncAudio(LibraryScope scope, List<LibraryItem> items) {
+    if (!_stillCurrent(scope)) return;
+    final keys = items.map(_audioKey).toSet();
+    for (final key in _audioFlows.keys.toList()) {
+      if (!keys.contains(key)) _audioFlows.remove(key)?.dispose();
+    }
+    for (final item in items) {
+      final key = _audioKey(item);
+      if (_audioFlows.containsKey(key)) continue;
+      final playback = _audioPlayback ??= LocalPronunciationPlayback();
+      final flow = PronunciationFlow(
+        ref.read(pronunciationRepositoryProvider),
+        playback,
+        target: PronunciationTarget.item(item.id, item.contentVersion),
+        contextVersion: scope.contextVersion,
+        stillCurrent: () =>
+            _stillCurrent(scope) &&
+            _visibleAudioVersions[item.id] == item.contentVersion,
+      );
+      _audioFlows[key] = flow;
+      flow.addListener(() {
+        if (_stillCurrent(scope) && mounted) setState(() {});
+      });
+      unawaited(
+        flow.load().then((_) async {
+          final error = flow.value.error;
+          if (error != null && _stillCurrent(scope)) {
+            await _handleError(scope, error);
+          }
+        }),
+      );
+    }
+  }
+
+  Future<void> _onAudio(LibraryScope scope, LibraryItem item) async {
+    final flow = _audioFlows[_audioKey(item)];
+    if (flow == null || !_stillCurrent(scope)) return;
+    final status = flow.value.availability?.status;
+    if (status == AudioStatus.unavailable) {
+      final strings = AppLocalizations.of(context);
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(strings.localPronunciationConfirmTitle),
+          content: Text(strings.localPronunciationConfirmBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(strings.localChooseCancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(strings.localPronunciationConfirmAction),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !_stillCurrent(scope)) return;
+      await flow.request();
+    } else if (status == AudioStatus.available) {
+      await flow.play();
+    }
+    if (!_stillCurrent(scope)) return;
+    final error = flow.value.error;
+    if (error != null) await _handleError(scope, error, mutation: true);
+  }
 
   @override
   void dispose() {
     _searchTimer?.cancel();
+    _clearAudio();
+    if (_audioPlayback case final playback?) unawaited(playback.dispose());
     super.dispose();
   }
 
@@ -211,13 +301,86 @@ class _LocalLibraryPageState extends ConsumerState<LocalLibraryPage> {
     }
   }
 
+  Future<void> _deleteCollection(
+    LibraryScope scope,
+    LibraryCollection group,
+  ) async {
+    if (_mutating || !_stillCurrent(scope)) return;
+    final strings = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(strings.localDeleteCollection),
+        content: Text(strings.localDeleteCollectionConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(strings.localChooseCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(strings.localDeleteConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !_stillCurrent(scope)) return;
+    setState(() {
+      _mutating = true;
+      _mutationError = null;
+    });
+    try {
+      await ref
+          .read(libraryDeletionRepositoryProvider)
+          .deleteCollection(
+            collectionId: group.id,
+            contextVersion: scope.contextVersion,
+            etag: group.etag,
+          );
+      if (!_stillCurrent(scope)) return;
+      ref.invalidate(libraryCollectionsProvider);
+      ref.invalidate(libraryPageProvider);
+      unawaited(
+        ref.read(learningScopeControllerProvider.notifier).refreshProgress(),
+      );
+      setState(() {
+        if (_selectedCollectionId == group.id) {
+          _selectedCollectionId = null;
+          query = LibraryQuery(
+            search: query.search,
+            sort: query.sort,
+            status: query.status,
+          );
+        }
+        _extra = [];
+        _nextCursor = null;
+        _hasMore = false;
+      });
+    } catch (error) {
+      if (_stillCurrent(scope)) {
+        ref.invalidate(libraryCollectionsProvider);
+        ref.invalidate(libraryPageProvider);
+        await _handleError(scope, error, mutation: true);
+      }
+    } finally {
+      if (mounted) setState(() => _mutating = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scope = currentLibraryScope(ref);
     final learning = ref.watch(learningScopeControllerProvider);
-    if (scope == null) return const LocalLearningGatePage();
+    if (scope == null) {
+      if (_renderScope != null) {
+        _clearAudio();
+        _renderScope = null;
+      }
+      return const LocalLearningGatePage();
+    }
     if (_renderScope != scope) {
       _searchTimer?.cancel();
+      _clearAudio();
       _renderScope = scope;
       query = const LibraryQuery();
       filter = 0;
@@ -247,6 +410,12 @@ class _LocalLibraryPageState extends ConsumerState<LocalLibraryPage> {
       ...?pageData?.items,
       if (_extraScope == scope && _extraQuery == query) ..._extra,
     ];
+    _visibleAudioVersions = {
+      for (final item in items) item.id: item.contentVersion,
+    };
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _syncAudio(scope, items),
+    );
     final hasMore = _extraScope == scope && _extraQuery == query
         ? _hasMore
         : (pageData?.hasMore ?? false);
@@ -276,6 +445,9 @@ class _LocalLibraryPageState extends ConsumerState<LocalLibraryPage> {
                 LibraryStatus.mastered => LibraryWordStatus.learned,
                 _ => LibraryWordStatus.learning,
               },
+              audioStatus: _audioFlows[_audioKey(item)]?.value.busy == true
+                  ? null
+                  : _audioFlows[_audioKey(item)]?.value.availability?.status,
             ),
           )
           .toList(),
@@ -341,7 +513,14 @@ class _LocalLibraryPageState extends ConsumerState<LocalLibraryPage> {
           ),
         );
       },
-      onWord: (id) => context.push('/__local/vocabulary/$id'),
+      onAudio: (id) {
+        final item = items.where((candidate) => candidate.id == id).firstOrNull;
+        if (item != null) unawaited(_onAudio(scope, item));
+      },
+      onWord: (id) {
+        _stopAudioOnNavigation();
+        context.push('/__local/vocabulary/$id');
+      },
       onCreateCollection: () async {
         final name = await _askName();
         if (name != null && _stillCurrent(scope)) {
@@ -369,6 +548,10 @@ class _LocalLibraryPageState extends ConsumerState<LocalLibraryPage> {
           });
         }
       },
+      onDeleteCollection: (id) {
+        final group = groupData?.where((c) => c.id == id).firstOrNull;
+        if (group != null) unawaited(_deleteCollection(scope, group));
+      },
       onRetry: () {
         setState(() => _mutationError = null);
         ref.invalidate(libraryPageProvider((scope, query)));
@@ -384,24 +567,39 @@ class _LocalLibraryPageState extends ConsumerState<LocalLibraryPage> {
       ),
       languageCode: learning.active!.language,
       runtime: runtime,
-      onFlashcard: () => context.push(
-        _selectedCollectionId == null
-            ? '/__local/flashcard'
-            : '/__local/flashcard?collectionId=$_selectedCollectionId',
-      ),
-      onQuiz: () => context.push(
-        _selectedCollectionId == null
-            ? '/__local/quiz'
-            : '/__local/quiz?collectionId=$_selectedCollectionId',
-      ),
-      onHome: () => context.go('/__local/home'),
+      onFlashcard: () {
+        _stopAudioOnNavigation();
+        context.push(
+          _selectedCollectionId == null
+              ? '/__local/flashcard'
+              : '/__local/flashcard?collectionId=$_selectedCollectionId',
+        );
+      },
+      onQuiz: () {
+        _stopAudioOnNavigation();
+        context.push(
+          _selectedCollectionId == null
+              ? '/__local/quiz'
+              : '/__local/quiz?collectionId=$_selectedCollectionId',
+        );
+      },
+      onHome: () {
+        _stopAudioOnNavigation();
+        context.go('/__local/home');
+      },
       onCommunity: () => ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppLocalizations.of(context).localHomeFeaturePending),
         ),
       ),
-      onCamera: () => context.go('/__local/camera'),
-      onLanguageSelect: (_) => context.go('/__local/switch-language'),
+      onCamera: () {
+        _stopAudioOnNavigation();
+        context.go('/__local/camera');
+      },
+      onLanguageSelect: (_) {
+        _stopAudioOnNavigation();
+        context.go('/__local/switch-language');
+      },
       onProfile: () => ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppLocalizations.of(context).localHomeFeaturePending),

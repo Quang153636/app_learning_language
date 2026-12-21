@@ -16,10 +16,16 @@ import { PrismaService } from '../src/platform/persistence/prisma.service';
 import { CameraMediaStore } from '../src/modules/camera/camera-media.store';
 import { CameraWorker } from '../src/modules/camera/camera.worker';
 import { OBJECT_DETECTION_PORT } from '../src/modules/camera/ai-ports';
-import { VOCABULARY_GENERATION_PORT, FixtureVocabularyGenerationAdapter } from '../src/modules/vocabulary/generation.port';
+import {
+  VOCABULARY_GENERATION_PORT,
+  FixtureVocabularyGenerationAdapter,
+} from '../src/modules/vocabulary/generation.port';
 import { VocabularyWorker } from '../src/modules/vocabulary/vocabulary.worker';
 import { PronunciationWorker } from '../src/modules/vocabulary/pronunciation.worker';
-import { FixtureTtsAdapter, TTS_PORT } from '../src/modules/vocabulary/tts.port';
+import {
+  FixtureTtsAdapter,
+  TTS_PORT,
+} from '../src/modules/vocabulary/tts.port';
 import type { VocabularyContent } from '../src/modules/vocabulary/domain/vocabulary-content';
 import { PracticeProgressService } from '../src/modules/progress/practice-progress.service';
 import { PROGRESS_CLOCK } from '../src/modules/progress/learning-calendar.service';
@@ -28,30 +34,100 @@ import { ENVIRONMENT_DELETE_CLOCK } from '../src/flows/environment-lifecycle/del
 import { CommunityContentService } from '../src/modules/community/community-content.service';
 import { ModerationService } from '../src/modules/moderation/moderation.service';
 
-const localContract = JSON.parse(readFileSync(path.resolve(process.cwd(), '../../FE/docs/PHASE_C7_3_LOCAL_OPENAPI.json'), 'utf8')) as {
-  paths: Record<string, Record<string, { operationId: string; responses: Record<string, { content?: Record<string, { schema: object }> }> }>>;
+const localContract = JSON.parse(
+  readFileSync(
+    path.resolve(process.cwd(), '../../FE/docs/PHASE_C7_3_LOCAL_OPENAPI.json'),
+    'utf8',
+  ),
+) as {
+  paths: Record<
+    string,
+    Record<
+      string,
+      {
+        operationId: string;
+        responses: Record<
+          string,
+          { content?: Record<string, { schema: object }> }
+        >;
+      }
+    >
+  >;
   components: object;
 };
 const contractValidator = new Ajv({ strict: false, allErrors: true });
-contractValidator.addFormat('uuid', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu);
-contractValidator.addFormat('date-time', { type: 'string', validate: (value: string) => !Number.isNaN(Date.parse(value)) && value.endsWith('Z') });
+contractValidator.addFormat(
+  'uuid',
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu,
+);
+contractValidator.addFormat('date-time', {
+  type: 'string',
+  validate: (value: string) =>
+    !Number.isNaN(Date.parse(value)) && value.endsWith('Z'),
+});
 contractValidator.addFormat('email', /^[^@\s]+@[^@\s]+$/u);
-contractValidator.addFormat('password', { type: 'string', validate: () => true });
-const responseValidators = new Map<string, ReturnType<typeof contractValidator.compile>>();
+contractValidator.addFormat('password', {
+  type: 'string',
+  validate: () => true,
+});
+const responseValidators = new Map<
+  string,
+  ReturnType<typeof contractValidator.compile>
+>();
 for (const pathItem of Object.values(localContract.paths)) {
   for (const operation of Object.values(pathItem)) {
     for (const [status, response] of Object.entries(operation.responses)) {
       const schema = response.content?.['application/json']?.schema;
-      if (schema) responseValidators.set(`${operation.operationId}:${status}`,
-        contractValidator.compile({ ...schema, components: localContract.components }));
+      if (schema)
+        responseValidators.set(
+          `${operation.operationId}:${status}`,
+          contractValidator.compile({
+            ...schema,
+            components: localContract.components,
+          }),
+        );
     }
   }
 }
+const d9dContract = JSON.parse(
+  readFileSync(
+    path.resolve(
+      process.cwd(),
+      '../../FE/docs/PHASE_D9D_LOCAL_OPENAPI_OVERLAY.json',
+    ),
+    'utf8',
+  ),
+) as {
+  paths: Record<
+    string,
+    Record<
+      string,
+      {
+        responses: Record<
+          string,
+          { content?: Record<string, { schema: object }> }
+        >;
+      }
+    >
+  >;
+  components: object;
+};
+const d9dCalendarSchema =
+  d9dContract.paths['/api/v1/me/learning-calendar'].get.responses['200']
+    .content?.['application/json'].schema;
+if (!d9dCalendarSchema) throw new Error('D9D_OPENAPI_RESPONSE_MISSING');
+const validateD9dCalendar = contractValidator.compile({
+  ...d9dCalendarSchema,
+  components: d9dContract.components,
+});
 
 function expectLocalResponse(id: string, status: number, body: unknown): void {
   const validate = responseValidators.get(`${id}:${status}`);
   if (!validate) throw new Error(`OPENAPI_RESPONSE_MISSING:${id}:${status}`);
-  if (!validate(body)) throw new Error(`OPENAPI_RESPONSE_MISMATCH:${id}:${JSON.stringify(validate.errors)}`);
+  if (!validate(body))
+    throw new Error(
+      `OPENAPI_RESPONSE_MISMATCH:${id}:${JSON.stringify(validate.errors)}`,
+    );
 }
 
 describe('Authentication HTTP slice', () => {
@@ -79,10 +155,22 @@ describe('Authentication HTTP slice', () => {
       .overrideProvider(ENVIRONMENT_DELETE_CLOCK)
       .useValue(() => deletionNow ?? new Date())
       .overrideProvider(OBJECT_DETECTION_PORT)
-      .useValue({ detect: async () => [
-        { instanceId: 'block-1', label: 'red block', box: { x1: 0.1, y1: 0.1, x2: 0.3, y2: 0.8 }, uncertainty: 'LOW' },
-        { instanceId: 'block-2', label: 'red block', box: { x1: 0.6, y1: 0.1, x2: 0.8, y2: 0.8 }, uncertainty: 'LOW' },
-      ] })
+      .useValue({
+        detect: async () => [
+          {
+            instanceId: 'block-1',
+            label: 'red block',
+            box: { x1: 0.1, y1: 0.1, x2: 0.3, y2: 0.8 },
+            uncertainty: 'LOW',
+          },
+          {
+            instanceId: 'block-2',
+            label: 'red block',
+            box: { x1: 0.6, y1: 0.1, x2: 0.8, y2: 0.8 },
+            uncertainty: 'LOW',
+          },
+        ],
+      })
       .overrideProvider(VOCABULARY_GENERATION_PORT)
       .useValue(new FixtureVocabularyGenerationAdapter(vocabularyFixtures))
       .overrideProvider(TTS_PORT)
@@ -113,30 +201,97 @@ describe('Authentication HTTP slice', () => {
       await prisma.registrationAttempt.deleteMany({ where: { emailKey } });
       await prisma.otpRateState.deleteMany({ where: { emailKey } });
       if (claim?.accountId) {
-        const deletionIds = (await prisma.environmentDeletionReceipt.findMany({ where: { accountId: claim.accountId }, select: { id: true } })).map((row) => row.id);
-        await prisma.durableJob.deleteMany({ where: { jobKind: 'ENVIRONMENT_DELETE_MEDIA', sourceRef: { in: deletionIds } } });
-        await prisma.moderationDecision.deleteMany({ where: { case: { subjectAccountId: claim.accountId } } });
-        await prisma.moderationCase.deleteMany({ where: { subjectAccountId: claim.accountId } });
-        await prisma.communityInteraction.deleteMany({ where: { OR: [
-          { actorAccountId: claim.accountId }, { post: { authorAccountId: claim.accountId } },
-        ] } });
-        await prisma.communityPost.updateMany({ where: { authorAccountId: claim.accountId }, data: { acceptedRevisionId: null } });
-        await prisma.communityComment.updateMany({ where: { authorAccountId: claim.accountId }, data: { acceptedRevisionId: null, parentCommentId: null } });
-        await prisma.communityContentRevision.deleteMany({ where: { authorAccountId: claim.accountId } });
-        await prisma.communityComment.deleteMany({ where: { authorAccountId: claim.accountId } });
-        await prisma.communityPost.deleteMany({ where: { authorAccountId: claim.accountId } });
-        await prisma.notificationInbox.deleteMany({ where: { recipientAccountId: claim.accountId } });
-        await prisma.notificationPreference.deleteMany({ where: { accountId: claim.accountId } });
-        await prisma.accountBlock.deleteMany({ where: { OR: [{ blockerAccountId: claim.accountId }, { blockedAccountId: claim.accountId }] } });
-        await prisma.profilePolicyAction.deleteMany({ where: { accountId: claim.accountId } });
-        const captures = await prisma.cameraRequest.findMany({ where: { accountId: claim.accountId } });
-        const drafts = await prisma.vocabularyDraft.findMany({ where: { accountId: claim.accountId }, select: { id: true } });
-        const assets = await prisma.cameraMedia.findMany({ where: { requestId: { in: captures.map((item) => item.id) } } });
-        for (const asset of assets) await app.get(CameraMediaStore).remove(asset.privateObjectKey);
-        await prisma.durableJob.deleteMany({ where: { sourceRef: { in: [...captures.map((item) => item.id), ...drafts.map((item) => item.id)] } } });
-        await prisma.detectionCandidate.deleteMany({ where: { requestId: { in: captures.map((item) => item.id) } } });
-        await prisma.cameraMedia.deleteMany({ where: { requestId: { in: captures.map((item) => item.id) } } });
-        await prisma.cameraRequest.deleteMany({ where: { accountId: claim.accountId } });
+        const deletionIds = (
+          await prisma.environmentDeletionReceipt.findMany({
+            where: { accountId: claim.accountId },
+            select: { id: true },
+          })
+        ).map((row) => row.id);
+        await prisma.durableJob.deleteMany({
+          where: {
+            jobKind: 'ENVIRONMENT_DELETE_MEDIA',
+            sourceRef: { in: deletionIds },
+          },
+        });
+        await prisma.moderationDecision.deleteMany({
+          where: { case: { subjectAccountId: claim.accountId } },
+        });
+        await prisma.moderationCase.deleteMany({
+          where: { subjectAccountId: claim.accountId },
+        });
+        await prisma.communityInteraction.deleteMany({
+          where: {
+            OR: [
+              { actorAccountId: claim.accountId },
+              { post: { authorAccountId: claim.accountId } },
+            ],
+          },
+        });
+        await prisma.communityPost.updateMany({
+          where: { authorAccountId: claim.accountId },
+          data: { acceptedRevisionId: null },
+        });
+        await prisma.communityComment.updateMany({
+          where: { authorAccountId: claim.accountId },
+          data: { acceptedRevisionId: null, parentCommentId: null },
+        });
+        await prisma.communityContentRevision.deleteMany({
+          where: { authorAccountId: claim.accountId },
+        });
+        await prisma.communityComment.deleteMany({
+          where: { authorAccountId: claim.accountId },
+        });
+        await prisma.communityPost.deleteMany({
+          where: { authorAccountId: claim.accountId },
+        });
+        await prisma.notificationInbox.deleteMany({
+          where: { recipientAccountId: claim.accountId },
+        });
+        await prisma.notificationPreference.deleteMany({
+          where: { accountId: claim.accountId },
+        });
+        await prisma.accountBlock.deleteMany({
+          where: {
+            OR: [
+              { blockerAccountId: claim.accountId },
+              { blockedAccountId: claim.accountId },
+            ],
+          },
+        });
+        await prisma.profilePolicyAction.deleteMany({
+          where: { accountId: claim.accountId },
+        });
+        const captures = await prisma.cameraRequest.findMany({
+          where: { accountId: claim.accountId },
+        });
+        const drafts = await prisma.vocabularyDraft.findMany({
+          where: { accountId: claim.accountId },
+          select: { id: true },
+        });
+        const assets = await prisma.cameraMedia.findMany({
+          where: { requestId: { in: captures.map((item) => item.id) } },
+        });
+        for (const asset of assets)
+          await app.get(CameraMediaStore).remove(asset.privateObjectKey);
+        await prisma.durableJob.deleteMany({
+          where: {
+            sourceRef: {
+              in: [
+                ...captures.map((item) => item.id),
+                ...drafts.map((item) => item.id),
+              ],
+            },
+          },
+        });
+        await prisma.detectionCandidate.deleteMany({
+          where: { requestId: { in: captures.map((item) => item.id) } },
+        });
+        await prisma.cameraMedia.deleteMany({
+          where: { requestId: { in: captures.map((item) => item.id) } },
+        });
+        await prisma.cameraRequest.deleteMany({
+          where: { accountId: claim.accountId },
+        });
         await prisma.dailyItemCredit.deleteMany({
           where: { environmentDay: { accountId: claim.accountId } },
         });
@@ -167,7 +322,9 @@ describe('Authentication HTTP slice', () => {
         await prisma.vocabularyItem.deleteMany({
           where: { accountId: claim.accountId },
         });
-        await prisma.vocabularyDraft.deleteMany({ where: { accountId: claim.accountId } });
+        await prisma.vocabularyDraft.deleteMany({
+          where: { accountId: claim.accountId },
+        });
         await prisma.operationReceipt.deleteMany({
           where: { scopeId: claim.accountId },
         });
@@ -195,9 +352,15 @@ describe('Authentication HTTP slice', () => {
         await prisma.passwordCredential.deleteMany({
           where: { accountId: claim.accountId },
         });
-        await prisma.profileNameRevision.deleteMany({ where: { accountId: claim.accountId } });
-        await prisma.profile.deleteMany({ where: { accountId: claim.accountId } });
-        await prisma.environmentDeletionReceipt.deleteMany({ where: { accountId: claim.accountId } });
+        await prisma.profileNameRevision.deleteMany({
+          where: { accountId: claim.accountId },
+        });
+        await prisma.profile.deleteMany({
+          where: { accountId: claim.accountId },
+        });
+        await prisma.environmentDeletionReceipt.deleteMany({
+          where: { accountId: claim.accountId },
+        });
         await prisma.account.deleteMany({ where: { id: claim.accountId } });
       }
     }
@@ -238,353 +401,1429 @@ describe('Authentication HTTP slice', () => {
     return login.body.token as string;
   }
 
+  it('P04 and P05 reject a registered Account before E02 initializes its calendar', async () => {
+    const token = await registeredSession();
+    const headers = { Authorization: `Bearer ${token}` };
+    const session = await request(app.getHttpServer())
+      .get('/api/v1/me/session')
+      .set(headers)
+      .expect(200);
+    const read = await request(app.getHttpServer())
+      .get('/api/v1/me/learning-calendar')
+      .set(headers)
+      .expect(409);
+    expect(read.body.code).toBe('CALENDAR_NOT_INITIALIZED');
+    const change = await request(app.getHttpServer())
+      .put('/api/v1/me/learning-timezone')
+      .set(headers)
+      .set('If-Match', '"calendar-1"')
+      .send({ zone: 'Asia/Tokyo' })
+      .expect(409);
+    expect(change.body.code).toBe('CALENDAR_NOT_INITIALIZED');
+    expect(
+      await prisma.learningCalendar.count({
+        where: { accountId: session.body.accountId },
+      }),
+    ).toBe(0);
+    expect(
+      await prisma.learningDay.count({
+        where: { accountId: session.body.accountId },
+      }),
+    ).toBe(0);
+  });
+
+  it('P04 reads the authenticated Account calendar without creating a day', async () => {
+    const token = await registeredSession();
+    const headers = { Authorization: `Bearer ${token}` };
+    await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set(headers)
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        language: 'EN',
+        goal: 5,
+        confirmedLearningZone: 'Asia/Ho_Chi_Minh',
+      })
+      .expect(201);
+    const session = await request(app.getHttpServer())
+      .get('/api/v1/me/session')
+      .set(headers)
+      .expect(200);
+    await request(app.getHttpServer())
+      .get('/api/v1/me/learning-calendar')
+      .expect(401);
+    const first = await request(app.getHttpServer())
+      .get('/api/v1/me/learning-calendar')
+      .set(headers)
+      .expect(200);
+    const second = await request(app.getHttpServer())
+      .get('/api/v1/me/learning-calendar')
+      .set(headers)
+      .expect(200);
+    expect(first.headers.etag).toBe('"calendar-1"');
+    expect(first.body).toEqual({
+      currentZone: 'Asia/Ho_Chi_Minh',
+      pendingZone: null,
+      transitionStartedAt: null,
+      transitionEndsAt: null,
+      version: 1,
+      currentDay: null,
+    });
+    expect(validateD9dCalendar(first.body)).toBe(true);
+    expect(second.body).toEqual(first.body);
+    expect(
+      await prisma.learningDay.count({
+        where: { accountId: session.body.accountId },
+      }),
+    ).toBe(0);
+  });
+
+  it('P05 requires a calendar ETag and returns the Backend transition without rewriting the old day', async () => {
+    const token = await registeredSession();
+    const headers = { Authorization: `Bearer ${token}` };
+    await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set(headers)
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        language: 'EN',
+        goal: 5,
+        confirmedLearningZone: 'Asia/Ho_Chi_Minh',
+      })
+      .expect(201);
+    logicalNow = new Date('2026-12-14T16:00:00Z');
+    try {
+      const before = await request(app.getHttpServer())
+        .get('/api/v1/me/learning-calendar')
+        .set(headers)
+        .expect(200);
+      const url = '/api/v1/me/learning-timezone';
+      await request(app.getHttpServer())
+        .put(url)
+        .set(headers)
+        .send({ zone: 'Asia/Tokyo' })
+        .expect(400);
+      await request(app.getHttpServer())
+        .put(url)
+        .set(headers)
+        .set('If-Match', 'calendar-1')
+        .send({ zone: 'Asia/Tokyo' })
+        .expect(400);
+      await request(app.getHttpServer())
+        .put(url)
+        .set(headers)
+        .set('If-Match', before.headers.etag)
+        .send({ zone: 'Not/A_Zone' })
+        .expect(400);
+      const changed = await request(app.getHttpServer())
+        .put(url)
+        .set(headers)
+        .set('If-Match', before.headers.etag)
+        .send({ zone: 'Asia/Tokyo' })
+        .expect(200);
+      expect(changed.headers.etag).toBe('"calendar-2"');
+      expect(changed.body).toMatchObject({
+        currentZone: 'Asia/Ho_Chi_Minh',
+        pendingZone: 'Asia/Tokyo',
+        transitionStartedAt: '2026-12-14T17:00:00.000Z',
+        transitionEndsAt: '2026-12-16T15:00:00.000Z',
+        version: 2,
+        currentDay: {
+          ordinal: '1',
+          zone: 'Asia/Ho_Chi_Minh',
+          transition: false,
+        },
+      });
+      expect(validateD9dCalendar(changed.body)).toBe(true);
+      const read = await request(app.getHttpServer())
+        .get('/api/v1/me/learning-calendar')
+        .set(headers)
+        .expect(200);
+      expect(read.body).toEqual(changed.body);
+      await request(app.getHttpServer())
+        .put(url)
+        .set(headers)
+        .set('If-Match', before.headers.etag)
+        .send({ zone: 'Asia/Dubai' })
+        .expect(409);
+      await request(app.getHttpServer())
+        .put(url)
+        .set(headers)
+        .set('If-Match', changed.headers.etag)
+        .send({ zone: 'Asia/Dubai' })
+        .expect(409);
+    } finally {
+      logicalNow = null;
+    }
+  });
+
   it('E05 accepts exact owner deletion with reauthentication and switches to the chosen surviving Environment', async () => {
     const token = await registeredSession();
     const headers = { Authorization: `Bearer ${token}` };
-    const first = await request(app.getHttpServer()).post('/api/v1/me/environments').set(headers)
-      .set('Idempotency-Key', randomUUID()).send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' }).expect(201);
-    const second = await request(app.getHttpServer()).post('/api/v1/me/environments').set(headers)
-      .set('Idempotency-Key', randomUUID()).send({ language: 'ZH', goal: 10 }).expect(201);
-    const session = await request(app.getHttpServer()).get('/api/v1/me/session').set(headers).expect(200);
+    const first = await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set(headers)
+      .set('Idempotency-Key', randomUUID())
+      .send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' })
+      .expect(201);
+    const second = await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set(headers)
+      .set('Idempotency-Key', randomUUID())
+      .send({ language: 'ZH', goal: 10 })
+      .expect(201);
+    const session = await request(app.getHttpServer())
+      .get('/api/v1/me/session')
+      .set(headers)
+      .expect(200);
     const accountId = session.body.accountId as string;
     const sessionId = session.body.sessionId as string;
-    const item = await prisma.vocabularyItem.create({ data: { accountId, environmentId: first.body.id,
-      term: 'cup', termKey: 'cup', meaningVi: 'cốc', exampleTarget: 'A cup.', exampleVi: 'Một cái cốc.' } });
-    const survivingItem = await prisma.vocabularyItem.create({ data: { accountId, environmentId: second.body.id,
-      term: '本', termKey: '本', meaningVi: 'sách', exampleTarget: '本です。', exampleVi: 'Đó là sách.' } });
-    const collection = await prisma.collection.create({ data: { accountId, environmentId: first.body.id, name: 'Objects', nameKey: 'objects' } });
-    await prisma.collectionMembership.create({ data: { environmentId: first.body.id, collectionId: collection.id, vocabularyItemId: item.id } });
-    const day = await prisma.learningDay.create({ data: { accountId, ordinal: 1n,
-      startsAt: new Date('2026-12-18T00:00:00Z'), endsAt: new Date('2026-12-20T00:00:00Z'), zoneName: 'UTC', calendarLabel: '2026-12-18' } });
-    const environmentDay = await prisma.environmentDay.create({ data: { accountId, environmentId: first.body.id,
-      learningDayId: day.id, goalTarget: 5, distinctPracticedCount: 1, xpTotal: 5 } });
-    const survivingDay = await prisma.environmentDay.create({ data: { accountId, environmentId: second.body.id,
-      learningDayId: day.id, goalTarget: 10, distinctPracticedCount: 0, xpTotal: 0 } });
-    const study = await prisma.studySession.create({ data: { accountId, environmentId: first.body.id, originSessionId: sessionId,
-      contextVersion: 1n, mode: 'FLASHCARD', sourceKind: 'ALL', status: 'COMPLETED' } });
-    const question = await prisma.studyQuestion.create({ data: { environmentId: first.body.id, sessionId: study.id,
-      vocabularyItemId: item.id, itemMaterialVersion: 1, sequence: 1, front: 'cup', back: 'cốc', status: 'ANSWERED' } });
-    const assessment = await prisma.studyAssessment.create({ data: { questionId: question.id, accountId, environmentId: first.body.id,
-      learningDayId: day.id, originalSequence: 1n, effectiveKind: 'POSITIVE', rating: 'REMEMBERED' } });
-    await prisma.dailyItemCredit.create({ data: { environmentDayId: environmentDay.id, environmentId: first.body.id,
-      vocabularyItemId: item.id, sourceAssessmentId: assessment.id, xpAwarded: 5 } });
-    await prisma.vocabularyProgress.create({ data: { vocabularyItemId: item.id, environmentId: first.body.id,
-      materialVersion: 1, status: 'LEARNING', lastResultId: assessment.id } });
-    const removedPost = await prisma.communityPost.create({ data: { authorAccountId: accountId,
-      originEnvironmentId: first.body.id, languageCode: 'EN', visibility: 'PENDING' } });
-    const removedRevision = await prisma.communityContentRevision.create({ data: { authorAccountId: accountId,
-      originEnvironmentId: first.body.id, postId: removedPost.id, revisionNo: 1, title: 'Objects', body: 'A cup.', status: 'ACCEPTED' } });
-    await prisma.communityPost.update({ where: { id: removedPost.id }, data: { acceptedRevisionId: removedRevision.id, title: 'Objects', body: 'A cup.', visibility: 'VISIBLE' } });
-    const dependentComment = await prisma.communityComment.create({ data: { postId: removedPost.id, authorAccountId: accountId,
-      originEnvironmentId: second.body.id, visibility: 'PENDING' } });
-    await prisma.communityContentRevision.create({ data: { authorAccountId: accountId, originEnvironmentId: second.body.id,
-      commentId: dependentComment.id, revisionNo: 1, body: 'Related reply', status: 'PENDING' } });
-    const survivingPost = await prisma.communityPost.create({ data: { authorAccountId: accountId,
-      originEnvironmentId: second.body.id, languageCode: 'ZH', visibility: 'PENDING' } });
-    await prisma.moderationCase.create({ data: { caseKind: 'REVIEW', subjectAccountId: accountId,
-      subjectEnvironmentId: first.body.id, targetKind: 'POST', targetId: removedPost.id,
-      targetRevisionId: removedRevision.id, targetVersion: 1, reasonCode: 'SCREENING', status: 'UNDER_REVIEW' } });
+    const item = await prisma.vocabularyItem.create({
+      data: {
+        accountId,
+        environmentId: first.body.id,
+        term: 'cup',
+        termKey: 'cup',
+        meaningVi: 'cốc',
+        exampleTarget: 'A cup.',
+        exampleVi: 'Một cái cốc.',
+      },
+    });
+    const survivingItem = await prisma.vocabularyItem.create({
+      data: {
+        accountId,
+        environmentId: second.body.id,
+        term: '本',
+        termKey: '本',
+        meaningVi: 'sách',
+        exampleTarget: '本です。',
+        exampleVi: 'Đó là sách.',
+      },
+    });
+    const collection = await prisma.collection.create({
+      data: {
+        accountId,
+        environmentId: first.body.id,
+        name: 'Objects',
+        nameKey: 'objects',
+      },
+    });
+    await prisma.collectionMembership.create({
+      data: {
+        environmentId: first.body.id,
+        collectionId: collection.id,
+        vocabularyItemId: item.id,
+      },
+    });
+    const day = await prisma.learningDay.create({
+      data: {
+        accountId,
+        ordinal: 1n,
+        startsAt: new Date('2026-12-18T00:00:00Z'),
+        endsAt: new Date('2026-12-20T00:00:00Z'),
+        zoneName: 'UTC',
+        calendarLabel: '2026-12-18',
+      },
+    });
+    const environmentDay = await prisma.environmentDay.create({
+      data: {
+        accountId,
+        environmentId: first.body.id,
+        learningDayId: day.id,
+        goalTarget: 5,
+        distinctPracticedCount: 1,
+        xpTotal: 5,
+      },
+    });
+    const survivingDay = await prisma.environmentDay.create({
+      data: {
+        accountId,
+        environmentId: second.body.id,
+        learningDayId: day.id,
+        goalTarget: 10,
+        distinctPracticedCount: 0,
+        xpTotal: 0,
+      },
+    });
+    const study = await prisma.studySession.create({
+      data: {
+        accountId,
+        environmentId: first.body.id,
+        originSessionId: sessionId,
+        contextVersion: 1n,
+        mode: 'FLASHCARD',
+        sourceKind: 'ALL',
+        status: 'COMPLETED',
+      },
+    });
+    const question = await prisma.studyQuestion.create({
+      data: {
+        environmentId: first.body.id,
+        sessionId: study.id,
+        vocabularyItemId: item.id,
+        itemMaterialVersion: 1,
+        sequence: 1,
+        front: 'cup',
+        back: 'cốc',
+        status: 'ANSWERED',
+      },
+    });
+    const assessment = await prisma.studyAssessment.create({
+      data: {
+        questionId: question.id,
+        accountId,
+        environmentId: first.body.id,
+        learningDayId: day.id,
+        originalSequence: 1n,
+        effectiveKind: 'POSITIVE',
+        rating: 'REMEMBERED',
+      },
+    });
+    await prisma.dailyItemCredit.create({
+      data: {
+        environmentDayId: environmentDay.id,
+        environmentId: first.body.id,
+        vocabularyItemId: item.id,
+        sourceAssessmentId: assessment.id,
+        xpAwarded: 5,
+      },
+    });
+    await prisma.vocabularyProgress.create({
+      data: {
+        vocabularyItemId: item.id,
+        environmentId: first.body.id,
+        materialVersion: 1,
+        status: 'LEARNING',
+        lastResultId: assessment.id,
+      },
+    });
+    const removedPost = await prisma.communityPost.create({
+      data: {
+        authorAccountId: accountId,
+        originEnvironmentId: first.body.id,
+        languageCode: 'EN',
+        visibility: 'PENDING',
+      },
+    });
+    const removedRevision = await prisma.communityContentRevision.create({
+      data: {
+        authorAccountId: accountId,
+        originEnvironmentId: first.body.id,
+        postId: removedPost.id,
+        revisionNo: 1,
+        title: 'Objects',
+        body: 'A cup.',
+        status: 'ACCEPTED',
+      },
+    });
+    await prisma.communityPost.update({
+      where: { id: removedPost.id },
+      data: {
+        acceptedRevisionId: removedRevision.id,
+        title: 'Objects',
+        body: 'A cup.',
+        visibility: 'VISIBLE',
+      },
+    });
+    const dependentComment = await prisma.communityComment.create({
+      data: {
+        postId: removedPost.id,
+        authorAccountId: accountId,
+        originEnvironmentId: second.body.id,
+        visibility: 'PENDING',
+      },
+    });
+    await prisma.communityContentRevision.create({
+      data: {
+        authorAccountId: accountId,
+        originEnvironmentId: second.body.id,
+        commentId: dependentComment.id,
+        revisionNo: 1,
+        body: 'Related reply',
+        status: 'PENDING',
+      },
+    });
+    const survivingPost = await prisma.communityPost.create({
+      data: {
+        authorAccountId: accountId,
+        originEnvironmentId: second.body.id,
+        languageCode: 'ZH',
+        visibility: 'PENDING',
+      },
+    });
+    await prisma.moderationCase.create({
+      data: {
+        caseKind: 'REVIEW',
+        subjectAccountId: accountId,
+        subjectEnvironmentId: first.body.id,
+        targetKind: 'POST',
+        targetId: removedPost.id,
+        targetRevisionId: removedRevision.id,
+        targetVersion: 1,
+        reasonCode: 'SCREENING',
+        status: 'UNDER_REVIEW',
+      },
+    });
     const oldDecisionAt = new Date(Date.now() - 100 * 86_400_000);
-    const oldCase = await prisma.moderationCase.create({ data: { caseKind: 'REPORT', reporterAccountId: accountId,
-      subjectAccountId: accountId, subjectEnvironmentId: first.body.id, targetKind: 'POST', targetId: removedPost.id,
-      targetRevisionId: removedRevision.id, targetVersion: 1, submissionKey: randomUUID(), reasonCode: 'SPAM',
-      status: 'CLOSED', closedAt: oldDecisionAt } });
-    await prisma.moderationDecision.create({ data: { caseId: oldCase.id, reviewerRef: 'local-fixture',
-      authorityRef: 'local-fixture', actionKind: 'HIDE_CONTENT', reasonCode: 'SPAM', decidedAt: oldDecisionAt } });
-    await prisma.notificationInbox.create({ data: { recipientAccountId: accountId, kind: 'LEARNING',
-      sourceEventKey: `TEST_ENV:${first.body.id}`, environmentId: first.body.id, learningDayId: day.id } });
-    await prisma.notificationInbox.create({ data: { recipientAccountId: accountId, kind: 'COMMUNITY',
-      sourceEventKey: `TEST_POST:${removedPost.id}`, targetKind: 'POST', targetId: removedPost.id } });
-    const securityNotice = await prisma.notificationInbox.create({ data: { recipientAccountId: accountId, kind: 'SECURITY_ACCOUNT',
-      sourceEventKey: `TEST_SECURITY:${randomUUID()}` } });
-    const grant = await request(app.getHttpServer()).post('/api/v1/me/reauthentications').set(headers)
-      .send({ password: 'A long safe password 2026!', operationScope: 'ENVIRONMENT_DELETE' }).expect(201);
+    const oldCase = await prisma.moderationCase.create({
+      data: {
+        caseKind: 'REPORT',
+        reporterAccountId: accountId,
+        subjectAccountId: accountId,
+        subjectEnvironmentId: first.body.id,
+        targetKind: 'POST',
+        targetId: removedPost.id,
+        targetRevisionId: removedRevision.id,
+        targetVersion: 1,
+        submissionKey: randomUUID(),
+        reasonCode: 'SPAM',
+        status: 'CLOSED',
+        closedAt: oldDecisionAt,
+      },
+    });
+    await prisma.moderationDecision.create({
+      data: {
+        caseId: oldCase.id,
+        reviewerRef: 'local-fixture',
+        authorityRef: 'local-fixture',
+        actionKind: 'HIDE_CONTENT',
+        reasonCode: 'SPAM',
+        decidedAt: oldDecisionAt,
+      },
+    });
+    await prisma.notificationInbox.create({
+      data: {
+        recipientAccountId: accountId,
+        kind: 'LEARNING',
+        sourceEventKey: `TEST_ENV:${first.body.id}`,
+        environmentId: first.body.id,
+        learningDayId: day.id,
+      },
+    });
+    await prisma.notificationInbox.create({
+      data: {
+        recipientAccountId: accountId,
+        kind: 'COMMUNITY',
+        sourceEventKey: `TEST_POST:${removedPost.id}`,
+        targetKind: 'POST',
+        targetId: removedPost.id,
+      },
+    });
+    const securityNotice = await prisma.notificationInbox.create({
+      data: {
+        recipientAccountId: accountId,
+        kind: 'SECURITY_ACCOUNT',
+        sourceEventKey: `TEST_SECURITY:${randomUUID()}`,
+      },
+    });
+    const grant = await request(app.getHttpServer())
+      .post('/api/v1/me/reauthentications')
+      .set(headers)
+      .send({
+        password: 'A long safe password 2026!',
+        operationScope: 'ENVIRONMENT_DELETE',
+      })
+      .expect(201);
     const path = `/api/v1/me/environments/${first.body.id}/deletion-confirmations`;
     const requestKey = randomUUID();
-    const deletionHeaders = { ...headers, 'Idempotency-Key': requestKey, 'If-Match': first.body.environmentEtag,
-      'X-Environment-Context-Version': '1' };
-    const body = { confirmDeletion: true, replacementEnvironmentId: second.body.id, reauthenticationGrant: grant.body.grant };
-    await request(app.getHttpServer()).post(path).set(deletionHeaders).send({ ...body, confirmDeletion: false }).expect(400);
-    await request(app.getHttpServer()).post(path).set(headers).set('Idempotency-Key', requestKey)
-      .set('X-Environment-Context-Version', '1').send(body).expect(428);
-    await request(app.getHttpServer()).post(path).set(deletionHeaders).send({ ...body, replacementEnvironmentId: null }).expect(409);
-    await request(app.getHttpServer()).post(path).set({ ...deletionHeaders, 'If-Match': '"environment-2"' }).send(body).expect(412);
-    await request(app.getHttpServer()).post(path).set({ ...deletionHeaders, 'X-Environment-Context-Version': '2' }).send(body).expect(412);
-    await request(app.getHttpServer()).post(path).set(deletionHeaders).send({ ...body, reauthenticationGrant: 'a'.repeat(64) }).expect(403);
-    expect(await prisma.learningEnvironment.findUnique({ where: { id: first.body.id } })).not.toBeNull();
-    const deleted = await request(app.getHttpServer()).post(path).set(deletionHeaders).send(body).expect(200);
-    expect(deleted.body).toMatchObject({ environmentId: first.body.id, activeEnvironmentId: second.body.id, status: 'COMPLETE_ACTIVE' });
-    const replay = await request(app.getHttpServer()).post(path).set(deletionHeaders).send(body).expect(200);
+    const deletionHeaders = {
+      ...headers,
+      'Idempotency-Key': requestKey,
+      'If-Match': first.body.environmentEtag,
+      'X-Environment-Context-Version': '1',
+    };
+    const body = {
+      confirmDeletion: true,
+      replacementEnvironmentId: second.body.id,
+      reauthenticationGrant: grant.body.grant,
+    };
+    await request(app.getHttpServer())
+      .post(path)
+      .set(deletionHeaders)
+      .send({ ...body, confirmDeletion: false })
+      .expect(400);
+    await request(app.getHttpServer())
+      .post(path)
+      .set(headers)
+      .set('Idempotency-Key', requestKey)
+      .set('X-Environment-Context-Version', '1')
+      .send(body)
+      .expect(428);
+    await request(app.getHttpServer())
+      .post(path)
+      .set(deletionHeaders)
+      .send({ ...body, replacementEnvironmentId: null })
+      .expect(409);
+    await request(app.getHttpServer())
+      .post(path)
+      .set({ ...deletionHeaders, 'If-Match': '"environment-2"' })
+      .send(body)
+      .expect(412);
+    await request(app.getHttpServer())
+      .post(path)
+      .set({ ...deletionHeaders, 'X-Environment-Context-Version': '2' })
+      .send(body)
+      .expect(412);
+    await request(app.getHttpServer())
+      .post(path)
+      .set(deletionHeaders)
+      .send({ ...body, reauthenticationGrant: 'a'.repeat(64) })
+      .expect(403);
+    expect(
+      await prisma.learningEnvironment.findUnique({
+        where: { id: first.body.id },
+      }),
+    ).not.toBeNull();
+    const deleted = await request(app.getHttpServer())
+      .post(path)
+      .set(deletionHeaders)
+      .send(body)
+      .expect(200);
+    expect(deleted.body).toMatchObject({
+      environmentId: first.body.id,
+      activeEnvironmentId: second.body.id,
+      status: 'COMPLETE_ACTIVE',
+    });
+    const replay = await request(app.getHttpServer())
+      .post(path)
+      .set(deletionHeaders)
+      .send(body)
+      .expect(200);
     expect(replay.body.deletionId).toBe(deleted.body.deletionId);
-    await request(app.getHttpServer()).post(path).set(deletionHeaders).send({ ...body, replacementEnvironmentId: null }).expect(409);
-    const active = await request(app.getHttpServer()).get('/api/v1/me/session').set(headers).expect(200);
+    await request(app.getHttpServer())
+      .post(path)
+      .set(deletionHeaders)
+      .send({ ...body, replacementEnvironmentId: null })
+      .expect(409);
+    const active = await request(app.getHttpServer())
+      .get('/api/v1/me/session')
+      .set(headers)
+      .expect(200);
     expect(active.body.activeEnvironmentId).toBe(second.body.id);
-    const owned = await request(app.getHttpServer()).get('/api/v1/me/environments').set(headers).expect(200);
-    expect(owned.body.map((row: { id: string }) => row.id)).toEqual([second.body.id]);
-    expect(await prisma.vocabularyItem.count({ where: { environmentId: first.body.id } })).toBe(0);
-    expect(await prisma.collection.count({ where: { environmentId: first.body.id } })).toBe(0);
-    expect(await prisma.studyAssessment.count({ where: { environmentId: first.body.id } })).toBe(0);
-    expect(await prisma.environmentDay.count({ where: { environmentId: first.body.id } })).toBe(0);
-    expect(await prisma.environmentDay.findUnique({ where: { id: survivingDay.id } })).toMatchObject({ id: survivingDay.id });
-    expect(await prisma.learningDay.findUnique({ where: { id: day.id } })).not.toBeNull();
-    expect(await prisma.dailyItemCredit.count({ where: { environmentId: first.body.id } })).toBe(0);
-    expect(await prisma.vocabularyItem.findUnique({ where: { id: survivingItem.id } })).toMatchObject({ id: survivingItem.id, term: '本' });
-    await request(app.getHttpServer()).post(`/api/v1/environments/${first.body.id}/study-sessions`).set(headers)
-      .set('X-Environment-Context-Version', '1').set('Idempotency-Key', randomUUID())
-      .send({ mode: 'FLASHCARD', sourceKind: 'ALL' }).expect(409);
-    await request(app.getHttpServer()).get(`/api/v1/vocabulary-items/${item.id}`).set(headers)
-      .set('X-Environment-Context-Version', '2').expect(404);
-    expect(await prisma.communityPost.findUnique({ where: { id: removedPost.id } })).toBeNull();
-    expect(await prisma.communityComment.findUnique({ where: { id: dependentComment.id } })).toBeNull();
-    expect(await prisma.communityPost.findUnique({ where: { id: survivingPost.id } })).toMatchObject({ id: survivingPost.id });
-    expect(await prisma.notificationInbox.count({ where: { OR: [{ environmentId: first.body.id }, { targetId: removedPost.id }] } })).toBe(0);
-    expect(await prisma.notificationInbox.findUnique({ where: { id: securityNotice.id } })).toMatchObject({ id: securityNotice.id });
-    const pendingAudit = await prisma.moderationCase.findFirstOrThrow({ where: { targetId: removedPost.id, status: 'TARGET_DELETED' } });
-    expect(pendingAudit).toMatchObject({ targetRevisionId: null, targetDeletedAt: expect.any(Date) });
-    expect(await prisma.moderationCase.findUnique({ where: { id: oldCase.id } })).toBeNull();
+    const owned = await request(app.getHttpServer())
+      .get('/api/v1/me/environments')
+      .set(headers)
+      .expect(200);
+    expect(owned.body.map((row: { id: string }) => row.id)).toEqual([
+      second.body.id,
+    ]);
+    expect(
+      await prisma.vocabularyItem.count({
+        where: { environmentId: first.body.id },
+      }),
+    ).toBe(0);
+    expect(
+      await prisma.collection.count({
+        where: { environmentId: first.body.id },
+      }),
+    ).toBe(0);
+    expect(
+      await prisma.studyAssessment.count({
+        where: { environmentId: first.body.id },
+      }),
+    ).toBe(0);
+    expect(
+      await prisma.environmentDay.count({
+        where: { environmentId: first.body.id },
+      }),
+    ).toBe(0);
+    expect(
+      await prisma.environmentDay.findUnique({
+        where: { id: survivingDay.id },
+      }),
+    ).toMatchObject({ id: survivingDay.id });
+    expect(
+      await prisma.learningDay.findUnique({ where: { id: day.id } }),
+    ).not.toBeNull();
+    expect(
+      await prisma.dailyItemCredit.count({
+        where: { environmentId: first.body.id },
+      }),
+    ).toBe(0);
+    expect(
+      await prisma.vocabularyItem.findUnique({
+        where: { id: survivingItem.id },
+      }),
+    ).toMatchObject({ id: survivingItem.id, term: '本' });
+    await request(app.getHttpServer())
+      .post(`/api/v1/environments/${first.body.id}/study-sessions`)
+      .set(headers)
+      .set('X-Environment-Context-Version', '1')
+      .set('Idempotency-Key', randomUUID())
+      .send({ mode: 'FLASHCARD', sourceKind: 'ALL' })
+      .expect(409);
+    await request(app.getHttpServer())
+      .get(`/api/v1/vocabulary-items/${item.id}`)
+      .set(headers)
+      .set('X-Environment-Context-Version', '2')
+      .expect(404);
+    expect(
+      await prisma.communityPost.findUnique({ where: { id: removedPost.id } }),
+    ).toBeNull();
+    expect(
+      await prisma.communityComment.findUnique({
+        where: { id: dependentComment.id },
+      }),
+    ).toBeNull();
+    expect(
+      await prisma.communityPost.findUnique({
+        where: { id: survivingPost.id },
+      }),
+    ).toMatchObject({ id: survivingPost.id });
+    expect(
+      await prisma.notificationInbox.count({
+        where: {
+          OR: [{ environmentId: first.body.id }, { targetId: removedPost.id }],
+        },
+      }),
+    ).toBe(0);
+    expect(
+      await prisma.notificationInbox.findUnique({
+        where: { id: securityNotice.id },
+      }),
+    ).toMatchObject({ id: securityNotice.id });
+    const pendingAudit = await prisma.moderationCase.findFirstOrThrow({
+      where: { targetId: removedPost.id, status: 'TARGET_DELETED' },
+    });
+    expect(pendingAudit).toMatchObject({
+      targetRevisionId: null,
+      targetDeletedAt: expect.any(Date),
+    });
+    expect(
+      await prisma.moderationCase.findUnique({ where: { id: oldCase.id } }),
+    ).toBeNull();
     const deletedAt = pendingAudit.targetDeletedAt!;
-    await app.get(ModerationService).purgeExpiredDeletedTargets(new Date(deletedAt.getTime() + 179 * 86_400_000));
-    expect(await prisma.moderationCase.findUnique({ where: { id: pendingAudit.id } })).not.toBeNull();
-    await app.get(ModerationService).purgeExpiredDeletedTargets(new Date(deletedAt.getTime() + 180 * 86_400_000));
-    expect(await prisma.moderationCase.findUnique({ where: { id: pendingAudit.id } })).toBeNull();
+    await app
+      .get(ModerationService)
+      .purgeExpiredDeletedTargets(
+        new Date(deletedAt.getTime() + 179 * 86_400_000),
+      );
+    expect(
+      await prisma.moderationCase.findUnique({
+        where: { id: pendingAudit.id },
+      }),
+    ).not.toBeNull();
+    await app
+      .get(ModerationService)
+      .purgeExpiredDeletedTargets(
+        new Date(deletedAt.getTime() + 180 * 86_400_000),
+      );
+    expect(
+      await prisma.moderationCase.findUnique({
+        where: { id: pendingAudit.id },
+      }),
+    ).toBeNull();
   });
 
   it('E05 removes the last Environment, completes private Camera cleanup, and recreates the language with a new identity', async () => {
-    const token = await registeredSession(); const headers = { Authorization: `Bearer ${token}` };
-    const created = await request(app.getHttpServer()).post('/api/v1/me/environments').set(headers)
-      .set('Idempotency-Key', randomUUID()).send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' }).expect(201);
-    const session = await request(app.getHttpServer()).get('/api/v1/me/session').set(headers).expect(200);
-    const now = new Date(); deletionNow = now;
-    const oldItem = await prisma.vocabularyItem.create({ data: { accountId: session.body.accountId,
-      environmentId: created.body.id, term: 'old', termKey: 'old', meaningVi: 'cũ', exampleTarget: 'Old.', exampleVi: 'Cũ.' } });
-    const capture = await prisma.cameraRequest.create({ data: { accountId: session.body.accountId,
-      environmentId: created.body.id, originSessionId: session.body.sessionId, contextVersion: 1n,
-      imageDigest: 'a'.repeat(64), width: 1, height: 1, status: 'FAILED', failureCode: 'PROVIDER_UNAVAILABLE', receivedAt: now,
-      useExpiresAt: new Date(now.getTime() + 3_600_000), cleanupDueAt: new Date(now.getTime() + 7_200_000) } });
-    const key = await app.get(CameraMediaStore).write(capture.id, Buffer.from('synthetic local test bytes'));
-    await prisma.cameraMedia.create({ data: { requestId: capture.id, variant: 'ORIENTED', privateObjectKey: key, deleteDueAt: new Date(now.getTime() + 7_200_000) } });
-    const grant = await request(app.getHttpServer()).post('/api/v1/me/reauthentications').set(headers)
-      .send({ password: 'A long safe password 2026!', operationScope: 'ENVIRONMENT_DELETE' }).expect(201);
+    const token = await registeredSession();
+    const headers = { Authorization: `Bearer ${token}` };
+    const created = await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set(headers)
+      .set('Idempotency-Key', randomUUID())
+      .send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' })
+      .expect(201);
+    const session = await request(app.getHttpServer())
+      .get('/api/v1/me/session')
+      .set(headers)
+      .expect(200);
+    const now = new Date();
+    deletionNow = now;
+    const oldItem = await prisma.vocabularyItem.create({
+      data: {
+        accountId: session.body.accountId,
+        environmentId: created.body.id,
+        term: 'old',
+        termKey: 'old',
+        meaningVi: 'cũ',
+        exampleTarget: 'Old.',
+        exampleVi: 'Cũ.',
+      },
+    });
+    const capture = await prisma.cameraRequest.create({
+      data: {
+        accountId: session.body.accountId,
+        environmentId: created.body.id,
+        originSessionId: session.body.sessionId,
+        contextVersion: 1n,
+        imageDigest: 'a'.repeat(64),
+        width: 1,
+        height: 1,
+        status: 'FAILED',
+        failureCode: 'PROVIDER_UNAVAILABLE',
+        receivedAt: now,
+        useExpiresAt: new Date(now.getTime() + 3_600_000),
+        cleanupDueAt: new Date(now.getTime() + 7_200_000),
+      },
+    });
+    const key = await app
+      .get(CameraMediaStore)
+      .write(capture.id, Buffer.from('synthetic local test bytes'));
+    await prisma.cameraMedia.create({
+      data: {
+        requestId: capture.id,
+        variant: 'ORIENTED',
+        privateObjectKey: key,
+        deleteDueAt: new Date(now.getTime() + 7_200_000),
+      },
+    });
+    const grant = await request(app.getHttpServer())
+      .post('/api/v1/me/reauthentications')
+      .set(headers)
+      .send({
+        password: 'A long safe password 2026!',
+        operationScope: 'ENVIRONMENT_DELETE',
+      })
+      .expect(201);
     const requestKey = randomUUID();
-    const body = { confirmDeletion: true, replacementEnvironmentId: null, reauthenticationGrant: grant.body.grant };
+    const body = {
+      confirmDeletion: true,
+      replacementEnvironmentId: null,
+      reauthenticationGrant: grant.body.grant,
+    };
     const path = `/api/v1/me/environments/${created.body.id}/deletion-confirmations`;
-    const deletionHeaders = { ...headers, 'Idempotency-Key': requestKey, 'If-Match': created.body.environmentEtag,
-      'X-Environment-Context-Version': '1' };
-    const accepted = await request(app.getHttpServer()).post(path).set(deletionHeaders).send(body).expect(200);
-    expect(accepted.body).toMatchObject({ environmentId: created.body.id, activeEnvironmentId: null,
-      contextVersion: '2', status: 'PENDING_ACTIVE_CLEANUP' });
-    expect((await request(app.getHttpServer()).get('/api/v1/me/session').set(headers).expect(200)).body.activeEnvironmentId).toBeNull();
-    expect(await prisma.cameraRequest.count({ where: { environmentId: created.body.id } })).toBe(0);
-    expect(await app.get(CameraMediaStore).read(key)).toEqual(Buffer.from('synthetic local test bytes'));
-    const remove = jest.spyOn(app.get(CameraMediaStore), 'remove').mockRejectedValueOnce(new Error('synthetic local media failure'));
+    const deletionHeaders = {
+      ...headers,
+      'Idempotency-Key': requestKey,
+      'If-Match': created.body.environmentEtag,
+      'X-Environment-Context-Version': '1',
+    };
+    const accepted = await request(app.getHttpServer())
+      .post(path)
+      .set(deletionHeaders)
+      .send(body)
+      .expect(200);
+    expect(accepted.body).toMatchObject({
+      environmentId: created.body.id,
+      activeEnvironmentId: null,
+      contextVersion: '2',
+      status: 'PENDING_ACTIVE_CLEANUP',
+    });
+    expect(
+      (
+        await request(app.getHttpServer())
+          .get('/api/v1/me/session')
+          .set(headers)
+          .expect(200)
+      ).body.activeEnvironmentId,
+    ).toBeNull();
+    expect(
+      await prisma.cameraRequest.count({
+        where: { environmentId: created.body.id },
+      }),
+    ).toBe(0);
+    expect(await app.get(CameraMediaStore).read(key)).toEqual(
+      Buffer.from('synthetic local test bytes'),
+    );
+    const remove = jest
+      .spyOn(app.get(CameraMediaStore), 'remove')
+      .mockRejectedValueOnce(new Error('synthetic local media failure'));
     try {
       await app.get(EnvironmentDeletionMediaWorker).tick();
-      expect((await prisma.environmentDeletionReceipt.findUniqueOrThrow({ where: { id: accepted.body.deletionId } })).status).toBe('PENDING_ACTIVE_CLEANUP');
-      expect(await app.get(CameraMediaStore).read(key)).toEqual(Buffer.from('synthetic local test bytes'));
+      expect(
+        (
+          await prisma.environmentDeletionReceipt.findUniqueOrThrow({
+            where: { id: accepted.body.deletionId },
+          })
+        ).status,
+      ).toBe('PENDING_ACTIVE_CLEANUP');
+      expect(await app.get(CameraMediaStore).read(key)).toEqual(
+        Buffer.from('synthetic local test bytes'),
+      );
       deletionNow = new Date(now.getTime() + 61_000);
       await app.get(EnvironmentDeletionMediaWorker).tick();
-    } finally { remove.mockRestore(); deletionNow = null; }
-    await expect(app.get(CameraMediaStore).read(key)).rejects.toMatchObject({ code: 'ENOENT' });
-    const receipt = await prisma.environmentDeletionReceipt.findUniqueOrThrow({ where: { id: accepted.body.deletionId } });
+    } finally {
+      remove.mockRestore();
+      deletionNow = null;
+    }
+    await expect(app.get(CameraMediaStore).read(key)).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+    const receipt = await prisma.environmentDeletionReceipt.findUniqueOrThrow({
+      where: { id: accepted.body.deletionId },
+    });
     expect(receipt.status).toBe('COMPLETE_ACTIVE');
     expect(receipt.completedAt).toBeInstanceOf(Date);
-    expect(receipt.expiresAt.getTime() - receipt.completedAt!.getTime()).toBe(30 * 86_400_000);
-    const overdue = await prisma.environmentDeletionReceipt.create({ data: { accountId: session.body.accountId,
-      environmentId: randomUUID(), activeEnvironmentId: null, contextVersionAfter: 2n,
-      status: 'PENDING_ACTIVE_CLEANUP', acceptedAt: now, cleanupDueAt: new Date(now.getTime() + 86_400_000),
-      expiresAt: new Date(now.getTime() + 31 * 86_400_000) } });
-    const overdueJob = await prisma.durableJob.create({ data: { jobKind: 'ENVIRONMENT_DELETE_MEDIA',
-      sourceKind: 'ENVIRONMENT_DELETION', sourceRef: overdue.id, dedupeKey: `ENVIRONMENT_DELETE_MEDIA:${overdue.id}`,
-      dueAt: now, expiresAt: overdue.cleanupDueAt, status: 'PENDING', payloadMinimal: { keys: [`${randomUUID()}.jpg`] } } });
-    deletionNow = new Date(overdue.cleanupDueAt.getTime() + 1);
-    try { await app.get(EnvironmentDeletionMediaWorker).tick(); }
-    finally { deletionNow = null; }
-    expect((await prisma.durableJob.findUniqueOrThrow({ where: { id: overdueJob.id } })).status).toBe('FAILED');
-    expect((await prisma.environmentDeletionReceipt.findUniqueOrThrow({ where: { id: overdue.id } })).completedAt).toBeNull();
-    const slow = await prisma.environmentDeletionReceipt.create({ data: { accountId: session.body.accountId,
-      environmentId: randomUUID(), activeEnvironmentId: null, contextVersionAfter: 2n,
-      status: 'PENDING_ACTIVE_CLEANUP', acceptedAt: now, cleanupDueAt: new Date(now.getTime() + 86_400_000),
-      expiresAt: new Date(now.getTime() + 31 * 86_400_000) } });
-    const slowJob = await prisma.durableJob.create({ data: { jobKind: 'ENVIRONMENT_DELETE_MEDIA',
-      sourceKind: 'ENVIRONMENT_DELETION', sourceRef: slow.id, dedupeKey: `ENVIRONMENT_DELETE_MEDIA:${slow.id}`,
-      dueAt: now, expiresAt: slow.cleanupDueAt, status: 'PENDING', payloadMinimal: { keys: [`${randomUUID()}.jpg`] } } });
-    const store = app.get(CameraMediaStore); const actualRemove = store.remove.bind(store);
-    const slowRemove = jest.spyOn(store, 'remove').mockImplementationOnce(async (mediaKey) => {
-      await actualRemove(mediaKey); deletionNow = new Date(slow.cleanupDueAt.getTime() + 1);
+    expect(receipt.expiresAt.getTime() - receipt.completedAt!.getTime()).toBe(
+      30 * 86_400_000,
+    );
+    const overdue = await prisma.environmentDeletionReceipt.create({
+      data: {
+        accountId: session.body.accountId,
+        environmentId: randomUUID(),
+        activeEnvironmentId: null,
+        contextVersionAfter: 2n,
+        status: 'PENDING_ACTIVE_CLEANUP',
+        acceptedAt: now,
+        cleanupDueAt: new Date(now.getTime() + 86_400_000),
+        expiresAt: new Date(now.getTime() + 31 * 86_400_000),
+      },
     });
+    const overdueJob = await prisma.durableJob.create({
+      data: {
+        jobKind: 'ENVIRONMENT_DELETE_MEDIA',
+        sourceKind: 'ENVIRONMENT_DELETION',
+        sourceRef: overdue.id,
+        dedupeKey: `ENVIRONMENT_DELETE_MEDIA:${overdue.id}`,
+        dueAt: now,
+        expiresAt: overdue.cleanupDueAt,
+        status: 'PENDING',
+        payloadMinimal: { keys: [`${randomUUID()}.jpg`] },
+      },
+    });
+    deletionNow = new Date(overdue.cleanupDueAt.getTime() + 1);
+    try {
+      await app.get(EnvironmentDeletionMediaWorker).tick();
+    } finally {
+      deletionNow = null;
+    }
+    expect(
+      (
+        await prisma.durableJob.findUniqueOrThrow({
+          where: { id: overdueJob.id },
+        })
+      ).status,
+    ).toBe('FAILED');
+    expect(
+      (
+        await prisma.environmentDeletionReceipt.findUniqueOrThrow({
+          where: { id: overdue.id },
+        })
+      ).completedAt,
+    ).toBeNull();
+    const slow = await prisma.environmentDeletionReceipt.create({
+      data: {
+        accountId: session.body.accountId,
+        environmentId: randomUUID(),
+        activeEnvironmentId: null,
+        contextVersionAfter: 2n,
+        status: 'PENDING_ACTIVE_CLEANUP',
+        acceptedAt: now,
+        cleanupDueAt: new Date(now.getTime() + 86_400_000),
+        expiresAt: new Date(now.getTime() + 31 * 86_400_000),
+      },
+    });
+    const slowJob = await prisma.durableJob.create({
+      data: {
+        jobKind: 'ENVIRONMENT_DELETE_MEDIA',
+        sourceKind: 'ENVIRONMENT_DELETION',
+        sourceRef: slow.id,
+        dedupeKey: `ENVIRONMENT_DELETE_MEDIA:${slow.id}`,
+        dueAt: now,
+        expiresAt: slow.cleanupDueAt,
+        status: 'PENDING',
+        payloadMinimal: { keys: [`${randomUUID()}.jpg`] },
+      },
+    });
+    const store = app.get(CameraMediaStore);
+    const actualRemove = store.remove.bind(store);
+    const slowRemove = jest
+      .spyOn(store, 'remove')
+      .mockImplementationOnce(async (mediaKey) => {
+        await actualRemove(mediaKey);
+        deletionNow = new Date(slow.cleanupDueAt.getTime() + 1);
+      });
     deletionNow = now;
-    try { await app.get(EnvironmentDeletionMediaWorker).tick(); }
-    finally { slowRemove.mockRestore(); deletionNow = null; }
-    expect((await prisma.durableJob.findUniqueOrThrow({ where: { id: slowJob.id } })).status).toBe('FAILED');
-    expect((await prisma.environmentDeletionReceipt.findUniqueOrThrow({ where: { id: slow.id } })).completedAt).toBeNull();
-    const persistent = await prisma.environmentDeletionReceipt.create({ data: { accountId: session.body.accountId,
-      environmentId: randomUUID(), activeEnvironmentId: null, contextVersionAfter: 2n,
-      status: 'PENDING_ACTIVE_CLEANUP', acceptedAt: now, cleanupDueAt: new Date(now.getTime() + 86_400_000),
-      expiresAt: new Date(now.getTime() + 31 * 86_400_000) } });
-    const persistentJob = await prisma.durableJob.create({ data: { jobKind: 'ENVIRONMENT_DELETE_MEDIA',
-      sourceKind: 'ENVIRONMENT_DELETION', sourceRef: persistent.id, dedupeKey: `ENVIRONMENT_DELETE_MEDIA:${persistent.id}`,
-      dueAt: now, expiresAt: persistent.cleanupDueAt, status: 'PENDING', payloadMinimal: { keys: [`${randomUUID()}.jpg`] } } });
-    const persistentFailure = jest.spyOn(store, 'remove').mockRejectedValue(new Error('synthetic persistent failure'));
+    try {
+      await app.get(EnvironmentDeletionMediaWorker).tick();
+    } finally {
+      slowRemove.mockRestore();
+      deletionNow = null;
+    }
+    expect(
+      (await prisma.durableJob.findUniqueOrThrow({ where: { id: slowJob.id } }))
+        .status,
+    ).toBe('FAILED');
+    expect(
+      (
+        await prisma.environmentDeletionReceipt.findUniqueOrThrow({
+          where: { id: slow.id },
+        })
+      ).completedAt,
+    ).toBeNull();
+    const persistent = await prisma.environmentDeletionReceipt.create({
+      data: {
+        accountId: session.body.accountId,
+        environmentId: randomUUID(),
+        activeEnvironmentId: null,
+        contextVersionAfter: 2n,
+        status: 'PENDING_ACTIVE_CLEANUP',
+        acceptedAt: now,
+        cleanupDueAt: new Date(now.getTime() + 86_400_000),
+        expiresAt: new Date(now.getTime() + 31 * 86_400_000),
+      },
+    });
+    const persistentJob = await prisma.durableJob.create({
+      data: {
+        jobKind: 'ENVIRONMENT_DELETE_MEDIA',
+        sourceKind: 'ENVIRONMENT_DELETION',
+        sourceRef: persistent.id,
+        dedupeKey: `ENVIRONMENT_DELETE_MEDIA:${persistent.id}`,
+        dueAt: now,
+        expiresAt: persistent.cleanupDueAt,
+        status: 'PENDING',
+        payloadMinimal: { keys: [`${randomUUID()}.jpg`] },
+      },
+    });
+    const persistentFailure = jest
+      .spyOn(store, 'remove')
+      .mockRejectedValue(new Error('synthetic persistent failure'));
     try {
       for (const offset of [0, 61_000, 122_000]) {
         deletionNow = new Date(now.getTime() + offset);
         await app.get(EnvironmentDeletionMediaWorker).tick();
       }
-    } finally { persistentFailure.mockRestore(); deletionNow = null; }
-    expect((await prisma.durableJob.findUniqueOrThrow({ where: { id: persistentJob.id } })).status).toBe('FAILED');
-    expect((await prisma.environmentDeletionReceipt.findUniqueOrThrow({ where: { id: persistent.id } })).completedAt).toBeNull();
-    const recovered = await prisma.environmentDeletionReceipt.create({ data: { accountId: session.body.accountId,
-      environmentId: randomUUID(), activeEnvironmentId: null, contextVersionAfter: 2n,
-      status: 'PENDING_ACTIVE_CLEANUP', acceptedAt: now, cleanupDueAt: new Date(now.getTime() + 86_400_000),
-      expiresAt: new Date(now.getTime() + 31 * 86_400_000) } });
-    const recoveredJob = await prisma.durableJob.create({ data: { jobKind: 'ENVIRONMENT_DELETE_MEDIA',
-      sourceKind: 'ENVIRONMENT_DELETION', sourceRef: recovered.id, dedupeKey: `ENVIRONMENT_DELETE_MEDIA:${recovered.id}`,
-      dueAt: now, expiresAt: recovered.cleanupDueAt, status: 'RUNNING', attemptCount: 1,
-      leaseOwner: 'stale-worker', leaseUntil: new Date(now.getTime() - 1), payloadMinimal: { keys: [`${randomUUID()}.jpg`] } } });
+    } finally {
+      persistentFailure.mockRestore();
+      deletionNow = null;
+    }
+    expect(
+      (
+        await prisma.durableJob.findUniqueOrThrow({
+          where: { id: persistentJob.id },
+        })
+      ).status,
+    ).toBe('FAILED');
+    expect(
+      (
+        await prisma.environmentDeletionReceipt.findUniqueOrThrow({
+          where: { id: persistent.id },
+        })
+      ).completedAt,
+    ).toBeNull();
+    const recovered = await prisma.environmentDeletionReceipt.create({
+      data: {
+        accountId: session.body.accountId,
+        environmentId: randomUUID(),
+        activeEnvironmentId: null,
+        contextVersionAfter: 2n,
+        status: 'PENDING_ACTIVE_CLEANUP',
+        acceptedAt: now,
+        cleanupDueAt: new Date(now.getTime() + 86_400_000),
+        expiresAt: new Date(now.getTime() + 31 * 86_400_000),
+      },
+    });
+    const recoveredJob = await prisma.durableJob.create({
+      data: {
+        jobKind: 'ENVIRONMENT_DELETE_MEDIA',
+        sourceKind: 'ENVIRONMENT_DELETION',
+        sourceRef: recovered.id,
+        dedupeKey: `ENVIRONMENT_DELETE_MEDIA:${recovered.id}`,
+        dueAt: now,
+        expiresAt: recovered.cleanupDueAt,
+        status: 'RUNNING',
+        attemptCount: 1,
+        leaseOwner: 'stale-worker',
+        leaseUntil: new Date(now.getTime() - 1),
+        payloadMinimal: { keys: [`${randomUUID()}.jpg`] },
+      },
+    });
     deletionNow = now;
-    try { await app.get(EnvironmentDeletionMediaWorker).tick(); }
-    finally { deletionNow = null; }
-    expect(await prisma.durableJob.findUnique({ where: { id: recoveredJob.id } })).toBeNull();
-    expect((await prisma.environmentDeletionReceipt.findUniqueOrThrow({ where: { id: recovered.id } })).status).toBe('COMPLETE_ACTIVE');
-    const replay = await request(app.getHttpServer()).post(path).set(deletionHeaders).send(body).expect(200);
-    expect(replay.body).toMatchObject({ deletionId: accepted.body.deletionId, activeEnvironmentId: null, status: 'COMPLETE_ACTIVE' });
-    const recreated = await request(app.getHttpServer()).post('/api/v1/me/environments').set(headers)
-      .set('Idempotency-Key', randomUUID()).send({ language: 'EN', goal: 10, confirmedLearningZone: 'Asia/Tokyo' }).expect(201);
+    try {
+      await app.get(EnvironmentDeletionMediaWorker).tick();
+    } finally {
+      deletionNow = null;
+    }
+    expect(
+      await prisma.durableJob.findUnique({ where: { id: recoveredJob.id } }),
+    ).toBeNull();
+    expect(
+      (
+        await prisma.environmentDeletionReceipt.findUniqueOrThrow({
+          where: { id: recovered.id },
+        })
+      ).status,
+    ).toBe('COMPLETE_ACTIVE');
+    const replay = await request(app.getHttpServer())
+      .post(path)
+      .set(deletionHeaders)
+      .send(body)
+      .expect(200);
+    expect(replay.body).toMatchObject({
+      deletionId: accepted.body.deletionId,
+      activeEnvironmentId: null,
+      status: 'COMPLETE_ACTIVE',
+    });
+    const recreated = await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set(headers)
+      .set('Idempotency-Key', randomUUID())
+      .send({ language: 'EN', goal: 10, confirmedLearningZone: 'Asia/Tokyo' })
+      .expect(201);
     expect(recreated.body.id).not.toBe(created.body.id);
-    expect(await prisma.vocabularyItem.findUnique({ where: { id: oldItem.id } })).toBeNull();
-    const owned = await request(app.getHttpServer()).get('/api/v1/me/environments').set(headers).expect(200);
-    expect(owned.body.map((row: { id: string }) => row.id)).toEqual([recreated.body.id]);
-    expect(owned.body[0].progress).toMatchObject({ xpToday: 0, distinctItemsToday: 0 });
-    const oldReplay = await request(app.getHttpServer()).post(path).set(deletionHeaders).send(body).expect(200);
+    expect(
+      await prisma.vocabularyItem.findUnique({ where: { id: oldItem.id } }),
+    ).toBeNull();
+    const owned = await request(app.getHttpServer())
+      .get('/api/v1/me/environments')
+      .set(headers)
+      .expect(200);
+    expect(owned.body.map((row: { id: string }) => row.id)).toEqual([
+      recreated.body.id,
+    ]);
+    expect(owned.body[0].progress).toMatchObject({
+      xpToday: 0,
+      distinctItemsToday: 0,
+    });
+    const oldReplay = await request(app.getHttpServer())
+      .post(path)
+      .set(deletionHeaders)
+      .send(body)
+      .expect(200);
     expect(oldReplay.body.activeEnvironmentId).toBeNull();
     deletionNow = new Date(receipt.expiresAt.getTime() + 1);
-    try { await app.get(EnvironmentDeletionMediaWorker).tick(); }
-    finally { deletionNow = null; }
-    expect(await prisma.environmentDeletionReceipt.findUnique({ where: { id: accepted.body.deletionId } })).toBeNull();
-    expect(await prisma.operationReceipt.findFirst({ where: { operationKind: 'DELETE_ENVIRONMENT', outcomeRef: accepted.body.deletionId } })).toBeNull();
-    await request(app.getHttpServer()).post(path).set(deletionHeaders).send(body).expect(404);
+    try {
+      await app.get(EnvironmentDeletionMediaWorker).tick();
+    } finally {
+      deletionNow = null;
+    }
+    expect(
+      await prisma.environmentDeletionReceipt.findUnique({
+        where: { id: accepted.body.deletionId },
+      }),
+    ).toBeNull();
+    expect(
+      await prisma.operationReceipt.findFirst({
+        where: {
+          operationKind: 'DELETE_ENVIRONMENT',
+          outcomeRef: accepted.body.deletionId,
+        },
+      }),
+    ).toBeNull();
+    await request(app.getHttpServer())
+      .post(path)
+      .set(deletionHeaders)
+      .send(body)
+      .expect(404);
   });
 
   it('E05 rolls back failed owner cleanup, rejects a foreign owner, and coalesces concurrent replay', async () => {
-    const token = await registeredSession(); const headers = { Authorization: `Bearer ${token}` };
-    const foreignToken = await registeredSession(); const foreignHeaders = { Authorization: `Bearer ${foreignToken}` };
-    const first = await request(app.getHttpServer()).post('/api/v1/me/environments').set(headers)
-      .set('Idempotency-Key', randomUUID()).send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' }).expect(201);
-    const second = await request(app.getHttpServer()).post('/api/v1/me/environments').set(headers)
-      .set('Idempotency-Key', randomUUID()).send({ language: 'JA', goal: 5 }).expect(201);
-    const foreignGrant = await request(app.getHttpServer()).post('/api/v1/me/reauthentications').set(foreignHeaders)
-      .send({ password: 'A long safe password 2026!', operationScope: 'ENVIRONMENT_DELETE' }).expect(201);
+    const token = await registeredSession();
+    const headers = { Authorization: `Bearer ${token}` };
+    const foreignToken = await registeredSession();
+    const foreignHeaders = { Authorization: `Bearer ${foreignToken}` };
+    const first = await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set(headers)
+      .set('Idempotency-Key', randomUUID())
+      .send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' })
+      .expect(201);
+    const second = await request(app.getHttpServer())
+      .post('/api/v1/me/environments')
+      .set(headers)
+      .set('Idempotency-Key', randomUUID())
+      .send({ language: 'JA', goal: 5 })
+      .expect(201);
+    const foreignGrant = await request(app.getHttpServer())
+      .post('/api/v1/me/reauthentications')
+      .set(foreignHeaders)
+      .send({
+        password: 'A long safe password 2026!',
+        operationScope: 'ENVIRONMENT_DELETE',
+      })
+      .expect(201);
     const path = `/api/v1/me/environments/${second.body.id}/deletion-confirmations`;
     const requestKey = randomUUID();
-    const body = { confirmDeletion: true, replacementEnvironmentId: null, reauthenticationGrant: foreignGrant.body.grant };
-    const deletionHeaders = { ...headers, 'Idempotency-Key': requestKey, 'If-Match': second.body.environmentEtag,
-      'X-Environment-Context-Version': '1' };
-    await request(app.getHttpServer()).post(path).set({ ...deletionHeaders, ...foreignHeaders }).send(body).expect(404);
-    const grant = await request(app.getHttpServer()).post('/api/v1/me/reauthentications').set(headers)
-      .send({ password: 'A long safe password 2026!', operationScope: 'ENVIRONMENT_DELETE' }).expect(201);
+    const body = {
+      confirmDeletion: true,
+      replacementEnvironmentId: null,
+      reauthenticationGrant: foreignGrant.body.grant,
+    };
+    const deletionHeaders = {
+      ...headers,
+      'Idempotency-Key': requestKey,
+      'If-Match': second.body.environmentEtag,
+      'X-Environment-Context-Version': '1',
+    };
+    await request(app.getHttpServer())
+      .post(path)
+      .set({ ...deletionHeaders, ...foreignHeaders })
+      .send(body)
+      .expect(404);
+    const grant = await request(app.getHttpServer())
+      .post('/api/v1/me/reauthentications')
+      .set(headers)
+      .send({
+        password: 'A long safe password 2026!',
+        operationScope: 'ENVIRONMENT_DELETE',
+      })
+      .expect(201);
     body.reauthenticationGrant = grant.body.grant;
-    const failure = jest.spyOn(app.get(CommunityContentService), 'removeEnvironmentInTransaction').mockRejectedValueOnce(new Error('synthetic cleanup failure'));
-    try { await request(app.getHttpServer()).post(path).set(deletionHeaders).send(body).expect(500); }
-    finally { failure.mockRestore(); }
-    expect(await prisma.learningEnvironment.findUnique({ where: { id: second.body.id } })).not.toBeNull();
-    expect((await request(app.getHttpServer()).get('/api/v1/me/session').set(headers).expect(200)).body.activeEnvironmentId).toBe(first.body.id);
-    expect(await prisma.operationReceipt.count({ where: { scopeKind: 'ACCOUNT', operationKind: 'DELETE_ENVIRONMENT', requestKey } })).toBe(0);
+    const failure = jest
+      .spyOn(app.get(CommunityContentService), 'removeEnvironmentInTransaction')
+      .mockRejectedValueOnce(new Error('synthetic cleanup failure'));
+    try {
+      await request(app.getHttpServer())
+        .post(path)
+        .set(deletionHeaders)
+        .send(body)
+        .expect(500);
+    } finally {
+      failure.mockRestore();
+    }
+    expect(
+      await prisma.learningEnvironment.findUnique({
+        where: { id: second.body.id },
+      }),
+    ).not.toBeNull();
+    expect(
+      (
+        await request(app.getHttpServer())
+          .get('/api/v1/me/session')
+          .set(headers)
+          .expect(200)
+      ).body.activeEnvironmentId,
+    ).toBe(first.body.id);
+    expect(
+      await prisma.operationReceipt.count({
+        where: {
+          scopeKind: 'ACCOUNT',
+          operationKind: 'DELETE_ENVIRONMENT',
+          requestKey,
+        },
+      }),
+    ).toBe(0);
     const [one, two] = await Promise.all([
       request(app.getHttpServer()).post(path).set(deletionHeaders).send(body),
       request(app.getHttpServer()).post(path).set(deletionHeaders).send(body),
     ]);
     expect([one.status, two.status]).toEqual([200, 200]);
     expect(one.body.deletionId).toBe(two.body.deletionId);
-    expect(await prisma.learningEnvironment.findUnique({ where: { id: second.body.id } })).toBeNull();
-    expect((await request(app.getHttpServer()).get('/api/v1/me/session').set(headers).expect(200)).body.activeEnvironmentId).toBe(first.body.id);
+    expect(
+      await prisma.learningEnvironment.findUnique({
+        where: { id: second.body.id },
+      }),
+    ).toBeNull();
+    expect(
+      (
+        await request(app.getHttpServer())
+          .get('/api/v1/me/session')
+          .set(headers)
+          .expect(200)
+      ).body.activeEnvironmentId,
+    ).toBe(first.body.id);
   });
 
   it('keeps Profile revision and age declaration private without granting Community access', async () => {
     const token = await registeredSession();
     const headers = { Authorization: `Bearer ${token}` };
-    const session = await request(app.getHttpServer()).get('/api/v1/me/session').set(headers).expect(200);
-    expect(await prisma.profile.count({ where: { accountId: session.body.accountId } })).toBe(1);
-    const initial = await request(app.getHttpServer()).get('/api/v1/me/profile').set(headers).expect(200);
-    expect(initial.body).toMatchObject({ displayName: 'Learner', ageEligibility: 'UNKNOWN', communityEligible: false, totalXp: 0, totalSavedWords: 0 });
-    const missingVersion = await request(app.getHttpServer()).post('/api/v1/me/profile/name-revisions').set(headers).send({ name: 'No version' }).expect(428);
-    expect(missingVersion.body).toMatchObject({ code: 'VERSION_REQUIRED', title: 'Precondition Required' });
-    await request(app.getHttpServer()).post('/api/v1/me/profile/name-revisions')
-      .set(headers).set('If-Match', initial.headers.etag).send({ name: '\u200b' }).expect(400);
-    const revision = await request(app.getHttpServer()).post('/api/v1/me/profile/name-revisions')
-      .set(headers).set('If-Match', initial.headers.etag).send({ name: 'New Learner' }).expect(202);
-    expect(revision.body).toMatchObject({ proposedName: 'New Learner', status: 'PENDING', profileVersion: 2 });
-    const afterName = await request(app.getHttpServer()).get('/api/v1/me/profile').set(headers).expect(200);
-    expect(afterName.body).toMatchObject({ displayName: 'Learner', pendingNameRevision: { proposedName: 'New Learner' } });
-    const staleVersion = await request(app.getHttpServer()).post('/api/v1/me/profile/name-revisions')
-      .set(headers).set('If-Match', initial.headers.etag).send({ name: 'Stale' }).expect(412);
-    expect(staleVersion.body).toMatchObject({ code: 'VERSION_CONFLICT', title: 'Precondition Failed' });
-    const age = await request(app.getHttpServer()).post('/api/v1/me/age-declarations')
-      .set(headers).set('If-Match', afterName.headers.etag).send({ declaration: 'UNDER_18' }).expect(200);
-    expect(age.body).toMatchObject({ ageEligibility: 'UNDER_18', communityEligible: false, version: 3 });
-    await request(app.getHttpServer()).post('/api/v1/me/age-declarations')
-      .set(headers).set('If-Match', afterName.headers.etag).send({ declaration: 'UNDER_18' }).expect(412);
-    await request(app.getHttpServer()).post('/api/v1/me/age-declarations')
-      .set(headers).set('If-Match', '"profile-3"').send({ declaration: 'DECLARED_ADULT' }).expect(409);
-    await request(app.getHttpServer()).get(`/api/v1/community/profiles/${session.body.accountId}`).set(headers).expect(404);
+    const session = await request(app.getHttpServer())
+      .get('/api/v1/me/session')
+      .set(headers)
+      .expect(200);
+    expect(
+      await prisma.profile.count({
+        where: { accountId: session.body.accountId },
+      }),
+    ).toBe(1);
+    const initial = await request(app.getHttpServer())
+      .get('/api/v1/me/profile')
+      .set(headers)
+      .expect(200);
+    expect(initial.body).toMatchObject({
+      displayName: 'Learner',
+      ageEligibility: 'UNKNOWN',
+      communityEligible: false,
+      totalXp: 0,
+      totalSavedWords: 0,
+    });
+    const missingVersion = await request(app.getHttpServer())
+      .post('/api/v1/me/profile/name-revisions')
+      .set(headers)
+      .send({ name: 'No version' })
+      .expect(428);
+    expect(missingVersion.body).toMatchObject({
+      code: 'VERSION_REQUIRED',
+      title: 'Precondition Required',
+    });
+    await request(app.getHttpServer())
+      .post('/api/v1/me/profile/name-revisions')
+      .set(headers)
+      .set('If-Match', initial.headers.etag)
+      .send({ name: '\u200b' })
+      .expect(400);
+    const revision = await request(app.getHttpServer())
+      .post('/api/v1/me/profile/name-revisions')
+      .set(headers)
+      .set('If-Match', initial.headers.etag)
+      .send({ name: 'New Learner' })
+      .expect(202);
+    expect(revision.body).toMatchObject({
+      proposedName: 'New Learner',
+      status: 'PENDING',
+      profileVersion: 2,
+    });
+    const afterName = await request(app.getHttpServer())
+      .get('/api/v1/me/profile')
+      .set(headers)
+      .expect(200);
+    expect(afterName.body).toMatchObject({
+      displayName: 'Learner',
+      pendingNameRevision: { proposedName: 'New Learner' },
+    });
+    const staleVersion = await request(app.getHttpServer())
+      .post('/api/v1/me/profile/name-revisions')
+      .set(headers)
+      .set('If-Match', initial.headers.etag)
+      .send({ name: 'Stale' })
+      .expect(412);
+    expect(staleVersion.body).toMatchObject({
+      code: 'VERSION_CONFLICT',
+      title: 'Precondition Failed',
+    });
+    const age = await request(app.getHttpServer())
+      .post('/api/v1/me/age-declarations')
+      .set(headers)
+      .set('If-Match', afterName.headers.etag)
+      .send({ declaration: 'UNDER_18' })
+      .expect(200);
+    expect(age.body).toMatchObject({
+      ageEligibility: 'UNDER_18',
+      communityEligible: false,
+      version: 3,
+    });
+    await request(app.getHttpServer())
+      .post('/api/v1/me/age-declarations')
+      .set(headers)
+      .set('If-Match', afterName.headers.etag)
+      .send({ declaration: 'UNDER_18' })
+      .expect(412);
+    await request(app.getHttpServer())
+      .post('/api/v1/me/age-declarations')
+      .set(headers)
+      .set('If-Match', '"profile-3"')
+      .send({ declaration: 'DECLARED_ADULT' })
+      .expect(409);
+    await request(app.getHttpServer())
+      .get(`/api/v1/community/profiles/${session.body.accountId}`)
+      .set(headers)
+      .expect(404);
     await request(app.getHttpServer()).get('/api/v1/me/profile').expect(401);
   });
 
   it('reads and updates account-wide optional notification preferences with a strong version', async () => {
-    const token = await registeredSession(); const headers = { Authorization: `Bearer ${token}` };
-    await request(app.getHttpServer()).get('/api/v1/me/notification-preferences').expect(401);
-    const initial = await request(app.getHttpServer()).get('/api/v1/me/notification-preferences').set(headers).expect(200);
-    expect(initial.body).toEqual({ learningEnabled: false, communityEnabled: false, version: 0 });
-    await request(app.getHttpServer()).patch('/api/v1/me/notification-preferences').set(headers).send({ learningEnabled: true }).expect(428);
-    await request(app.getHttpServer()).patch('/api/v1/me/notification-preferences').set(headers).set('If-Match', initial.headers.etag)
-      .send({ securityEnabled: false }).expect(400);
-    const changed = await request(app.getHttpServer()).patch('/api/v1/me/notification-preferences').set(headers)
-      .set('If-Match', initial.headers.etag).send({ learningEnabled: true }).expect(200);
-    expect(changed.body).toEqual({ learningEnabled: true, communityEnabled: false, version: 1 });
-    await request(app.getHttpServer()).patch('/api/v1/me/notification-preferences').set(headers).set('If-Match', initial.headers.etag)
-      .send({ communityEnabled: true }).expect(412);
-    const finalState = await request(app.getHttpServer()).get('/api/v1/me/notification-preferences').set(headers).expect(200);
+    const token = await registeredSession();
+    const headers = { Authorization: `Bearer ${token}` };
+    await request(app.getHttpServer())
+      .get('/api/v1/me/notification-preferences')
+      .expect(401);
+    const initial = await request(app.getHttpServer())
+      .get('/api/v1/me/notification-preferences')
+      .set(headers)
+      .expect(200);
+    expect(initial.body).toEqual({
+      learningEnabled: false,
+      communityEnabled: false,
+      version: 0,
+    });
+    await request(app.getHttpServer())
+      .patch('/api/v1/me/notification-preferences')
+      .set(headers)
+      .send({ learningEnabled: true })
+      .expect(428);
+    await request(app.getHttpServer())
+      .patch('/api/v1/me/notification-preferences')
+      .set(headers)
+      .set('If-Match', initial.headers.etag)
+      .send({ securityEnabled: false })
+      .expect(400);
+    const changed = await request(app.getHttpServer())
+      .patch('/api/v1/me/notification-preferences')
+      .set(headers)
+      .set('If-Match', initial.headers.etag)
+      .send({ learningEnabled: true })
+      .expect(200);
+    expect(changed.body).toEqual({
+      learningEnabled: true,
+      communityEnabled: false,
+      version: 1,
+    });
+    await request(app.getHttpServer())
+      .patch('/api/v1/me/notification-preferences')
+      .set(headers)
+      .set('If-Match', initial.headers.etag)
+      .send({ communityEnabled: true })
+      .expect(412);
+    const finalState = await request(app.getHttpServer())
+      .get('/api/v1/me/notification-preferences')
+      .set(headers)
+      .expect(200);
     expect(finalState.body).toEqual(changed.body);
-    await request(app.getHttpServer()).get('/api/v1/me/notifications').set(headers).expect(404);
-    await request(app.getHttpServer()).get('/api/v1/me/notifications/unread-count').set(headers).expect(404);
-    await request(app.getHttpServer()).put(`/api/v1/me/notifications/${randomUUID()}/read`).set(headers).expect(404);
-    await request(app.getHttpServer()).post('/api/v1/me/notifications/read-all').set(headers).send({}).expect(404);
+    await request(app.getHttpServer())
+      .get('/api/v1/me/notifications')
+      .set(headers)
+      .expect(404);
+    await request(app.getHttpServer())
+      .get('/api/v1/me/notifications/unread-count')
+      .set(headers)
+      .expect(404);
+    await request(app.getHttpServer())
+      .put(`/api/v1/me/notifications/${randomUUID()}/read`)
+      .set(headers)
+      .expect(404);
+    await request(app.getHttpServer())
+      .post('/api/v1/me/notifications/read-all')
+      .set(headers)
+      .send({})
+      .expect(404);
     const deviceId = randomUUID();
-    await request(app.getHttpServer()).get(`/api/v1/me/devices/${deviceId}/push-binding`).set(headers).expect(404);
-    await request(app.getHttpServer()).put(`/api/v1/me/devices/${deviceId}/push-binding`).set(headers)
-      .send({ token: 'fixture-only' }).expect(404);
-    await request(app.getHttpServer()).delete(`/api/v1/me/devices/${deviceId}/push-binding`).set(headers).expect(404);
+    await request(app.getHttpServer())
+      .get(`/api/v1/me/devices/${deviceId}/push-binding`)
+      .set(headers)
+      .expect(404);
+    await request(app.getHttpServer())
+      .put(`/api/v1/me/devices/${deviceId}/push-binding`)
+      .set(headers)
+      .send({ token: 'fixture-only' })
+      .expect(404);
+    await request(app.getHttpServer())
+      .delete(`/api/v1/me/devices/${deviceId}/push-binding`)
+      .set(headers)
+      .expect(404);
   });
 
   it('manages account-wide blocks with the real session and relation version while UGC stays closed', async () => {
-    const firstToken = await registeredSession(); const secondToken = await registeredSession();
-    const first = { Authorization: `Bearer ${firstToken}` }, second = { Authorization: `Bearer ${secondToken}` };
-    const firstId = (await request(app.getHttpServer()).get('/api/v1/me/session').set(first).expect(200)).body.accountId as string;
-    const secondId = (await request(app.getHttpServer()).get('/api/v1/me/session').set(second).expect(200)).body.accountId as string;
-    await request(app.getHttpServer()).put(`/api/v1/me/blocked-accounts/${secondId}`).set(first).expect(428);
-    await request(app.getHttpServer()).put(`/api/v1/me/blocked-accounts/${secondId}`).set(first).set('If-Match', '"block-0"').send({ hidden: true }).expect(400);
-    await request(app.getHttpServer()).put(`/api/v1/me/blocked-accounts/${firstId}`).set(first).set('If-Match', '"block-0"').expect(400);
-    await request(app.getHttpServer()).put(`/api/v1/me/blocked-accounts/${firstId.toUpperCase()}`).set(first).set('If-Match', '"block-0"').expect(400);
-    const blocked = await request(app.getHttpServer()).put(`/api/v1/me/blocked-accounts/${secondId}`).set(first).set('If-Match', '"block-0"').expect(200);
-    expect(blocked.body).toMatchObject({ accountId: secondId, active: true, version: 1 });
-    const own = await request(app.getHttpServer()).get(`/api/v1/me/blocked-accounts?accountId=${secondId}`).set(first).expect(200);
-    expect(own.body.items).toMatchObject([{ accountId: secondId, active: true, version: 1 }]);
-    await request(app.getHttpServer()).get(`/api/v1/me/blocked-accounts?accountId=${secondId}&cursor=${firstId}`).set(first).expect(400);
-    const other = await request(app.getHttpServer()).get(`/api/v1/me/blocked-accounts?accountId=${firstId}`).set(second).expect(200);
-    expect(other.body.items).toEqual([{ accountId: firstId, active: false, version: 0 }]);
-    await request(app.getHttpServer()).delete(`/api/v1/me/blocked-accounts/${secondId}`).set(first).set('If-Match', '"block-0"').expect(412);
-    await request(app.getHttpServer()).delete(`/api/v1/me/blocked-accounts/${secondId}`).set(first).set('If-Match', '"block-1"').expect(204);
-    await request(app.getHttpServer()).put(`/api/v1/me/blocked-accounts/${secondId}`).set(first).set('If-Match', '"block-1"').expect(412);
-    await request(app.getHttpServer()).get('/api/v1/environments/00000000-0000-4000-8000-000000000001/community/feed').set(first).expect(404);
-    await request(app.getHttpServer()).get('/api/v1/community/posts/00000000-0000-4000-8000-000000000001').set(first).expect(404);
-    await request(app.getHttpServer()).get('/api/v1/community/posts/00000000-0000-4000-8000-000000000001/comments').set(first).expect(404);
-    await request(app.getHttpServer()).put('/api/v1/community/posts/00000000-0000-4000-8000-000000000001/like').set(first).send({}).expect(404);
-    await request(app.getHttpServer()).delete('/api/v1/community/posts/00000000-0000-4000-8000-000000000001/like').set(first).expect(404);
-    await request(app.getHttpServer()).put('/api/v1/community/posts/00000000-0000-4000-8000-000000000001/bookmark').set(first).send({}).expect(404);
-    await request(app.getHttpServer()).delete('/api/v1/community/posts/00000000-0000-4000-8000-000000000001/bookmark').set(first).expect(404);
-    await request(app.getHttpServer()).post('/api/v1/community/reports').set(first).send({}).expect(404);
-    await request(app.getHttpServer()).get('/api/v1/me/moderation-cases').set(first).expect(404);
-    await request(app.getHttpServer()).post('/api/v1/moderation-cases/00000000-0000-4000-8000-000000000001/decisions').set(first).send({}).expect(404);
-    await request(app.getHttpServer()).get('/api/v1/me/blocked-accounts').expect(401);
+    const firstToken = await registeredSession();
+    const secondToken = await registeredSession();
+    const first = { Authorization: `Bearer ${firstToken}` },
+      second = { Authorization: `Bearer ${secondToken}` };
+    const firstId = (
+      await request(app.getHttpServer())
+        .get('/api/v1/me/session')
+        .set(first)
+        .expect(200)
+    ).body.accountId as string;
+    const secondId = (
+      await request(app.getHttpServer())
+        .get('/api/v1/me/session')
+        .set(second)
+        .expect(200)
+    ).body.accountId as string;
+    await request(app.getHttpServer())
+      .put(`/api/v1/me/blocked-accounts/${secondId}`)
+      .set(first)
+      .expect(428);
+    await request(app.getHttpServer())
+      .put(`/api/v1/me/blocked-accounts/${secondId}`)
+      .set(first)
+      .set('If-Match', '"block-0"')
+      .send({ hidden: true })
+      .expect(400);
+    await request(app.getHttpServer())
+      .put(`/api/v1/me/blocked-accounts/${firstId}`)
+      .set(first)
+      .set('If-Match', '"block-0"')
+      .expect(400);
+    await request(app.getHttpServer())
+      .put(`/api/v1/me/blocked-accounts/${firstId.toUpperCase()}`)
+      .set(first)
+      .set('If-Match', '"block-0"')
+      .expect(400);
+    const blocked = await request(app.getHttpServer())
+      .put(`/api/v1/me/blocked-accounts/${secondId}`)
+      .set(first)
+      .set('If-Match', '"block-0"')
+      .expect(200);
+    expect(blocked.body).toMatchObject({
+      accountId: secondId,
+      active: true,
+      version: 1,
+    });
+    const own = await request(app.getHttpServer())
+      .get(`/api/v1/me/blocked-accounts?accountId=${secondId}`)
+      .set(first)
+      .expect(200);
+    expect(own.body.items).toMatchObject([
+      { accountId: secondId, active: true, version: 1 },
+    ]);
+    await request(app.getHttpServer())
+      .get(
+        `/api/v1/me/blocked-accounts?accountId=${secondId}&cursor=${firstId}`,
+      )
+      .set(first)
+      .expect(400);
+    const other = await request(app.getHttpServer())
+      .get(`/api/v1/me/blocked-accounts?accountId=${firstId}`)
+      .set(second)
+      .expect(200);
+    expect(other.body.items).toEqual([
+      { accountId: firstId, active: false, version: 0 },
+    ]);
+    await request(app.getHttpServer())
+      .delete(`/api/v1/me/blocked-accounts/${secondId}`)
+      .set(first)
+      .set('If-Match', '"block-0"')
+      .expect(412);
+    await request(app.getHttpServer())
+      .delete(`/api/v1/me/blocked-accounts/${secondId}`)
+      .set(first)
+      .set('If-Match', '"block-1"')
+      .expect(204);
+    await request(app.getHttpServer())
+      .put(`/api/v1/me/blocked-accounts/${secondId}`)
+      .set(first)
+      .set('If-Match', '"block-1"')
+      .expect(412);
+    await request(app.getHttpServer())
+      .get(
+        '/api/v1/environments/00000000-0000-4000-8000-000000000001/community/feed',
+      )
+      .set(first)
+      .expect(404);
+    await request(app.getHttpServer())
+      .get('/api/v1/community/posts/00000000-0000-4000-8000-000000000001')
+      .set(first)
+      .expect(404);
+    await request(app.getHttpServer())
+      .get(
+        '/api/v1/community/posts/00000000-0000-4000-8000-000000000001/comments',
+      )
+      .set(first)
+      .expect(404);
+    await request(app.getHttpServer())
+      .put('/api/v1/community/posts/00000000-0000-4000-8000-000000000001/like')
+      .set(first)
+      .send({})
+      .expect(404);
+    await request(app.getHttpServer())
+      .delete(
+        '/api/v1/community/posts/00000000-0000-4000-8000-000000000001/like',
+      )
+      .set(first)
+      .expect(404);
+    await request(app.getHttpServer())
+      .put(
+        '/api/v1/community/posts/00000000-0000-4000-8000-000000000001/bookmark',
+      )
+      .set(first)
+      .send({})
+      .expect(404);
+    await request(app.getHttpServer())
+      .delete(
+        '/api/v1/community/posts/00000000-0000-4000-8000-000000000001/bookmark',
+      )
+      .set(first)
+      .expect(404);
+    await request(app.getHttpServer())
+      .post('/api/v1/community/reports')
+      .set(first)
+      .send({})
+      .expect(404);
+    await request(app.getHttpServer())
+      .get('/api/v1/me/moderation-cases')
+      .set(first)
+      .expect(404);
+    await request(app.getHttpServer())
+      .post(
+        '/api/v1/moderation-cases/00000000-0000-4000-8000-000000000001/decisions',
+      )
+      .set(first)
+      .send({})
+      .expect(404);
+    await request(app.getHttpServer())
+      .get('/api/v1/me/blocked-accounts')
+      .expect(401);
   });
 
   it('protects Camera C01/C02 with a real opaque session, exact owner and active context', async () => {
@@ -597,222 +1836,615 @@ describe('Authentication HTTP slice', () => {
       .send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' })
       .expect(201);
     const path = `/api/v1/environments/${created.body.id}/camera-requests`;
-    const image = await sharp(Buffer.from('<svg width="100" height="50"><rect width="100" height="50" fill="white"/><rect x="10" y="5" width="20" height="35" fill="red"/><rect x="60" y="5" width="20" height="35" fill="red"/></svg>')).png().toBuffer();
-    const upload = (bearer: string, bytes: Buffer, choice = 'true') => request(app.getHttpServer())
-      .post(path)
-      .set('Authorization', `Bearer ${bearer}`)
-      .set('X-Environment-Context-Version', '1')
-      .set('Idempotency-Key', randomUUID())
-      .field('cloudPurposeAccepted', choice)
-      .attach('image', bytes, { filename: 'capture.png', contentType: 'image/png' });
+    const image = await sharp(
+      Buffer.from(
+        '<svg width="100" height="50"><rect width="100" height="50" fill="white"/><rect x="10" y="5" width="20" height="35" fill="red"/><rect x="60" y="5" width="20" height="35" fill="red"/></svg>',
+      ),
+    )
+      .png()
+      .toBuffer();
+    const upload = (bearer: string, bytes: Buffer, choice = 'true') =>
+      request(app.getHttpServer())
+        .post(path)
+        .set('Authorization', `Bearer ${bearer}`)
+        .set('X-Environment-Context-Version', '1')
+        .set('Idempotency-Key', randomUUID())
+        .field('cloudPurposeAccepted', choice)
+        .attach('image', bytes, {
+          filename: 'capture.png',
+          contentType: 'image/png',
+        });
     await upload(token, image, 'false').expect(400);
     await upload(token, Buffer.from('malformed')).expect(400);
-    const oversized = await upload(token, Buffer.alloc(8 * 1024 * 1024 + 1)).expect(413);
+    const oversized = await upload(
+      token,
+      Buffer.alloc(8 * 1024 * 1024 + 1),
+    ).expect(413);
     expect(oversized.body.code).toBe('PAYLOAD_TOO_LARGE');
     await upload(otherToken, image).expect(409);
     const accepted = await upload(token, image).expect(202);
-    expect(accepted.headers.location).toBe(`/api/v1/camera-requests/${accepted.body.requestId}`);
-    expect(accepted.body).toMatchObject({ status: 'PENDING', width: 100, height: 50 });
+    expect(accepted.headers.location).toBe(
+      `/api/v1/camera-requests/${accepted.body.requestId}`,
+    );
+    expect(accepted.body).toMatchObject({
+      status: 'PENDING',
+      width: 100,
+      height: 50,
+    });
     expect(accepted.body).not.toHaveProperty('imageKey');
     expect(accepted.body).not.toHaveProperty('accountId');
-    await request(app.getHttpServer()).get(accepted.headers.location).expect(401);
-    await request(app.getHttpServer()).get(accepted.headers.location)
+    await request(app.getHttpServer())
+      .get(accepted.headers.location)
+      .expect(401);
+    await request(app.getHttpServer())
+      .get(accepted.headers.location)
       .set('Authorization', `Bearer ${otherToken}`)
-      .set('X-Environment-Context-Version', '1').expect(404);
+      .set('X-Environment-Context-Version', '1')
+      .expect(404);
     await app.get(CameraWorker).tick();
-    const detected = await request(app.getHttpServer()).get(accepted.headers.location)
+    const detected = await request(app.getHttpServer())
+      .get(accepted.headers.location)
       .set('Authorization', `Bearer ${token}`)
-      .set('X-Environment-Context-Version', '1').expect(200);
+      .set('X-Environment-Context-Version', '1')
+      .expect(200);
     expect(detected.body.candidates).toHaveLength(2);
     const selected = await request(app.getHttpServer())
       .post(`/api/v1/camera-requests/${accepted.body.requestId}/selections`)
       .set('Authorization', `Bearer ${token}`)
       .set('X-Environment-Context-Version', '1')
-      .send({ candidateId: detected.body.candidates[1].candidateId, expectedVersion: detected.body.version })
+      .send({
+        candidateId: detected.body.candidates[1].candidateId,
+        expectedVersion: detected.body.version,
+      })
       .expect(201);
-    expect(selected.body.candidateId).toBe(detected.body.candidates[1].candidateId);
-    const selectedState = await request(app.getHttpServer()).get(accepted.headers.location)
-      .set('Authorization', `Bearer ${token}`)
-      .set('X-Environment-Context-Version', '1').expect(200);
-    await request(app.getHttpServer()).delete(accepted.headers.location)
+    expect(selected.body.candidateId).toBe(
+      detected.body.candidates[1].candidateId,
+    );
+    const selectedState = await request(app.getHttpServer())
+      .get(accepted.headers.location)
       .set('Authorization', `Bearer ${token}`)
       .set('X-Environment-Context-Version', '1')
-      .send({ expectedVersion: selectedState.body.version }).expect(204);
-    await app.get(CameraWorker).cleanup();
-    await request(app.getHttpServer()).delete('/api/v1/me/session')
-      .set('Authorization', `Bearer ${token}`).expect(204);
-    await request(app.getHttpServer()).get(accepted.headers.location)
+      .expect(200);
+    await request(app.getHttpServer())
+      .delete(accepted.headers.location)
       .set('Authorization', `Bearer ${token}`)
-      .set('X-Environment-Context-Version', '1').expect(401);
+      .set('X-Environment-Context-Version', '1')
+      .send({ expectedVersion: selectedState.body.version })
+      .expect(204);
+    await app.get(CameraWorker).cleanup();
+    await request(app.getHttpServer())
+      .delete('/api/v1/me/session')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(204);
+    await request(app.getHttpServer())
+      .get(accepted.headers.location)
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Environment-Context-Version', '1')
+      .expect(401);
   });
 
   describe('Camera to Vocabulary, Library, Study and Progress fixture flow', () => {
-    let base: { token: string; env: request.Response; headers: Record<string, string>; candidateId: string;
-      saved: request.Response; detail: request.Response; collection: request.Response; itemPath: string };
-    let reviewed: { availableAudio: request.Response; studied: request.Response; acceptedQuestion: string;
-      acceptedAssessment: request.Response; pendingStudy: request.Response;
-      creditBeforeEdit: { distinctItemsToday: number; xpToday: number }; revised: request.Response };
+    let base: {
+      token: string;
+      env: request.Response;
+      headers: Record<string, string>;
+      candidateId: string;
+      saved: request.Response;
+      detail: request.Response;
+      collection: request.Response;
+      itemPath: string;
+    };
+    let reviewed: {
+      availableAudio: request.Response;
+      studied: request.Response;
+      acceptedQuestion: string;
+      acceptedAssessment: request.Response;
+      pendingStudy: request.Response;
+      creditBeforeEdit: { distinctItemsToday: number; xpToday: number };
+      revised: request.Response;
+    };
 
-  it('creates a draft from an owned Camera candidate and saves it atomically to Library', async () => {
-    const token = await registeredSession();
-    const env = await request(app.getHttpServer()).post('/api/v1/me/environments')
-      .set('Authorization', `Bearer ${token}`).set('Idempotency-Key', randomUUID())
-      .send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' }).expect(201);
-    expectLocalResponse('E02', 201, env.body);
-    const headers = { Authorization: `Bearer ${token}`, 'X-Environment-Context-Version': '1' };
-    const image = await sharp(Buffer.from('<svg width="100" height="50"><rect width="100" height="50" fill="white"/><rect x="10" y="5" width="20" height="35" fill="red"/></svg>')).png().toBuffer();
-    const capture = await request(app.getHttpServer()).post(`/api/v1/environments/${env.body.id}/camera-requests`)
-      .set(headers).set('Idempotency-Key', randomUUID()).field('cloudPurposeAccepted', 'true')
-      .attach('image', image, { filename: 'capture.png', contentType: 'image/png' }).expect(202);
-    await app.get(CameraWorker).tick();
-    const detected = await request(app.getHttpServer()).get(`/api/v1/camera-requests/${capture.body.requestId}`).set(headers).expect(200);
-    const candidateId = detected.body.candidates[0].candidateId as string;
-    await request(app.getHttpServer()).post(`/api/v1/camera-requests/${capture.body.requestId}/selections`)
-      .set(headers).send({ candidateId, expectedVersion: detected.body.version }).expect(201);
-    vocabularyFixtures.set(`EN:${candidateId}`, { term: 'cup', meaningVi: 'cốc', exampleTarget: 'This is a cup.', exampleVi: 'Đây là một cái cốc.', contentVersion: 1 });
-    const draftPath = `/api/v1/camera-requests/${capture.body.requestId}/candidates/${candidateId}/drafts`;
-    await request(app.getHttpServer()).post(draftPath).expect(401);
-    await request(app.getHttpServer()).post(`/api/v1/camera-requests/${capture.body.requestId}/candidates/${randomUUID()}/drafts`)
-      .set(headers).expect(400);
-    const created = await request(app.getHttpServer()).post(draftPath).set(headers).expect(202);
-    await app.get(VocabularyWorker).tick();
-    const path = `/api/v1/vocabulary-drafts/${created.body.draftId}`;
-    const ready = await request(app.getHttpServer()).get(path).set(headers).expect(200);
-    expect(ready.body).toMatchObject({ status: 'READY', sourceCandidateId: candidateId, content: { term: 'cup' }, duplicateCandidates: [] });
-    const edited = await request(app.getHttpServer()).patch(path).set(headers)
-      .send({ expectedVersion: ready.body.version, meaningVi: 'cái cốc' }).expect(200);
-    const draftAudio = { draftId: ready.body.draftId, contentVersion: edited.body.content.contentVersion };
-    await request(app.getHttpServer()).get('/api/v1/pronunciations').set(headers).query(draftAudio).expect(200, {
-      status: 'UNAVAILABLE', contentVersion: draftAudio.contentVersion, playbackUrl: null, failureCode: null,
+    it('creates a draft from an owned Camera candidate and saves it atomically to Library', async () => {
+      const token = await registeredSession();
+      const env = await request(app.getHttpServer())
+        .post('/api/v1/me/environments')
+        .set('Authorization', `Bearer ${token}`)
+        .set('Idempotency-Key', randomUUID())
+        .send({ language: 'EN', goal: 5, confirmedLearningZone: 'UTC' })
+        .expect(201);
+      expectLocalResponse('E02', 201, env.body);
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        'X-Environment-Context-Version': '1',
+      };
+      const image = await sharp(
+        Buffer.from(
+          '<svg width="100" height="50"><rect width="100" height="50" fill="white"/><rect x="10" y="5" width="20" height="35" fill="red"/></svg>',
+        ),
+      )
+        .png()
+        .toBuffer();
+      const capture = await request(app.getHttpServer())
+        .post(`/api/v1/environments/${env.body.id}/camera-requests`)
+        .set(headers)
+        .set('Idempotency-Key', randomUUID())
+        .field('cloudPurposeAccepted', 'true')
+        .attach('image', image, {
+          filename: 'capture.png',
+          contentType: 'image/png',
+        })
+        .expect(202);
+      await app.get(CameraWorker).tick();
+      const detected = await request(app.getHttpServer())
+        .get(`/api/v1/camera-requests/${capture.body.requestId}`)
+        .set(headers)
+        .expect(200);
+      const candidateId = detected.body.candidates[0].candidateId as string;
+      await request(app.getHttpServer())
+        .post(`/api/v1/camera-requests/${capture.body.requestId}/selections`)
+        .set(headers)
+        .send({ candidateId, expectedVersion: detected.body.version })
+        .expect(201);
+      vocabularyFixtures.set(`EN:${candidateId}`, {
+        term: 'cup',
+        meaningVi: 'cốc',
+        exampleTarget: 'This is a cup.',
+        exampleVi: 'Đây là một cái cốc.',
+        contentVersion: 1,
+      });
+      const draftPath = `/api/v1/camera-requests/${capture.body.requestId}/candidates/${candidateId}/drafts`;
+      await request(app.getHttpServer()).post(draftPath).expect(401);
+      await request(app.getHttpServer())
+        .post(
+          `/api/v1/camera-requests/${capture.body.requestId}/candidates/${randomUUID()}/drafts`,
+        )
+        .set(headers)
+        .expect(400);
+      const created = await request(app.getHttpServer())
+        .post(draftPath)
+        .set(headers)
+        .expect(202);
+      await app.get(VocabularyWorker).tick();
+      const path = `/api/v1/vocabulary-drafts/${created.body.draftId}`;
+      const ready = await request(app.getHttpServer())
+        .get(path)
+        .set(headers)
+        .expect(200);
+      expect(ready.body).toMatchObject({
+        status: 'READY',
+        sourceCandidateId: candidateId,
+        content: { term: 'cup' },
+        duplicateCandidates: [],
+      });
+      const edited = await request(app.getHttpServer())
+        .patch(path)
+        .set(headers)
+        .send({ expectedVersion: ready.body.version, meaningVi: 'cái cốc' })
+        .expect(200);
+      const draftAudio = {
+        draftId: ready.body.draftId,
+        contentVersion: edited.body.content.contentVersion,
+      };
+      await request(app.getHttpServer())
+        .get('/api/v1/pronunciations')
+        .set(headers)
+        .query(draftAudio)
+        .expect(200, {
+          status: 'UNAVAILABLE',
+          contentVersion: draftAudio.contentVersion,
+          playbackUrl: null,
+          failureCode: null,
+        });
+      const requestedAudio = await request(app.getHttpServer())
+        .post('/api/v1/pronunciation-requests')
+        .set(headers)
+        .send(draftAudio)
+        .expect(202);
+      expect(requestedAudio.headers.location).toContain(
+        '/api/v1/pronunciations?',
+      );
+      await app.get(PronunciationWorker).tick();
+      expect(
+        (
+          await request(app.getHttpServer())
+            .get('/api/v1/pronunciations')
+            .set(headers)
+            .query(draftAudio)
+            .expect(200)
+        ).body.status,
+      ).toBe('FAILED');
+      const collection = await request(app.getHttpServer())
+        .post(`/api/v1/environments/${env.body.id}/collections`)
+        .set(headers)
+        .send({ name: 'Objects' })
+        .expect(201);
+      const intent = {
+        expectedVersion: edited.body.version,
+        sourceRequestId: capture.body.requestId,
+        sourceCandidateId: candidateId,
+        duplicateReview: { decision: 'CREATE_NEW', reviewedCandidates: [] },
+        collectionIds: [collection.body.id],
+      };
+      const key = randomUUID();
+      const saved = await request(app.getHttpServer())
+        .post(`${path}/save`)
+        .set(headers)
+        .set('Idempotency-Key', key)
+        .send(intent)
+        .expect(201);
+      expect(saved.body).toMatchObject({
+        replayed: false,
+        term: 'cup',
+        meaningVi: 'cái cốc',
+        environmentId: env.body.id,
+      });
+      const replay = await request(app.getHttpServer())
+        .post(`${path}/save`)
+        .set(headers)
+        .set('Idempotency-Key', key)
+        .send(intent)
+        .expect(200);
+      expect(replay.body.itemId).toBe(saved.body.itemId);
+      const library = await request(app.getHttpServer())
+        .get(`/api/v1/environments/${env.body.id}/vocabulary`)
+        .set(headers)
+        .expect(200);
+      expectLocalResponse('L01', 200, library.body);
+      expect(
+        library.body.items.some(
+          (item: { id: string }) => item.id === saved.body.itemId,
+        ),
+      ).toBe(true);
+      const itemPath = `/api/v1/vocabulary-items/${saved.body.itemId}`;
+      const detail = await request(app.getHttpServer())
+        .get(itemPath)
+        .set(headers)
+        .expect(200);
+      expectLocalResponse('V06', 200, detail.body);
+      expect(detail.body).toMatchObject({
+        term: 'cup',
+        status: 'NOT_STUDIED',
+        contentVersion: 2,
+      });
+      base = {
+        token,
+        env,
+        headers,
+        candidateId,
+        saved,
+        detail,
+        collection,
+        itemPath,
+      };
     });
-    const requestedAudio = await request(app.getHttpServer()).post('/api/v1/pronunciation-requests').set(headers).send(draftAudio).expect(202);
-    expect(requestedAudio.headers.location).toContain('/api/v1/pronunciations?');
-    await app.get(PronunciationWorker).tick();
-    expect((await request(app.getHttpServer()).get('/api/v1/pronunciations').set(headers).query(draftAudio).expect(200)).body.status).toBe('FAILED');
-    const collection = await request(app.getHttpServer()).post(`/api/v1/environments/${env.body.id}/collections`)
-      .set(headers).send({ name: 'Objects' }).expect(201);
-    const intent = { expectedVersion: edited.body.version, sourceRequestId: capture.body.requestId, sourceCandidateId: candidateId,
-      duplicateReview: { decision: 'CREATE_NEW', reviewedCandidates: [] }, collectionIds: [collection.body.id] };
-    const key = randomUUID();
-    const saved = await request(app.getHttpServer()).post(`${path}/save`).set(headers).set('Idempotency-Key', key).send(intent).expect(201);
-    expect(saved.body).toMatchObject({ replayed: false, term: 'cup', meaningVi: 'cái cốc', environmentId: env.body.id });
-    const replay = await request(app.getHttpServer()).post(`${path}/save`).set(headers).set('Idempotency-Key', key).send(intent).expect(200);
-    expect(replay.body.itemId).toBe(saved.body.itemId);
-    const library = await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/vocabulary`)
-      .set(headers).expect(200);
-    expectLocalResponse('L01', 200, library.body);
-    expect(library.body.items.some((item: { id: string }) => item.id === saved.body.itemId)).toBe(true);
-    const itemPath = `/api/v1/vocabulary-items/${saved.body.itemId}`;
-    const detail = await request(app.getHttpServer()).get(itemPath).set(headers).expect(200);
-    expectLocalResponse('V06', 200, detail.body);
-    expect(detail.body).toMatchObject({ term: 'cup', status: 'NOT_STUDIED', contentVersion: 2 });
-    base = { token, env, headers, candidateId, saved, detail, collection, itemPath };
-  });
 
-  it('serves audio and Flashcard credit, then invalidates stale study material on edit', async () => {
-    const { token, env, headers, saved, detail, itemPath } = base;
-    const itemAudio = { itemId: saved.body.itemId, contentVersion: 2 };
-    const wav = Buffer.from('524946462400000057415645666d74201000000001000100401f0000803e0000020010006461746100000000', 'hex');
-    ttsFixtures.set('EN:cup:', wav);
-    await request(app.getHttpServer()).post('/api/v1/pronunciation-requests').set(headers).send(itemAudio).expect(202);
-    await app.get(PronunciationWorker).tick();
-    let availableAudio = await request(app.getHttpServer()).get('/api/v1/pronunciations').set(headers).query(itemAudio).expect(200);
-    const audioDeadline = Date.now() + 3_000;
-    while (availableAudio.body.status === 'PROCESSING' && Date.now() < audioDeadline) {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      availableAudio = await request(app.getHttpServer()).get('/api/v1/pronunciations').set(headers).query(itemAudio).expect(200);
-    }
-    expect(availableAudio.body.status).toBe('AVAILABLE');
-    await request(app.getHttpServer()).get(availableAudio.body.playbackUrl).expect(401);
-    const playback = await request(app.getHttpServer()).get(availableAudio.body.playbackUrl).set(headers).expect(200);
-    expect(playback.headers['content-type']).toContain('audio/wav');
-    expect(playback.body).toEqual(wav);
-    const studyPath = `/api/v1/environments/${env.body.id}/study-sessions`;
-    const studied = await request(app.getHttpServer()).post(studyPath).set(headers).set('Idempotency-Key', randomUUID())
-      .send({ mode: 'FLASHCARD', sourceKind: 'ALL' }).expect(201);
-    expectLocalResponse('S01', 201, studied.body);
-    const acceptedQuestion = studied.body.questions[0].id as string;
-    await request(app.getHttpServer()).post(`/api/v1/study-sessions/${studied.body.id}/questions/${acceptedQuestion}/reveal`)
-      .set(headers).send({ expectedVersion: 1 }).expect(200);
-    const acceptedAssessment = await request(app.getHttpServer()).put(`/api/v1/study-sessions/${studied.body.id}/questions/${acceptedQuestion}/assessment`)
-      .set(headers).send({ rating: 'REMEMBERED', expectedVersion: 1 }).expect(200);
-    expectLocalResponse('S03', 200, acceptedAssessment.body);
-    const overview = await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/progress/overview`).set(headers).expect(200);
-    expectLocalResponse('P01', 200, overview.body);
-    expect(overview.body.xpToday).toBe(acceptedAssessment.body.progress.xpToday);
-    const statistics = await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/progress/statistics`).set(headers).expect(200);
-    expectLocalResponse('P02', 200, statistics.body);
-    const pendingStudy = await request(app.getHttpServer()).post(studyPath).set(headers).set('Idempotency-Key', randomUUID())
-      .send({ mode: 'FLASHCARD', sourceKind: 'ALL' }).expect(201);
-    const creditBeforeEdit = (await request(app.getHttpServer()).get('/api/v1/me/environments')
-      .set('Authorization', `Bearer ${token}`).expect(200)).body[0].progress;
-    const revised = await request(app.getHttpServer()).patch(itemPath).set(headers).set('If-Match', detail.headers.etag)
-      .send({ term: 'mug', duplicateReview: { decision: 'CREATE_NEW', reviewedCandidates: [] } }).expect(200);
-    expectLocalResponse('V07', 200, revised.body);
-    expect(revised.body).toMatchObject({ term: 'mug', materialVersion: 2, status: 'NEEDS_REVIEW' });
-    const invalidatedStudy = await request(app.getHttpServer()).get(`/api/v1/study-sessions/${pendingStudy.body.id}`).set(headers).expect(200);
-    expect(invalidatedStudy.body.questions[0].status).toBe('INVALID');
-    const historyAfterEdit = await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/practice-history`).set(headers).expect(200);
-    expectLocalResponse('S07', 200, historyAfterEdit.body);
-    expect(historyAfterEdit.body.items).toHaveLength(1);
-    expect(historyAfterEdit.body.items[0].assessmentId).toBe(acceptedAssessment.body.assessmentId);
-    const creditAfterEdit = (await request(app.getHttpServer()).get('/api/v1/me/environments')
-      .set('Authorization', `Bearer ${token}`).expect(200)).body[0].progress;
-    expect(creditAfterEdit).toMatchObject({ distinctItemsToday: creditBeforeEdit.distinctItemsToday, xpToday: creditBeforeEdit.xpToday });
-    reviewed = { availableAudio, studied, acceptedQuestion, acceptedAssessment, pendingStudy, creditBeforeEdit, revised };
-  });
+    it('serves audio and Flashcard credit, then invalidates stale study material on edit', async () => {
+      const { token, env, headers, saved, detail, itemPath } = base;
+      const itemAudio = { itemId: saved.body.itemId, contentVersion: 2 };
+      const wav = Buffer.from(
+        '524946462400000057415645666d74201000000001000100401f0000803e0000020010006461746100000000',
+        'hex',
+      );
+      ttsFixtures.set(
+        JSON.stringify([
+          'VOCABULARY_ITEM',
+          saved.body.itemId,
+          'EN',
+          'cup',
+          null,
+          2,
+        ]),
+        wav,
+      );
+      await request(app.getHttpServer())
+        .post('/api/v1/pronunciation-requests')
+        .set(headers)
+        .send(itemAudio)
+        .expect(202);
+      await app.get(PronunciationWorker).tick();
+      let availableAudio = await request(app.getHttpServer())
+        .get('/api/v1/pronunciations')
+        .set(headers)
+        .query(itemAudio)
+        .expect(200);
+      const audioDeadline = Date.now() + 3_000;
+      while (
+        availableAudio.body.status === 'PROCESSING' &&
+        Date.now() < audioDeadline
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        availableAudio = await request(app.getHttpServer())
+          .get('/api/v1/pronunciations')
+          .set(headers)
+          .query(itemAudio)
+          .expect(200);
+      }
+      expect(availableAudio.body.status).toBe('AVAILABLE');
+      await request(app.getHttpServer())
+        .get(availableAudio.body.playbackUrl)
+        .expect(401);
+      const playback = await request(app.getHttpServer())
+        .get(availableAudio.body.playbackUrl)
+        .set(headers)
+        .expect(200);
+      expect(playback.headers['content-type']).toContain('audio/wav');
+      expect(playback.body).toEqual(wav);
+      const studyPath = `/api/v1/environments/${env.body.id}/study-sessions`;
+      const studied = await request(app.getHttpServer())
+        .post(studyPath)
+        .set(headers)
+        .set('Idempotency-Key', randomUUID())
+        .send({ mode: 'FLASHCARD', sourceKind: 'ALL' })
+        .expect(201);
+      expectLocalResponse('S01', 201, studied.body);
+      const acceptedQuestion = studied.body.questions[0].id as string;
+      await request(app.getHttpServer())
+        .post(
+          `/api/v1/study-sessions/${studied.body.id}/questions/${acceptedQuestion}/reveal`,
+        )
+        .set(headers)
+        .send({ expectedVersion: 1 })
+        .expect(200);
+      const acceptedAssessment = await request(app.getHttpServer())
+        .put(
+          `/api/v1/study-sessions/${studied.body.id}/questions/${acceptedQuestion}/assessment`,
+        )
+        .set(headers)
+        .send({ rating: 'REMEMBERED', expectedVersion: 1 })
+        .expect(200);
+      expectLocalResponse('S03', 200, acceptedAssessment.body);
+      const overview = await request(app.getHttpServer())
+        .get(`/api/v1/environments/${env.body.id}/progress/overview`)
+        .set(headers)
+        .expect(200);
+      expectLocalResponse('P01', 200, overview.body);
+      expect(overview.body.xpToday).toBe(
+        acceptedAssessment.body.progress.xpToday,
+      );
+      const statistics = await request(app.getHttpServer())
+        .get(`/api/v1/environments/${env.body.id}/progress/statistics`)
+        .set(headers)
+        .expect(200);
+      expectLocalResponse('P02', 200, statistics.body);
+      const pendingStudy = await request(app.getHttpServer())
+        .post(studyPath)
+        .set(headers)
+        .set('Idempotency-Key', randomUUID())
+        .send({ mode: 'FLASHCARD', sourceKind: 'ALL' })
+        .expect(201);
+      const creditBeforeEdit = (
+        await request(app.getHttpServer())
+          .get('/api/v1/me/environments')
+          .set('Authorization', `Bearer ${token}`)
+          .expect(200)
+      ).body[0].progress;
+      const revised = await request(app.getHttpServer())
+        .patch(itemPath)
+        .set(headers)
+        .set('If-Match', detail.headers.etag)
+        .send({
+          term: 'mug',
+          duplicateReview: { decision: 'CREATE_NEW', reviewedCandidates: [] },
+        })
+        .expect(200);
+      expectLocalResponse('V07', 200, revised.body);
+      expect(revised.body).toMatchObject({
+        term: 'mug',
+        materialVersion: 2,
+        status: 'NEEDS_REVIEW',
+      });
+      const invalidatedStudy = await request(app.getHttpServer())
+        .get(`/api/v1/study-sessions/${pendingStudy.body.id}`)
+        .set(headers)
+        .expect(200);
+      expect(invalidatedStudy.body.questions[0].status).toBe('INVALID');
+      const historyAfterEdit = await request(app.getHttpServer())
+        .get(`/api/v1/environments/${env.body.id}/practice-history`)
+        .set(headers)
+        .expect(200);
+      expectLocalResponse('S07', 200, historyAfterEdit.body);
+      expect(historyAfterEdit.body.items).toHaveLength(1);
+      expect(historyAfterEdit.body.items[0].assessmentId).toBe(
+        acceptedAssessment.body.assessmentId,
+      );
+      const creditAfterEdit = (
+        await request(app.getHttpServer())
+          .get('/api/v1/me/environments')
+          .set('Authorization', `Bearer ${token}`)
+          .expect(200)
+      ).body[0].progress;
+      expect(creditAfterEdit).toMatchObject({
+        distinctItemsToday: creditBeforeEdit.distinctItemsToday,
+        xpToday: creditBeforeEdit.xpToday,
+      });
+      reviewed = {
+        availableAudio,
+        studied,
+        acceptedQuestion,
+        acceptedAssessment,
+        pendingStudy,
+        creditBeforeEdit,
+        revised,
+      };
+    });
 
-  it('redacts deleted content and rejects stale context after an Environment switch', async () => {
-    const { token, env, headers, candidateId, saved, detail, collection, itemPath } = base;
-    const { availableAudio, studied, acceptedQuestion, acceptedAssessment, pendingStudy, creditBeforeEdit, revised } = reviewed;
-    const privateProfile = await request(app.getHttpServer()).get('/api/v1/me/profile').set(headers).expect(200);
-    expect(privateProfile.body).toMatchObject({ totalXp: 5, totalSavedWords: 1,
-      environments: [{ id: env.body.id, language: 'EN', xp: 5, savedWords: 1 }] });
-    await request(app.getHttpServer()).get('/api/v1/pronunciations').set(headers)
-      .query({ itemId: saved.body.itemId, contentVersion: 2 }).expect(409);
-    await request(app.getHttpServer()).get(availableAudio.body.playbackUrl).set(headers).expect(409);
-    await request(app.getHttpServer()).patch(itemPath).set(headers).send({ term: 'wrong' }).expect(428);
-    await request(app.getHttpServer()).patch(itemPath).set(headers).set('If-Match', detail.headers.etag)
-      .send({ term: 'bowl', duplicateReview: { decision: 'CREATE_NEW', reviewedCandidates: [] } }).expect(412);
-    await request(app.getHttpServer()).post(`${itemPath}/deletion-confirmations`).set(headers)
-      .set('If-Match', detail.headers.etag).send({ confirmDeletion: true }).expect(412);
-    await request(app.getHttpServer()).post(`${itemPath}/deletion-confirmations`).set(headers)
-      .set('If-Match', revised.headers.etag).send({ confirmDeletion: true }).expect(204);
-    await request(app.getHttpServer()).get(itemPath).set(headers).expect(404);
-    const redactedHistory = await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/practice-history`).set(headers).expect(200);
-    expect(redactedHistory.body.items[0]).toMatchObject({ assessmentId: acceptedAssessment.body.assessmentId, itemId: null, redacted: true });
-    const redactedStudy = await request(app.getHttpServer()).get(`/api/v1/study-sessions/${studied.body.id}`).set(headers).expect(200);
-    expect(redactedStudy.body.questions[0]).toMatchObject({ front: '', status: 'ANSWERED' });
-    expect(redactedStudy.body.questions[0]).not.toHaveProperty('itemId');
-    await request(app.getHttpServer()).post(`/api/v1/study-sessions/${pendingStudy.body.id}/questions/${pendingStudy.body.questions[0].id}/reveal`)
-      .set(headers).send({ expectedVersion: 1 }).expect(409);
-    await request(app.getHttpServer()).put(`/api/v1/study-sessions/${studied.body.id}/questions/${acceptedQuestion}/assessment`)
-      .set(headers).send({ rating: 'NOT_REMEMBERED', expectedVersion: 1 }).expect(409);
-    await request(app.getHttpServer()).get(availableAudio.body.playbackUrl).set(headers).expect(404);
-    expect((await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/collections`).set(headers).expect(200)).body.items)
-      .toEqual(expect.arrayContaining([expect.objectContaining({ id: collection.body.id, itemCount: 0 })]));
-    expect((await request(app.getHttpServer()).get('/api/v1/me/environments').set('Authorization', `Bearer ${token}`).expect(200)).body[0].progress)
-      .toMatchObject({ distinctItemsToday: creditBeforeEdit.distinctItemsToday, xpToday: creditBeforeEdit.xpToday });
-    const secondEnvironment = await request(app.getHttpServer()).post('/api/v1/me/environments')
-      .set('Authorization', `Bearer ${token}`).set('Idempotency-Key', randomUUID())
-      .send({ language: 'JA', goal: 10 }).expect(201);
-    const switched = await request(app.getHttpServer()).put('/api/v1/me/active-environment')
-      .set('Authorization', `Bearer ${token}`)
-      .send({ environmentId: secondEnvironment.body.id, expectedContextVersion: '1' }).expect(200);
-    expectLocalResponse('E03', 200, switched.body);
-    await request(app.getHttpServer()).post(`/api/v1/environments/${env.body.id}/collections`)
-      .set(headers).send({ name: 'Stale context write' }).expect(409);
-    const switchedBack = await request(app.getHttpServer()).put('/api/v1/me/active-environment')
-      .set('Authorization', `Bearer ${token}`)
-      .send({ environmentId: env.body.id, expectedContextVersion: switched.body.contextVersion }).expect(200);
-    const restoredCollections = await request(app.getHttpServer()).get(`/api/v1/environments/${env.body.id}/collections`)
-      .set('Authorization', `Bearer ${token}`)
-      .set('X-Environment-Context-Version', switchedBack.body.contextVersion).expect(200);
-    expectLocalResponse('L02', 200, restoredCollections.body);
-    expect(restoredCollections.body.items.map((item: { name: string }) => item.name)).not.toContain('Stale context write');
-    vocabularyFixtures.delete(`EN:${candidateId}`);
-    ttsFixtures.delete('EN:cup:');
-  });
+    it('redacts deleted content and rejects stale context after an Environment switch', async () => {
+      const {
+        token,
+        env,
+        headers,
+        candidateId,
+        saved,
+        detail,
+        collection,
+        itemPath,
+      } = base;
+      const {
+        availableAudio,
+        studied,
+        acceptedQuestion,
+        acceptedAssessment,
+        pendingStudy,
+        creditBeforeEdit,
+        revised,
+      } = reviewed;
+      const privateProfile = await request(app.getHttpServer())
+        .get('/api/v1/me/profile')
+        .set(headers)
+        .expect(200);
+      expect(privateProfile.body).toMatchObject({
+        totalXp: 5,
+        totalSavedWords: 1,
+        environments: [
+          { id: env.body.id, language: 'EN', xp: 5, savedWords: 1 },
+        ],
+      });
+      await request(app.getHttpServer())
+        .get('/api/v1/pronunciations')
+        .set(headers)
+        .query({ itemId: saved.body.itemId, contentVersion: 2 })
+        .expect(409);
+      await request(app.getHttpServer())
+        .get(availableAudio.body.playbackUrl)
+        .set(headers)
+        .expect(409);
+      await request(app.getHttpServer())
+        .patch(itemPath)
+        .set(headers)
+        .send({ term: 'wrong' })
+        .expect(428);
+      await request(app.getHttpServer())
+        .patch(itemPath)
+        .set(headers)
+        .set('If-Match', detail.headers.etag)
+        .send({
+          term: 'bowl',
+          duplicateReview: { decision: 'CREATE_NEW', reviewedCandidates: [] },
+        })
+        .expect(412);
+      await request(app.getHttpServer())
+        .post(`${itemPath}/deletion-confirmations`)
+        .set(headers)
+        .set('If-Match', detail.headers.etag)
+        .send({ confirmDeletion: true })
+        .expect(412);
+      await request(app.getHttpServer())
+        .post(`${itemPath}/deletion-confirmations`)
+        .set(headers)
+        .set('If-Match', revised.headers.etag)
+        .send({ confirmDeletion: true })
+        .expect(204);
+      await request(app.getHttpServer()).get(itemPath).set(headers).expect(404);
+      const redactedHistory = await request(app.getHttpServer())
+        .get(`/api/v1/environments/${env.body.id}/practice-history`)
+        .set(headers)
+        .expect(200);
+      expect(redactedHistory.body.items[0]).toMatchObject({
+        assessmentId: acceptedAssessment.body.assessmentId,
+        itemId: null,
+        redacted: true,
+      });
+      const redactedStudy = await request(app.getHttpServer())
+        .get(`/api/v1/study-sessions/${studied.body.id}`)
+        .set(headers)
+        .expect(200);
+      expect(redactedStudy.body.questions[0]).toMatchObject({
+        front: '',
+        status: 'ANSWERED',
+      });
+      expect(redactedStudy.body.questions[0]).not.toHaveProperty('itemId');
+      await request(app.getHttpServer())
+        .post(
+          `/api/v1/study-sessions/${pendingStudy.body.id}/questions/${pendingStudy.body.questions[0].id}/reveal`,
+        )
+        .set(headers)
+        .send({ expectedVersion: 1 })
+        .expect(409);
+      await request(app.getHttpServer())
+        .put(
+          `/api/v1/study-sessions/${studied.body.id}/questions/${acceptedQuestion}/assessment`,
+        )
+        .set(headers)
+        .send({ rating: 'NOT_REMEMBERED', expectedVersion: 1 })
+        .expect(409);
+      await request(app.getHttpServer())
+        .get(availableAudio.body.playbackUrl)
+        .set(headers)
+        .expect(404);
+      expect(
+        (
+          await request(app.getHttpServer())
+            .get(`/api/v1/environments/${env.body.id}/collections`)
+            .set(headers)
+            .expect(200)
+        ).body.items,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: collection.body.id, itemCount: 0 }),
+        ]),
+      );
+      expect(
+        (
+          await request(app.getHttpServer())
+            .get('/api/v1/me/environments')
+            .set('Authorization', `Bearer ${token}`)
+            .expect(200)
+        ).body[0].progress,
+      ).toMatchObject({
+        distinctItemsToday: creditBeforeEdit.distinctItemsToday,
+        xpToday: creditBeforeEdit.xpToday,
+      });
+      const secondEnvironment = await request(app.getHttpServer())
+        .post('/api/v1/me/environments')
+        .set('Authorization', `Bearer ${token}`)
+        .set('Idempotency-Key', randomUUID())
+        .send({ language: 'JA', goal: 10 })
+        .expect(201);
+      const switched = await request(app.getHttpServer())
+        .put('/api/v1/me/active-environment')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          environmentId: secondEnvironment.body.id,
+          expectedContextVersion: '1',
+        })
+        .expect(200);
+      expectLocalResponse('E03', 200, switched.body);
+      await request(app.getHttpServer())
+        .post(`/api/v1/environments/${env.body.id}/collections`)
+        .set(headers)
+        .send({ name: 'Stale context write' })
+        .expect(409);
+      const switchedBack = await request(app.getHttpServer())
+        .put('/api/v1/me/active-environment')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          environmentId: env.body.id,
+          expectedContextVersion: switched.body.contextVersion,
+        })
+        .expect(200);
+      const restoredCollections = await request(app.getHttpServer())
+        .get(`/api/v1/environments/${env.body.id}/collections`)
+        .set('Authorization', `Bearer ${token}`)
+        .set('X-Environment-Context-Version', switchedBack.body.contextVersion)
+        .expect(200);
+      expectLocalResponse('L02', 200, restoredCollections.body);
+      expect(
+        restoredCollections.body.items.map(
+          (item: { name: string }) => item.name,
+        ),
+      ).not.toContain('Stale context write');
+      vocabularyFixtures.delete(`EN:${candidateId}`);
+      ttsFixtures.delete(
+        JSON.stringify([
+          'VOCABULARY_ITEM',
+          saved.body.itemId,
+          'EN',
+          'cup',
+          null,
+          2,
+        ]),
+      );
+    });
   });
 
   it('keeps E01 and E03/E04 scoped to the authenticated Account', async () => {
@@ -1141,13 +2773,31 @@ describe('Authentication HTTP slice', () => {
         'X-Environment-Context-Version': '1',
       })
       .expect(409);
-    await request(app.getHttpServer()).post(`/api/v1/collections/${collectionId}/deletion-confirmations`)
-      .set(headers).set('If-Match', '"collection-3"').send({ confirmDeletion: true }).expect(412);
-    await request(app.getHttpServer()).post(`/api/v1/collections/${collectionId}/deletion-confirmations`)
-      .set(headers).set('If-Match', '"collection-4"').send({ confirmDeletion: true }).expect(204);
-    expect((await request(app.getHttpServer()).get(`/api/v1/environments/${environmentId}/collections`).set(headers).expect(200)).body.items)
-      .not.toEqual(expect.arrayContaining([expect.objectContaining({ id: collectionId })]));
-    expect(await prisma.vocabularyItem.count({ where: { id: items[1].id } })).toBe(1);
+    await request(app.getHttpServer())
+      .post(`/api/v1/collections/${collectionId}/deletion-confirmations`)
+      .set(headers)
+      .set('If-Match', '"collection-3"')
+      .send({ confirmDeletion: true })
+      .expect(412);
+    await request(app.getHttpServer())
+      .post(`/api/v1/collections/${collectionId}/deletion-confirmations`)
+      .set(headers)
+      .set('If-Match', '"collection-4"')
+      .send({ confirmDeletion: true })
+      .expect(204);
+    expect(
+      (
+        await request(app.getHttpServer())
+          .get(`/api/v1/environments/${environmentId}/collections`)
+          .set(headers)
+          .expect(200)
+      ).body.items,
+    ).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: collectionId })]),
+    );
+    expect(
+      await prisma.vocabularyItem.count({ where: { id: items[1].id } }),
+    ).toBe(1);
     const switched = await request(app.getHttpServer())
       .post('/api/v1/me/environments')
       .set('Authorization', `Bearer ${token}`)
@@ -2188,7 +3838,9 @@ describe('Authentication HTTP slice', () => {
       absoluteExpiresAt: login.body.absoluteExpiresAt,
       idleExpiresAt: expect.any(String),
     });
-    expect(new Date(session.body.idleExpiresAt as string).getTime()).toBeGreaterThan(Date.now());
+    expect(
+      new Date(session.body.idleExpiresAt as string).getTime(),
+    ).toBeGreaterThan(Date.now());
     const reauth = await request(app.getHttpServer())
       .post('/api/v1/me/reauthentications')
       .set('Authorization', `Bearer ${token}`)

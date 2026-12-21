@@ -59,7 +59,7 @@ export class PronunciationWorker implements OnModuleInit, OnModuleDestroy {
           (await tx.learningEnvironment.findUniqueOrThrow({ where: { id: row.environmentId } })).languageCode as LearningLanguage,
           term: row.term, readingText: row.readingText };
       });
-      bytes = await this.tts.synthesize(source);
+      bytes = await this.tts.synthesize({ ...source, sourceKind: job.sourceKind as 'VOCABULARY_ITEM' | 'VOCABULARY_DRAFT', sourceRef: job.sourceRef, contentVersion: version });
       this.store.put(job.dedupeKey, bytes);
     } catch (error) {
       await this.fail(id, error instanceof Error && error.message === 'TTS_FIXTURE_UNAVAILABLE' ? 'TTS_UNAVAILABLE' : 'TTS_FAILED');

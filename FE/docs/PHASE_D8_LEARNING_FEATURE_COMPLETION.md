@@ -1,5 +1,7 @@
 # D8 — Learning Feature Completion
 
+**Owner Android acceptance, 2026-12-20:** The Owner reports that the D8 functions exercised on Android worked and accepts D8 as **Owner Accepted — Scoped Android Local Verified for the actually tested scope**. The report does not enumerate every checklist item below; unreported cases remain Pending. The V07 colliding-edit branch remains Blocked, and conditional Quiz quality, B3/B7/B8, QG-01 and production gates are unchanged. The earlier automated checkpoint and its limits remain historical evidence below.
+
 **Checkpoint:** 2026-12-20. **Verdict:** Conditional Pass — Scoped Local Automated Verified, with limited developer Android smoke. **Owner Review Gate:** pending. Owner Manual Verification for D8 remains Pending; D9 and Phase D Final Quality Gate have not started. D7 is Owner Accepted — Scoped Android Local Verified only for behavior the Owner actually exercised; unreported D7 cases remain Pending.
 
 ## Scope and Owner decisions

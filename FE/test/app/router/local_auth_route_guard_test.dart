@@ -23,6 +23,8 @@ void main() {
       '/__local/camera',
       '/__local/practice-history',
       '/__local/quiz',
+      '/__local/profile',
+      '/__local/profile/settings',
     ]) {
       expect(
         localAuthRedirect(path, const AuthState(AuthPhase.signedOut), now),
@@ -49,6 +51,24 @@ void main() {
           ),
         ),
         isNull,
+      );
+    }
+  });
+
+  test('Profile and Settings cannot use a missing Environment context', () {
+    for (final path in ['/__local/profile', '/__local/profile/settings']) {
+      expect(
+        localAuthRedirect(
+          path,
+          AuthState(AuthPhase.authenticated, session: valid),
+          now,
+          learning: LearningScopeState(
+            LearningPhase.empty,
+            accountId: valid.accountId,
+            sessionId: valid.sessionId,
+          ),
+        ),
+        '/__local/choose-language',
       );
     }
   });

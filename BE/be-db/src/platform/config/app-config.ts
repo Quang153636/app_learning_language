@@ -5,6 +5,7 @@ export interface AppConfig {
   port: number;
   databaseUrl: string;
   d7LocalAiFixtureManifest?: string;
+  d9a1LocalTtsFixtureManifest?: string;
 }
 
 function parseLocalPostgres(value: string, name: string): URL {
@@ -87,10 +88,12 @@ export function loadAppConfig(
     }
   }
   const fixtureManifest = input.D7_LOCAL_AI_FIXTURE_MANIFEST?.trim() || undefined;
+  const audioFixtureManifest = input.D9A1_LOCAL_TTS_FIXTURE_MANIFEST?.trim() || undefined;
   return {
     environment,
     port,
     databaseUrl,
     d7LocalAiFixtureManifest: fixtureManifest,
+    d9a1LocalTtsFixtureManifest: audioFixtureManifest,
   };
 }

@@ -4,6 +4,8 @@ import '../../../core/networking/backend_api_client.dart';
 import '../../../core/networking/backend_api_provider.dart';
 import '../../auth/presentation/auth_session_controller.dart';
 import '../data/library_remote_repository.dart';
+import '../data/library_deletion_remote_repository.dart';
+import '../domain/library_deletion_repository.dart';
 import '../domain/library_repository.dart';
 
 /// A provider key is bound to the verified Account, Session, Environment and context.
@@ -30,6 +32,19 @@ final class LibraryScope {
 final libraryRepositoryProvider = Provider<LibraryRepository>((ref) {
   final store = ref.watch(sessionStoreProvider);
   return LibraryRemoteRepository(
+    BackendApiClient(
+      config: ref.watch(backendTransportConfigProvider),
+      httpClient: ref.watch(backendHttpClientProvider),
+      readSessionToken: store.readToken,
+    ),
+  );
+});
+
+final libraryDeletionRepositoryProvider = Provider<LibraryDeletionRepository>((
+  ref,
+) {
+  final store = ref.watch(sessionStoreProvider);
+  return LibraryDeletionRemoteRepository(
     BackendApiClient(
       config: ref.watch(backendTransportConfigProvider),
       httpClient: ref.watch(backendHttpClientProvider),

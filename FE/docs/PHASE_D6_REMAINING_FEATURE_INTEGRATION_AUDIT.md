@@ -1,5 +1,9 @@
 # D6 — Remaining Feature Integration Readiness Audit
 
+**D9A implementation overlay, 2026-12-20:** After the D9 order decision below, the Owner separately authorized exactly V09/V10 for a local fixture slice. The [D9A evidence](PHASE_D9A_PRONUNCIATION_FIXTURE_INTEGRATION.md) records typed Flutter transport and the existing Library audio control, with draft UI adapter-only and Android playback Pending a rights-cleared WAV. The D6 roadmap order and all deletion, Profile, B3/B7/B8 and production gates remain unchanged.
+
+**D9 order decision, 2026-12-20:** The Owner explicitly kept the D6 proposal order after a Profile/Identity/Settings D9 request was compared with this table. D9 remains Pronunciation, lifecycle and advanced learning; Identity/Profile/Settings remains D10. M03 submission is skipped for now. No M01/M06, V08–V10, L07, E05 or P04/P05 route was added to the Phase D handoff by this order decision.
+
 **D7 Owner decision overlay, 2026-12-20:** The Owner moved the proposed Camera → Draft → Save D8 slice into D7 and approved exactly ten C01–C05/V01–V05 routes for an internal fixture debug lane. The original D7 V07/S06/S07/Quiz slice is deferred for later separate scope approval. See [D7 evidence](PHASE_D7_CAMERA_VOCABULARY_INTEGRATION.md). The table below remains the historical D6 proposal, not the current execution order.
 
 **Date:** 2026-12-20. **Verdict:** audit complete; proposed roadmap awaits Owner review. **Scope:** read-only Backend/Flutter source and approved design/evidence. No application source, migration, Git index, Cloud provider or live user data was changed. Phase D Final Quality Gate and Phase E have **not** begun.

@@ -6,6 +6,7 @@ import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart
 import 'package:app_learning_language/core/design_system/tokens/app_typography.dart';
 import 'package:app_learning_language/features/home/presentation/preview/home_preview_fixtures.dart';
 import 'package:app_learning_language/features/profile/presentation/preview/profile_preview_fixture.dart';
+import 'package:app_learning_language/features/profile/domain/profile_repository.dart';
 import 'package:app_learning_language/features/notifications/presentation/widgets/notification_bell.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,8 +15,8 @@ class ProfilePage extends StatelessWidget {
   const ProfilePage({
     super.key,
     required this.languageCode,
-    required this.english,
-    required this.chinese,
+    this.english,
+    this.chinese,
     required this.onSwitchEnvironment,
     required this.onHome,
     required this.onLearning,
@@ -23,19 +24,56 @@ class ProfilePage extends StatelessWidget {
     required this.onCamera,
     required this.onThemeSettings,
     required this.onNotifications,
-  });
+    this.runtimeProfile,
+    this.onAgeDeclaration,
+    this.onLogout,
+  }) : assert(runtimeProfile != null || (english != null && chinese != null));
   final String languageCode;
-  final HomePreviewData english, chinese;
+  final HomePreviewData? english, chinese;
   final ValueChanged<String> onSwitchEnvironment;
   final VoidCallback onHome, onLearning, onCommunity, onCamera;
   final VoidCallback onThemeSettings;
   final VoidCallback onNotifications;
+  final PrivateProfile? runtimeProfile;
+  final VoidCallback? onAgeDeclaration, onLogout;
 
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     final p = ProfilePreviewFixtures.global;
+    final runtime = runtimeProfile;
     final zh = languageCode == 'ZH';
+    String languageName(String code) => switch (code) {
+      'ZH' => s.homeChinese,
+      'JA' => s.chooseLanguageJapanese,
+      'KO' => s.chooseLanguageKorean,
+      _ => s.homeEnglish,
+    };
+    final cards = runtime == null
+        ? [
+            (
+              code: english!.languageCode,
+              words: english!.wordsLearnedTotal,
+              xp: english!.xpText,
+              streak: english!.streakDays,
+            ),
+            (
+              code: chinese!.languageCode,
+              words: chinese!.wordsLearnedTotal,
+              xp: chinese!.xpText,
+              streak: chinese!.streakDays,
+            ),
+          ]
+        : runtime.environments
+              .map(
+                (e) => (
+                  code: e.language,
+                  words: e.savedWords,
+                  xp: '${e.xp}',
+                  streak: null as int?,
+                ),
+              )
+              .toList();
     void pending() => ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(s.communityPending)));
@@ -76,9 +114,7 @@ class ProfilePage extends StatelessWidget {
                                   style: AppTypography.cardTitle,
                                 ),
                                 Text(
-                                  s.homeEnvironment(
-                                    zh ? s.homeChinese : s.homeEnglish,
-                                  ),
+                                  s.homeEnvironment(languageName(languageCode)),
                                   style: AppTypography.caption.copyWith(
                                     color: Theme.of(context)
                                         .colorScheme
@@ -96,20 +132,22 @@ class ProfilePage extends StatelessWidget {
                             tooltip: s.librarySelectLanguage,
                             onSelected: onSwitchEnvironment,
                             itemBuilder: (_) => [
-                              PopupMenuItem(
-                                value: 'EN',
-                                child: Text('EN ${s.homeEnglish}'),
-                              ),
-                              PopupMenuItem(
-                                value: 'ZH',
-                                child: Text('ZH ${s.homeChinese}'),
-                              ),
+                              for (final code
+                                  in runtime == null
+                                      ? const ['EN', 'ZH']
+                                      : runtime.environments.map(
+                                          (e) => e.language,
+                                        ))
+                                PopupMenuItem(
+                                  value: code,
+                                  child: Text('$code ${languageName(code)}'),
+                                ),
                             ],
                             child: SizedBox(
                               width: compactHeader ? 108 : null,
                               child: AppEnvironmentSwitchChip(
                                 label:
-                                    '$languageCode ${zh ? s.homeChinese : s.homeEnglish}',
+                                    '$languageCode ${languageName(languageCode)}',
                                 isChinese: zh,
                                 compact: compactHeader,
                               ),
@@ -167,14 +205,34 @@ class ProfilePage extends StatelessWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        p.name,
+                                        runtime?.displayName ?? p.name,
                                         style: AppTypography.cardTitle,
                                       ),
-                                      Text(
-                                        '${p.handle} · ${p.joined}',
-                                        style: AppTypography.caption,
-                                      ),
-                                      Text(p.bio, style: AppTypography.caption),
+                                      if (runtime == null) ...[
+                                        Text(
+                                          '${p.handle} · ${p.joined}',
+                                          style: AppTypography.caption,
+                                        ),
+                                        Text(
+                                          p.bio,
+                                          style: AppTypography.caption,
+                                        ),
+                                      ] else
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              runtime.contactEmail,
+                                              style: AppTypography.caption,
+                                            ),
+                                            if (runtime.pendingName != null)
+                                              Text(
+                                                'Tên chờ duyệt: ${runtime.pendingName!.proposedName}',
+                                                style: AppTypography.caption,
+                                              ),
+                                          ],
+                                        ),
                                     ],
                                   ),
                                 ),
@@ -187,22 +245,26 @@ class ProfilePage extends StatelessWidget {
                               runSpacing: AppSpacing.sm,
                               children: [
                                 _Metric(
-                                  value: '${p.totalWords}',
+                                  value:
+                                      '${runtime?.totalSavedWords ?? p.totalWords}',
                                   label: s.profileTotalWords,
                                 ),
                                 _Metric(
-                                  value: p.totalXp,
+                                  value: '${runtime?.totalXp ?? p.totalXp}',
                                   label: s.profileTotalXp,
                                 ),
-                                _Metric(
-                                  value: '${p.achievements}',
-                                  label: s.profileAchievements,
-                                ),
+                                if (runtime == null)
+                                  _Metric(
+                                    value: '${p.achievements}',
+                                    label: s.profileAchievements,
+                                  ),
                               ],
                             ),
                             const SizedBox(height: AppSpacing.sm),
                             OutlinedButton.icon(
-                              onPressed: pending,
+                              onPressed: runtime == null
+                                  ? pending
+                                  : (onAgeDeclaration ?? pending),
                               icon: const Icon(Icons.edit_outlined),
                               label: Text(s.profileEdit),
                             ),
@@ -226,13 +288,13 @@ class ProfilePage extends StatelessWidget {
                         ),
                       ],
                     ),
-                    for (final data in [english, chinese])
+                    for (final data in cards)
                       Card(
                         child: InkWell(
                           key: ValueKey(
-                            'profile-environment-${data.languageCode.toLowerCase()}',
+                            'profile-environment-${data.code.toLowerCase()}',
                           ),
-                          onTap: () => onSwitchEnvironment(data.languageCode),
+                          onTap: () => onSwitchEnvironment(data.code),
                           child: Padding(
                             padding: const EdgeInsets.all(AppSpacing.sm),
                             child: Row(
@@ -242,7 +304,7 @@ class ProfilePage extends StatelessWidget {
                                   height: 40,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                    color: data.languageCode == 'ZH'
+                                    color: data.code == 'ZH'
                                         ? AppColors.infoBackground
                                         : AppColors.primary,
                                     borderRadius: BorderRadius.circular(
@@ -250,9 +312,9 @@ class ProfilePage extends StatelessWidget {
                                     ),
                                   ),
                                   child: Text(
-                                    data.languageCode,
+                                    data.code,
                                     style: AppTypography.label.copyWith(
-                                      color: data.languageCode == 'ZH'
+                                      color: data.code == 'ZH'
                                           ? AppColors.infoForeground
                                           : AppColors.onPrimary,
                                     ),
@@ -268,12 +330,10 @@ class ProfilePage extends StatelessWidget {
                                         spacing: AppSpacing.xs,
                                         children: [
                                           Text(
-                                            data.languageCode == 'ZH'
-                                                ? s.homeChinese
-                                                : s.homeEnglish,
+                                            languageName(data.code),
                                             style: AppTypography.bodyStrong,
                                           ),
-                                          if (data.languageCode == languageCode)
+                                          if (data.code == languageCode)
                                             Text(
                                               s.profileSelected,
                                               style: AppTypography.caption
@@ -286,11 +346,13 @@ class ProfilePage extends StatelessWidget {
                                         ],
                                       ),
                                       Text(
-                                        s.profileEnvironmentSummary(
-                                          data.wordsLearnedTotal,
-                                          data.xpText,
-                                          data.streakDays,
-                                        ),
+                                        data.streak == null
+                                            ? '${data.words} ${s.profileTotalWords} · ${data.xp} ${s.profileTotalXp}'
+                                            : s.profileEnvironmentSummary(
+                                                data.words,
+                                                data.xp,
+                                                data.streak!,
+                                              ),
                                         style: AppTypography.caption,
                                       ),
                                     ],
@@ -334,7 +396,9 @@ class ProfilePage extends StatelessWidget {
                           _MenuItem(
                             icon: Icons.logout,
                             label: s.profileLogout,
-                            onTap: pending,
+                            onTap: runtime == null
+                                ? pending
+                                : (onLogout ?? pending),
                             danger: true,
                           ),
                         ],

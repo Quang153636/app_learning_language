@@ -1,9 +1,11 @@
 import '../../../core/networking/backend_api_client.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/library_repository.dart';
+import '../domain/library_deletion_repository.dart';
 
 String libraryMutationErrorMessage(Object error, AppLocalizations strings) {
   if (error is LibraryContractException ||
+      error is LibraryDeletionContractException ||
       error is BackendApiException &&
           (error.outcomeUnknown ||
               error.kind == BackendFailureKind.invalidResponse ||

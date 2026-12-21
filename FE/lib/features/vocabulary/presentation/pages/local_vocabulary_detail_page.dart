@@ -123,6 +123,7 @@ class LocalVocabularyDetailContent extends StatelessWidget {
     required this.collections,
     required this.busy,
     required this.onEdit,
+    this.onDelete,
     required this.onAdd,
     required this.onRemove,
   });
@@ -130,6 +131,7 @@ class LocalVocabularyDetailContent extends StatelessWidget {
   final List<LibraryCollection> collections;
   final bool busy;
   final VoidCallback onEdit;
+  final VoidCallback? onDelete;
   final ValueChanged<LibraryCollection> onAdd, onRemove;
 
   @override
@@ -144,6 +146,12 @@ class LocalVocabularyDetailContent extends StatelessWidget {
           icon: const Icon(Icons.edit_outlined),
           label: Text(strings.vocabularyEdit),
         ),
+        if (onDelete != null)
+          TextButton.icon(
+            onPressed: busy ? null : onDelete,
+            icon: const Icon(Icons.delete_outline),
+            label: Text(strings.localDeleteVocabulary),
+          ),
         if (detail.item.readingText?.isNotEmpty == true)
           Text(detail.item.readingText!, style: AppTypography.caption),
         const SizedBox(height: AppSpacing.sm),
@@ -237,6 +245,71 @@ class _LocalVocabularyDetailPageState
       );
     } catch (error) {
       if (!_current(scope)) return;
+      if (error is BackendApiException &&
+          error.kind == BackendFailureKind.unauthenticated) {
+        await ref
+            .read(authSessionControllerProvider.notifier)
+            .invalidateProtectedSession(
+              accountId: scope.accountId,
+              sessionId: scope.sessionId,
+            );
+      } else {
+        setState(
+          () => errorText = libraryMutationErrorMessage(
+            error,
+            AppLocalizations.of(context),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _delete(LibraryScope scope, VocabularyDetail detail) async {
+    if (busy || !_current(scope)) return;
+    final strings = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(strings.localDeleteVocabulary),
+        content: Text(strings.localDeleteVocabularyConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(strings.localChooseCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(strings.localDeleteConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !_current(scope)) return;
+    setState(() {
+      busy = true;
+      errorText = null;
+    });
+    try {
+      await ref
+          .read(libraryDeletionRepositoryProvider)
+          .deleteVocabulary(
+            itemId: widget.itemId,
+            contextVersion: scope.contextVersion,
+            etag: detail.etag,
+          );
+      if (!_current(scope)) return;
+      ref.invalidate(libraryDetailProvider);
+      ref.invalidate(libraryPageProvider);
+      ref.invalidate(libraryCollectionsProvider);
+      unawaited(
+        ref.read(learningScopeControllerProvider.notifier).refreshProgress(),
+      );
+      if (mounted) context.pop();
+    } catch (error) {
+      if (!_current(scope)) return;
+      ref.invalidate(libraryDetailProvider((scope, widget.itemId)));
       if (error is BackendApiException &&
           error.kind == BackendFailureKind.unauthenticated) {
         await ref
@@ -356,6 +429,7 @@ class _LocalVocabularyDetailPageState
                   collections: collections,
                   busy: busy,
                   onEdit: () => _edit(scope, item),
+                  onDelete: () => _delete(scope, item),
                   onAdd: (group) => _membership(scope, group, add: true),
                   onRemove: (group) => _membership(scope, group, add: false),
                 ),
