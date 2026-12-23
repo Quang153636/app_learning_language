@@ -1,0 +1,68 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LINGOLENS D12 SECURITY_ACCOUNT Inbox HTTP test harness",
+    "version": "D12-harness-2026-12-23",
+    "description": "Test-module-only N03–N06 contract. These paths are not registered by AppModule and are not in the Flutter runtime handoff."
+  },
+  "x-status": "TEST_HARNESS_ONLY_DO_NOT_CALL_FROM_FLUTTER",
+  "paths": {
+    "/api/v1/me/notifications": {
+      "get": {
+        "operationId": "N03",
+        "security": [{ "BackendSession": [] }],
+        "parameters": [
+          { "name": "category", "in": "query", "schema": { "type": "string", "enum": ["ALL", "UNREAD", "LEARNING", "COMMUNITY", "SECURITY_ACCOUNT", "MODERATION"], "default": "ALL" } },
+          { "name": "cursor", "in": "query", "schema": { "type": "string", "maxLength": 2048 }, "description": "Opaque Account/category-bound signed cursor" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 } }
+        ],
+        "responses": {
+          "200": { "description": "Visible, nonexpired Account security items only; optional categories remain empty", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NotificationPage" } } } },
+          "default": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/api/v1/me/notifications/unread-count": {
+      "get": {
+        "operationId": "N04",
+        "security": [{ "BackendSession": [] }],
+        "responses": {
+          "200": { "description": "Currently visible unread Account security items", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UnreadCount" } } } },
+          "default": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/api/v1/me/notifications/{notificationId}/read": {
+      "put": {
+        "operationId": "N05",
+        "security": [{ "BackendSession": [] }],
+        "parameters": [{ "name": "notificationId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Idempotent own visible row read state; does not authorize navigation", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NotificationState" } } } },
+          "default": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/api/v1/me/notifications/read-all": {
+      "post": {
+        "operationId": "N06",
+        "security": [{ "BackendSession": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["watermark"], "properties": { "watermark": { "type": "string", "maxLength": 2048, "description": "Opaque Account-bound fixed visible-set watermark from N03" } } } } } },
+        "responses": {
+          "200": { "description": "Remaining visible unread count; newer arrivals remain unread", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UnreadCount" } } } },
+          "default": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "BackendSession": { "type": "http", "scheme": "bearer", "description": "Opaque Backend session" } },
+    "responses": { "Problem": { "description": "401 invalid session, 400 invalid cursor/watermark/query, 404 inaccessible notification", "content": { "application/problem+json": { "schema": { "type": "object", "required": ["code"], "properties": { "code": { "type": "string" } } } } } } },
+    "schemas": {
+      "NotificationPage": { "type": "object", "additionalProperties": false, "required": ["items", "nextCursor", "readAllWatermark"], "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/SafeSecurityItem" } }, "nextCursor": { "type": "string", "nullable": true }, "readAllWatermark": { "type": "string" } } },
+      "SafeSecurityItem": { "type": "object", "additionalProperties": false, "required": ["id", "kind", "messageCode", "createdAt", "readAt"], "properties": { "id": { "type": "string", "format": "uuid" }, "kind": { "type": "string", "enum": ["SECURITY_ACCOUNT"] }, "messageCode": { "type": "string", "enum": ["ACCOUNT_SECURITY_ACTIVITY"] }, "createdAt": { "type": "string", "format": "date-time" }, "readAt": { "type": "string", "format": "date-time", "nullable": true } } },
+      "UnreadCount": { "type": "object", "additionalProperties": false, "required": ["count"], "properties": { "count": { "type": "integer", "minimum": 0 } } },
+      "NotificationState": { "type": "object", "additionalProperties": false, "required": ["id", "readAt"], "properties": { "id": { "type": "string", "format": "uuid" }, "readAt": { "type": "string", "format": "date-time" } } }
+    }
+  }
+}

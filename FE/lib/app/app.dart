@@ -2,6 +2,7 @@ import 'package:app_learning_language/app/router/app_router.dart';
 import 'package:app_learning_language/features/auth/presentation/auth_session_controller.dart';
 import 'package:app_learning_language/app/theme/app_theme_mode.dart';
 import 'package:app_learning_language/core/design_system/theme/app_theme.dart';
+import 'package:app_learning_language/core/networking/backend_api_provider.dart';
 import 'package:app_learning_language/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +24,7 @@ class _LingoLensAppState extends ConsumerState<LingoLensApp> {
       );
       if (mounted &&
           ref.read(localIdentityRuntimeProvider) &&
+          ref.read(localBackendStartupIssueProvider) == null &&
           !previewEnabled) {
         ref.read(authSessionControllerProvider.notifier).restore();
       }

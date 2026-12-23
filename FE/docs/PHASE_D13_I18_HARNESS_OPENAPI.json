@@ -1,0 +1,34 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LINGOLENS D13 I18 password change isolated HTTP harness",
+    "version": "D13-harness-2026-12-23",
+    "description": "I18 is exercised by a Nest test module only. It is not registered by AppModule or handed to Flutter runtime."
+  },
+  "x-status": "TEST_HARNESS_ONLY_DO_NOT_CALL_FROM_FLUTTER",
+  "paths": {
+    "/api/v1/me/password-changes": {
+      "post": {
+        "operationId": "I18",
+        "security": [{ "BackendSession": [] }],
+        "parameters": [{ "name": "X-Reauthentication-Grant", "in": "header", "required": true,
+          "description": "Fresh single-use I14 grant scoped PASSWORD_CHANGE; never logged",
+          "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": {
+          "type": "object", "additionalProperties": false,
+          "required": ["currentPassword", "newPassword"],
+          "properties": { "currentPassword": { "type": "string", "writeOnly": true },
+            "newPassword": { "type": "string", "writeOnly": true } }
+        } } } },
+        "responses": { "204": { "description": "Accepted credential mutation, other-session revocation and atomic security Inbox/email intents; no body" },
+          "default": { "$ref": "#/components/responses/Problem" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "BackendSession": { "type": "http", "scheme": "bearer", "description": "Opaque Backend session" } },
+    "responses": { "Problem": { "description": "401 session; 403 invalid proof/current password; 409 stale or consumed grant for the current Account, session and action; 400 password policy; 503 screening unavailable; 429 rate limit when exposed",
+      "content": { "application/problem+json": { "schema": { "type": "object", "required": ["code"],
+        "properties": { "code": { "type": "string" } } } } } } }
+  }
+}

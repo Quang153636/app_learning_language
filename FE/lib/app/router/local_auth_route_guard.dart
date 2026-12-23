@@ -7,8 +7,16 @@ String? localAuthRedirect(
   AuthState auth,
   DateTime now, {
   LearningScopeState? learning,
+  bool securityInbox = false,
 }) {
   final verified = auth.canAccessLearningAt(now);
+  if (securityInbox && path == '/__local/notifications') {
+    return verified
+        ? null
+        : auth.phase == AuthPhase.unverified
+        ? '/__local/reconnect'
+        : '/login';
+  }
   if (path == '/__local/home' ||
       path == '/__local/profile' ||
       path == '/__local/profile/settings' ||
@@ -75,7 +83,7 @@ String? localAuthRedirect(
     return null;
   }
   if (path == '/__local/session') {
-    if (verified) return null;
+    if (verified) return securityInbox ? '/__local/notifications' : null;
     return auth.phase == AuthPhase.unverified ? '/__local/reconnect' : '/login';
   }
   if (path == '/__local/reconnect') {

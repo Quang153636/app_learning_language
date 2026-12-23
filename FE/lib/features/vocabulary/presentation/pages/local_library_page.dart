@@ -600,11 +600,10 @@ class _LocalLibraryPageState extends ConsumerState<LocalLibraryPage> {
         _stopAudioOnNavigation();
         context.go('/__local/switch-language');
       },
-      onProfile: () => ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).localHomeFeaturePending),
-        ),
-      ),
+      onProfile: () {
+        _stopAudioOnNavigation();
+        context.go('/__local/profile');
+      },
       onNotifications: () => ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppLocalizations.of(context).localHomeFeaturePending),

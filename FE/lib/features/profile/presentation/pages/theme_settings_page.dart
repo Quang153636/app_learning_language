@@ -12,9 +12,11 @@ class ThemeSettingsPage extends ConsumerStatefulWidget {
     super.key,
     required this.onBack,
     this.timezoneSection,
+    this.notificationSection,
   });
   final VoidCallback onBack;
   final Widget? timezoneSection;
+  final Widget? notificationSection;
   @override
   ConsumerState<ThemeSettingsPage> createState() => _ThemeSettingsPageState();
 }
@@ -112,6 +114,10 @@ class _ThemeSettingsPageState extends ConsumerState<ThemeSettingsPage> {
                     if (widget.timezoneSection != null) ...[
                       const SizedBox(height: AppSpacing.md),
                       widget.timezoneSection!,
+                    ],
+                    if (widget.notificationSection != null) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      widget.notificationSection!,
                     ],
                   ],
                 ),

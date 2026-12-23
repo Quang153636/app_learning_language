@@ -11,6 +11,7 @@ void main() {
     'runtime M01 binds owned data and never renders preview identity',
     (tester) async {
       var ageDialogRequested = false;
+      var accountSettingsRequested = false;
       tester.view.physicalSize = const Size(720, 1600);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.resetPhysicalSize);
@@ -54,6 +55,7 @@ void main() {
               onCommunity: () {},
               onCamera: () {},
               onThemeSettings: () {},
+              onAccountSettings: () => accountSettingsRequested = true,
               onNotifications: () {},
               onAgeDeclaration: () => ageDialogRequested = true,
             ),
@@ -68,6 +70,16 @@ void main() {
       expect(find.textContaining('2,820'), findsNothing);
       await tester.tap(find.byIcon(Icons.edit_outlined));
       expect(ageDialogRequested, isTrue);
+      final settings = find.text('Cài đặt & Bảo mật tài khoản');
+      await tester.ensureVisible(settings);
+      await tester.tap(settings);
+      expect(accountSettingsRequested, isTrue);
+      expect(
+        find.text(
+          'Tính năng này đang chờ triển khai. Đây là giao diện xem trước.',
+        ),
+        findsNothing,
+      );
     },
   );
 }

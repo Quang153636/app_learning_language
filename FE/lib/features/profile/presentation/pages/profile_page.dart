@@ -23,6 +23,7 @@ class ProfilePage extends StatelessWidget {
     required this.onCommunity,
     required this.onCamera,
     required this.onThemeSettings,
+    this.onAccountSettings,
     required this.onNotifications,
     this.runtimeProfile,
     this.onAgeDeclaration,
@@ -33,6 +34,7 @@ class ProfilePage extends StatelessWidget {
   final ValueChanged<String> onSwitchEnvironment;
   final VoidCallback onHome, onLearning, onCommunity, onCamera;
   final VoidCallback onThemeSettings;
+  final VoidCallback? onAccountSettings;
   final VoidCallback onNotifications;
   final PrivateProfile? runtimeProfile;
   final VoidCallback? onAgeDeclaration, onLogout;
@@ -391,7 +393,7 @@ class ProfilePage extends StatelessWidget {
                           _MenuItem(
                             icon: Icons.settings_outlined,
                             label: s.profileSecurity,
-                            onTap: pending,
+                            onTap: onAccountSettings ?? pending,
                           ),
                           _MenuItem(
                             icon: Icons.logout,

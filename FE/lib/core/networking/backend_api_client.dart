@@ -60,6 +60,7 @@ final class BackendRequest {
     this.contextVersion,
     this.idempotencyKey,
     this.ifMatch,
+    this.reauthenticationGrant,
     this.jsonBody,
     this.multipartBody,
   });
@@ -71,6 +72,7 @@ final class BackendRequest {
   final String? contextVersion;
   final String? idempotencyKey;
   final String? ifMatch;
+  final String? reauthenticationGrant;
   final Object? jsonBody;
   final BackendMultipartBody? multipartBody;
 }
@@ -258,6 +260,15 @@ final class BackendApiClient {
         );
       }
       message.headers['Authorization'] = 'Bearer $token';
+    }
+    if (request.reauthenticationGrant case final grant?) {
+      if (!request.requiresSession ||
+          !RegExp(r'^[a-f0-9]{64}$').hasMatch(grant)) {
+        throw const BackendApiException(
+          kind: BackendFailureKind.invalidRequest,
+        );
+      }
+      message.headers['X-Reauthentication-Grant'] = grant;
     }
     if (request.contextVersion != null) {
       if (!RegExp(r'^[0-9]+$').hasMatch(request.contextVersion!)) {

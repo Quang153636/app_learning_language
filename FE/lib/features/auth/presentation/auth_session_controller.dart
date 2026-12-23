@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/networking/backend_api_client.dart';
@@ -46,9 +45,7 @@ final sessionStoreProvider = Provider<SessionStore>((ref) {
 });
 
 final localIdentityRuntimeProvider = Provider<bool>((ref) {
-  return kDebugMode &&
-      const bool.fromEnvironment('LINGOLENS_ENABLE_LOCAL_API') &&
-      !const bool.fromEnvironment('LINGOLENS_ENABLE_UI_PREVIEW');
+  return ref.watch(localBackendBuildRequestedProvider);
 });
 
 final authClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);

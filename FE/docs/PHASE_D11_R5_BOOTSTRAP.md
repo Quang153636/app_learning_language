@@ -1,5 +1,7 @@
 # D11 R5 — isolated Identity and Environment bootstrap (2026-12-23)
 
+**Owner verdict:** Owner Accepted — Conditional Pass / Scoped Local Automated Verified. Community runtime, Android Manual Verification, adult D/E/F onboarding, B8 local operating proof and staff authority remain Pending or Blocked. QG-01 is reopened after the observed E2E timeout; the later passing reruns do not establish its cause or closure. This verdict authorizes D12 audit and independent scoped work, not Community publication.
+
 ## Scope and result
 
 Owner-approved R5 is implemented only in the loopback D11 test process on `127.0.0.1:3011`, backed by the separate `lingolens_d11_test` database on port 55434. The process now imports the existing guarded Environment lifecycle module and permits exactly these bootstrap operations in addition to its previously approved onboarding/policy allowlist:

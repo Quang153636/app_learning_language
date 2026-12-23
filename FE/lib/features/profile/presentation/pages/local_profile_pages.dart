@@ -6,6 +6,8 @@ import 'package:app_learning_language/features/profile/domain/profile_repository
 import 'package:app_learning_language/features/profile/presentation/pages/profile_page.dart';
 import 'package:app_learning_language/features/profile/presentation/pages/theme_settings_page.dart';
 import 'package:app_learning_language/features/profile/presentation/profile_providers.dart';
+import 'package:app_learning_language/features/notifications/presentation/notification_preferences_providers.dart';
+import 'package:app_learning_language/features/notifications/presentation/notification_preferences_section.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -73,6 +75,7 @@ class LocalProfilePage extends ConsumerWidget {
         onCommunity: () => _notice(context, 'Cộng đồng chưa khả dụng.'),
         onCamera: () => context.go('/__local/camera'),
         onThemeSettings: () => context.push('/__local/profile/settings'),
+        onAccountSettings: () => context.push('/__local/profile/settings'),
         onNotifications: () => _notice(context, 'Thông báo chưa khả dụng.'),
         onAgeDeclaration: () => _declareAge(context, ref, scope, value),
         onLogout: () async {
@@ -147,6 +150,9 @@ class LocalProfileSettingsPage extends ConsumerWidget {
     return ThemeSettingsPage(
       onBack: () =>
           context.canPop() ? context.pop() : context.go('/__local/profile'),
+      notificationSection: NotificationPreferencesSection(
+        scope: NotificationPreferencesScope(scope.accountId, scope.sessionId),
+      ),
       timezoneSection: Card(
         child: calendar.when(
           loading: () => const ListTile(

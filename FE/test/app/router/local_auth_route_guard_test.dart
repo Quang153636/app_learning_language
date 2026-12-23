@@ -15,6 +15,46 @@ void main() {
     contextVersion: '0',
   );
 
+  test(
+    'security-only debug route checks the session without an Environment',
+    () {
+      const inbox = '/__local/notifications';
+      final signedIn = AuthState(AuthPhase.authenticated, session: valid);
+      expect(
+        localAuthRedirect(
+          inbox,
+          const AuthState(AuthPhase.signedOut),
+          now,
+          securityInbox: true,
+        ),
+        '/login',
+      );
+      expect(
+        localAuthRedirect(
+          inbox,
+          const AuthState(AuthPhase.unverified),
+          now,
+          securityInbox: true,
+        ),
+        '/__local/reconnect',
+      );
+      expect(
+        localAuthRedirect(inbox, signedIn, now, securityInbox: true),
+        isNull,
+      );
+      expect(
+        localAuthRedirect(
+          '/__local/session',
+          signedIn,
+          now,
+          securityInbox: true,
+        ),
+        inbox,
+      );
+      expect(localAuthRedirect('/__local/session', signedIn, now), isNull);
+    },
+  );
+
   test('local Library and detail reject unverified or mismatched session', () {
     for (final path in [
       '/__local/library',

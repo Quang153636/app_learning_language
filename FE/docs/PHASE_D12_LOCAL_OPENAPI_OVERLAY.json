@@ -1,0 +1,61 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LINGOLENS D12 local Notification Preferences overlay",
+    "version": "D12-local",
+    "description": "Exactly N01/N02 for scoped local Account preferences. Inbox, Push and Email delivery remain gated."
+  },
+  "servers": [{ "url": "http://127.0.0.1:3000", "description": "Local Backend only" }],
+  "paths": {
+    "/api/v1/me/notification-preferences": {
+      "get": {
+        "operationId": "N01",
+        "security": [{ "BackendSession": [] }],
+        "responses": {
+          "200": {
+            "description": "Current optional Account preferences",
+            "headers": { "ETag": { "schema": { "type": "string", "pattern": "^\"notification-preferences-(0|[1-9][0-9]*)\"$" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NotificationPreferences" } } }
+          },
+          "default": { "description": "Backend problem", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+        }
+      },
+      "patch": {
+        "operationId": "N02",
+        "security": [{ "BackendSession": [] }],
+        "parameters": [{ "name": "If-Match", "in": "header", "required": true, "schema": { "type": "string", "pattern": "^\"notification-preferences-(0|[1-9][0-9]*)\"$" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NotificationPreferencePatch" } } } },
+        "responses": {
+          "200": {
+            "description": "Accepted optional Account preferences",
+            "headers": { "ETag": { "schema": { "type": "string" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NotificationPreferences" } } }
+          },
+          "default": { "description": "Backend problem, including 401/400/412/428", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "BackendSession": { "type": "http", "scheme": "bearer", "description": "Opaque Backend session" } },
+    "schemas": {
+      "NotificationPreferences": {
+        "type": "object", "additionalProperties": false,
+        "required": ["learningEnabled", "communityEnabled", "version"],
+        "properties": {
+          "learningEnabled": { "type": "boolean" },
+          "communityEnabled": { "type": "boolean" },
+          "version": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "NotificationPreferencePatch": {
+        "type": "object", "additionalProperties": false, "minProperties": 1,
+        "properties": {
+          "learningEnabled": { "type": "boolean" },
+          "communityEnabled": { "type": "boolean" }
+        }
+      },
+      "Problem": { "type": "object", "required": ["code"], "properties": { "code": { "type": "string" } } }
+    }
+  }
+}

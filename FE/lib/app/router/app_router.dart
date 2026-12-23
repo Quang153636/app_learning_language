@@ -1,3 +1,5 @@
+import 'package:app_learning_language/core/design_system/tokens/app_spacing.dart';
+import 'package:app_learning_language/core/networking/backend_api_provider.dart';
 import 'package:app_learning_language/features/community/presentation/pages/community_page.dart';
 import 'package:app_learning_language/features/profile/presentation/pages/profile_page.dart';
 import 'package:app_learning_language/features/profile/presentation/pages/local_profile_pages.dart';
@@ -31,6 +33,7 @@ import 'package:app_learning_language/features/flashcard/presentation/pages/loca
 import 'package:app_learning_language/features/flashcard/presentation/pages/local_quiz_page.dart';
 import 'package:app_learning_language/features/home/presentation/pages/home_page.dart';
 import 'package:app_learning_language/features/notifications/presentation/pages/notifications_page.dart';
+import 'package:app_learning_language/features/notifications/presentation/pages/local_security_inbox_page.dart';
 import 'package:app_learning_language/features/home/presentation/preview/home_preview_fixtures.dart';
 import 'package:app_learning_language/features/learning_environment/presentation/pages/switch_environment_page.dart';
 import 'package:flutter/foundation.dart';
@@ -39,6 +42,48 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final configurationIssue = ref.watch(localBackendStartupIssueProvider);
+  if (configurationIssue != null) {
+    final router = GoRouter(
+      initialLocation: '/',
+      redirect: (_, state) => state.uri.path == '/' ? null : '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, _) => Scaffold(
+            body: SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Cấu hình Backend chưa hợp lệ',
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        const Text(
+                          'Hãy đóng lần chạy hiện tại và khởi động lại bằng cấu hình local đúng. '
+                          'Để kiểm thử Thông báo D13, dùng scripts/run-d13-notifications.ps1 trong thư mục FE.',
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        SelectableText(configurationIssue),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    ref.onDispose(router.dispose);
+    return router;
+  }
   const previewOptIn = bool.fromEnvironment(
     'LINGOLENS_ENABLE_UI_PREVIEW',
     defaultValue: false,
@@ -46,6 +91,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final previewEnabled = kDebugMode && previewOptIn;
   final localRuntimeEnabled =
       ref.watch(localIdentityRuntimeProvider) && !previewEnabled;
+  final securityInbox =
+      localRuntimeEnabled &&
+      kDebugMode &&
+      const bool.fromEnvironment('LINGOLENS_D11_TEST_INSTANCE') &&
+      const bool.fromEnvironment('LINGOLENS_D13_NOTIFICATIONS');
   final router = GoRouter(
     initialLocation: previewEnabled ? '/__preview/choose-language' : '/',
     redirect: (context, state) => localRuntimeEnabled
@@ -54,6 +104,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ref.read(authSessionControllerProvider),
             DateTime.now(),
             learning: ref.read(learningScopeControllerProvider),
+            securityInbox: securityInbox,
           )
         : null,
     routes: [
@@ -100,6 +151,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: '/__local/session',
           builder: (context, state) => const LocalLearningGatePage(),
+        ),
+      if (securityInbox)
+        GoRoute(
+          path: '/__local/notifications',
+          builder: (context, state) => const LocalSecurityInboxPage(),
         ),
       if (localRuntimeEnabled)
         GoRoute(
