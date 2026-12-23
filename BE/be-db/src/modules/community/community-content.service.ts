@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import type { Prisma } from '../../platform/persistence/generated/client';
 import { PrismaService } from '../../platform/persistence/prisma.service';
 import type { AuthorizedAccountActor } from '../identity-access/actor-context';
@@ -133,34 +134,73 @@ export class CommunityContentService {
 
   async reportableTargetInTransaction(tx: Prisma.TransactionClient, kind: 'POST' | 'COMMENT', targetId: string,
     expectedVersion: number, acceptedRevisionId: string, viewerAccountId: string, viewerEnvironmentId: string): Promise<{ accountId: string; environmentId: string }> {
-    const target = kind === 'POST' ? await tx.communityPost.findUnique({ where: { id: targetId } })
-      : await tx.communityComment.findUnique({ where: { id: targetId } });
+    const comment = kind === 'COMMENT' ? await tx.communityComment.findUnique({ where: { id: targetId } }) : null;
+    const post = await tx.communityPost.findUnique({ where: { id: comment?.postId ?? targetId } });
+    const target = kind === 'POST' ? post : comment;
     const viewerLanguage = await this.environments.liveOriginLanguageInTransaction(tx, viewerAccountId, viewerEnvironmentId);
-    if (!target || !viewerLanguage || target.visibility !== 'VISIBLE' || target.deletedAt || target.version !== expectedVersion ||
-        target.acceptedRevisionId !== acceptedRevisionId ||
-        !await this.accounts.isActiveAccountInTransaction(tx, target.authorAccountId)) throw new CommunityError('REPORT_TARGET_INVALID');
-    const originLanguage = await this.environments.liveOriginLanguageInTransaction(tx, target.authorAccountId, target.originEnvironmentId);
-    if (originLanguage !== viewerLanguage) throw new CommunityError('REPORT_TARGET_INVALID');
-    if (kind === 'COMMENT') {
-      const comment = target as { postId: string };
-      const post = await tx.communityPost.findUnique({ where: { id: comment.postId } });
-      if (!post || post.visibility !== 'VISIBLE' || post.deletedAt || post.languageCode !== viewerLanguage)
+    if (!target || !post || !viewerLanguage || post.languageCode !== viewerLanguage || target.version !== expectedVersion ||
+        target.acceptedRevisionId !== acceptedRevisionId) throw new CommunityError('REPORT_TARGET_INVALID');
+    const parent = comment?.parentCommentId ? await tx.communityComment.findUnique({ where: { id: comment.parentCommentId } }) : null;
+    if (comment?.parentCommentId && (!parent || parent.postId !== post.id || parent.parentCommentId))
+      throw new CommunityError('REPORT_TARGET_INVALID');
+    // Validate every visible ancestor before issuing evidence. Previously issued evidence has a separate path.
+    for (const row of [post, parent, comment]) {
+      if (!row) continue;
+      if (row.visibility !== 'VISIBLE' || row.deletedAt || !row.body || !row.acceptedRevisionId ||
+          !await this.accounts.isActiveAccountInTransaction(tx, row.authorAccountId) ||
+          !await this.access.isEligibleContributorInTransaction(tx, row.authorAccountId) ||
+          await this.environments.liveOriginLanguageInTransaction(tx, row.authorAccountId, row.originEnvironmentId) !== viewerLanguage ||
+          await this.blocks.isBlockedPairInTransaction(tx, viewerAccountId, row.authorAccountId) ||
+          ('postId' in row && await this.blocks.isBlockedPairInTransaction(tx, post.authorAccountId, row.authorAccountId)))
+        throw new CommunityError('REPORT_TARGET_INVALID');
+      const revision = await tx.communityContentRevision.findUnique({ where: { id: row.acceptedRevisionId } });
+      if (revision?.status !== 'ACCEPTED' || revision.authorAccountId !== row.authorAccountId ||
+          revision.originEnvironmentId !== row.originEnvironmentId ||
+          ('postId' in row ? revision.commentId : revision.postId) !== row.id)
         throw new CommunityError('REPORT_TARGET_INVALID');
     }
     return { accountId: target.authorAccountId, environmentId: target.originEnvironmentId };
   }
 
+  async referencedTargetInTransaction(tx: Prisma.TransactionClient, kind: 'POST' | 'COMMENT', targetId: string,
+    revisionId: string, subjectId: string, originId: string): Promise<void> {
+    if (kind === 'POST') await tx.$queryRaw`SELECT id FROM community_post WHERE id = ${targetId}::uuid FOR UPDATE`;
+    else await tx.$queryRaw`SELECT id FROM community_comment WHERE id = ${targetId}::uuid FOR UPDATE`;
+    const row = kind === 'POST' ? await tx.communityPost.findUnique({ where: { id: targetId } })
+      : await tx.communityComment.findUnique({ where: { id: targetId } });
+    if (!row || row.deletedAt || row.visibility === 'DELETED' || row.authorAccountId !== subjectId ||
+      row.originEnvironmentId !== originId || row.acceptedRevisionId !== revisionId ||
+      !await this.accounts.isActiveAccountInTransaction(tx, subjectId) ||
+      !await this.environments.liveOriginLanguageInTransaction(tx, subjectId, originId)) throw new CommunityError('REPORT_TARGET_INVALID');
+    if (kind === 'COMMENT') {
+      const post = await tx.communityPost.findUnique({ where: { id: (row as { postId: string }).postId } });
+      if (!post || post.deletedAt || post.visibility === 'DELETED') throw new CommunityError('REPORT_TARGET_INVALID');
+    }
+  }
+
   async stagePost(actor: AuthorizedAccountActor, environmentId: string, contextVersion: bigint,
-    titleInput: string, bodyInput: string): Promise<{ id: string; visibility: 'PENDING'; version: number }> {
+    titleInput: string, bodyInput: string, requestKey?: string): Promise<{ id: string; visibility: 'PENDING'; version: number }> {
     const title = contentText(titleInput, 100), body = contentText(bodyInput, 2000);
+    if (requestKey !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestKey)) throw new CommunityError('CONTENT_INVALID');
+    const receiptKey = requestKey ? { scopeKind: 'ACCOUNT', scopeId: actor.accountId, operationKind: 'COMMUNITY_POST_CREATE', requestKey } : null;
+    const digest = createHash('sha256').update(JSON.stringify([environmentId, contextVersion.toString(), title, body])).digest('hex');
     return this.prisma.$transaction(async (tx) => {
       await this.access.requireEligibleInTransaction(tx, actor, environmentId, contextVersion);
+      if (receiptKey) {
+        await tx.$queryRaw`SELECT id FROM account WHERE id = ${actor.accountId}::uuid FOR UPDATE`;
+        const old = await tx.operationReceipt.findUnique({ where: { scopeKind_scopeId_operationKind_requestKey: receiptKey } });
+        if (old) {
+          if (old.requestDigest !== digest || !old.outcomeRef) throw new CommunityError('SUBMISSION_CONFLICT');
+          return { id: old.outcomeRef, visibility: 'PENDING' as const, version: 1 };
+        }
+      }
       const language = await this.environments.liveOriginLanguageInTransaction(tx, actor.accountId, environmentId);
       if (!language) throw new CommunityError('CONTEXT_INVALIDATED');
       const post = await tx.communityPost.create({ data: { authorAccountId: actor.accountId, originEnvironmentId: environmentId,
         languageCode: language, visibility: 'PENDING' } });
       await tx.communityContentRevision.create({ data: { authorAccountId: actor.accountId, originEnvironmentId: environmentId,
         postId: post.id, revisionNo: 1, title, body, status: 'PENDING' } });
+      if (receiptKey) await tx.operationReceipt.create({ data: { ...receiptKey, requestDigest: digest, outcomeRef: post.id, status: 'ACCEPTED', expiresAt: new Date(Date.now() + 86400000) } });
       return { id: post.id, visibility: 'PENDING' as const, version: post.version };
     });
   }
@@ -185,10 +225,21 @@ export class CommunityContentService {
   }
 
   async stageComment(actor: AuthorizedAccountActor, environmentId: string, contextVersion: bigint,
-    postId: string, parentCommentId: string | null, bodyInput: string): Promise<{ id: string; authorAccountId: string; originEnvironmentId: string; visibility: 'PENDING' }> {
+    postId: string, parentCommentId: string | null, bodyInput: string, requestKey?: string): Promise<{ id: string; authorAccountId: string; originEnvironmentId: string; visibility: 'PENDING' }> {
     const body = contentText(bodyInput, 1000);
+    if (requestKey !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestKey)) throw new CommunityError('CONTENT_INVALID');
+    const receiptKey = requestKey ? { scopeKind: 'ACCOUNT', scopeId: actor.accountId, operationKind: 'COMMUNITY_COMMENT_CREATE', requestKey } : null;
+    const digest = createHash('sha256').update(JSON.stringify([environmentId, contextVersion.toString(), postId, parentCommentId, body])).digest('hex');
     return this.prisma.$transaction(async (tx) => {
       await this.access.requireEligibleInTransaction(tx, actor, environmentId, contextVersion);
+      if (receiptKey) {
+        await tx.$queryRaw`SELECT id FROM account WHERE id = ${actor.accountId}::uuid FOR UPDATE`;
+        const old = await tx.operationReceipt.findUnique({ where: { scopeKind_scopeId_operationKind_requestKey: receiptKey } });
+        if (old) {
+          if (old.requestDigest !== digest || !old.outcomeRef) throw new CommunityError('SUBMISSION_CONFLICT');
+          return { id: old.outcomeRef, authorAccountId: actor.accountId, originEnvironmentId: environmentId, visibility: 'PENDING' as const };
+        }
+      }
       const post = await tx.communityPost.findUnique({ where: { id: postId } });
       const actorLanguage = await this.environments.liveOriginLanguageInTransaction(tx, actor.accountId, environmentId);
       if (!post || post.visibility !== 'VISIBLE' || post.deletedAt || !actorLanguage || post.languageCode !== actorLanguage ||
@@ -206,6 +257,7 @@ export class CommunityContentService {
         originEnvironmentId: environmentId, visibility: 'PENDING' } });
       await tx.communityContentRevision.create({ data: { authorAccountId: actor.accountId, originEnvironmentId: environmentId,
         commentId: comment.id, revisionNo: 1, body, status: 'PENDING' } });
+      if (receiptKey) await tx.operationReceipt.create({ data: { ...receiptKey, requestDigest: digest, outcomeRef: comment.id, status: 'ACCEPTED', expiresAt: new Date(Date.now() + 86400000) } });
       return { id: comment.id, authorAccountId: actor.accountId, originEnvironmentId: environmentId, visibility: 'PENDING' as const };
     });
   }

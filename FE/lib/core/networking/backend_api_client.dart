@@ -352,6 +352,7 @@ final class BackendApiClient {
       return BackendResponse(
         status: 204,
         data: null,
+        etag: response.headers['etag'],
         correlationId: correlationId,
       );
     }

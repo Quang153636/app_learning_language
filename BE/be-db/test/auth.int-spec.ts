@@ -199,6 +199,56 @@ describe('Identity Email/Password slice on real PostgreSQL', () => {
     ).toBe(1);
   });
 
+  it('D11 binds exactly one completed I05 to the active Account, with no v2 transfer', async () => {
+    const input = registration();
+    const isolated = new AuthService(prisma, { sendInitialCode: async (email, code) => { mail.push({email, code}); } },
+      { isCompromised: async () => false }, { hmacKey: Buffer.alloc(32,7), termsVersion: input.termsVersion, privacyVersion: input.privacyVersion, bindRegistrationEvidence: true }, () => now);
+    const attempt = await isolated.startEmailRegistration(input);
+    await isolated.issueInitialOtp(attempt.attemptId, attempt.flowSecret);
+    await isolated.verifyInitialOtp(attempt.attemptId, attempt.flowSecret, mail.at(-1)!.code);
+    const complete = () => isolated.completeEmailRegistration({...input,...attempt});
+    const results = await Promise.allSettled([complete(), complete()]);
+    expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+    const {accountId} = (results.find(r => r.status === 'fulfilled') as PromiseFulfilledResult<{accountId:string}>).value;
+    const check = (id:string, terms=input.termsVersion) => prisma.$transaction(tx =>
+      isolated.hasRegistrationEvidence(tx,id,terms,input.privacyVersion));
+    expect(await check(accountId)).toBe(true);
+    expect(await check(randomUUID())).toBe(false);
+    // Completing I05 without the opt-in must never acquire evidence via the new reader.
+    const other=registration();
+    const previous=await auth.startEmailRegistration(other);
+    await auth.issueInitialOtp(previous.attemptId,previous.flowSecret);
+    await auth.verifyInitialOtp(previous.attemptId,previous.flowSecret,mail.at(-1)!.code);
+    const historical=await auth.completeEmailRegistration({...previous,...other});
+    expect(await check(historical.accountId)).toBe(false);
+    expect(await prisma.registrationEvidence.count({where:{accountId:historical.accountId}})).toBe(0);
+    expect(await check(accountId,'different-terms')).toBe(false);
+    expect(await prisma.profilePolicyAction.count({where:{accountId}})).toBe(0);
+  });
+
+  it('D11 rejects changing both versions between I01 and I05 and rolls back a failed binding', async () => {
+    const input = registration();
+    const attempt = await auth.startEmailRegistration(input);
+    await auth.issueInitialOtp(attempt.attemptId, attempt.flowSecret);
+    await auth.verifyInitialOtp(attempt.attemptId, attempt.flowSecret, mail.at(-1)!.code);
+    const settings = {hmacKey: Buffer.alloc(32,7), termsVersion:input.termsVersion,privacyVersion:input.privacyVersion,bindRegistrationEvidence:true};
+    const complete = (db:PrismaService, versions = settings) => new AuthService(db,
+      {sendInitialCode:async()=>{throw Error('unexpected mail');}}, {isCompromised:async()=>{throw Error('unexpected lookup');}},
+      versions,()=>now).completeEmailRegistration({...input,...attempt,termsVersion:versions.termsVersion,privacyVersion:versions.privacyVersion});
+    await expect(complete(prisma, {...settings, termsVersion:'test-new',privacyVersion:'test-new'})).rejects.toThrow('POLICY_CHANGED');
+    const failed = prisma.$extends({query:{registrationEvidence:{async create({args,query}){
+      await query(args);
+      throw Error('binding fault');
+    }}}});
+    await expect(complete(failed as unknown as PrismaService)).rejects.toThrow('binding fault');
+    expect(await prisma.account.count({where:{contactEmail:input.email}})).toBe(0);
+    expect(await prisma.registrationAttempt.findUnique({where:{id:attempt.attemptId}})).toMatchObject({status:'PENDING'});
+    expect(await prisma.registrationPolicyAction.count({where:{registrationId:attempt.attemptId}})).toBe(2);
+    expect(await prisma.registrationEvidence.count({where:{registrationId:attempt.attemptId}})).toBe(0);
+    const {accountId}=await complete(prisma);
+    expect(await prisma.registrationEvidence.findUnique({where:{accountId}})).toMatchObject({registrationId:attempt.attemptId});
+  });
+
   it('signs in only a completed Active account with a Backend opaque session', async () => {
     const input = registration();
     const { attemptId, flowSecret } = await auth.startEmailRegistration(input);

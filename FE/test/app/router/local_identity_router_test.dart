@@ -2,6 +2,8 @@ import 'package:app_learning_language/app/app.dart';
 import 'package:app_learning_language/core/design_system/components/app_environment_switch_chip.dart';
 import 'package:app_learning_language/app/router/app_router.dart';
 import 'package:app_learning_language/core/networking/backend_api_client.dart';
+import 'package:app_learning_language/core/networking/backend_api_provider.dart';
+import 'package:app_learning_language/core/networking/backend_transport_config.dart';
 import 'package:app_learning_language/features/auth/domain/auth_repository.dart';
 import 'package:app_learning_language/features/auth/domain/session_store.dart';
 import 'package:app_learning_language/features/auth/presentation/auth_session_controller.dart';
@@ -40,6 +42,185 @@ void main() {
       );
     });
   } else {
+    testWidgets(
+      'fresh verified login with no Environment opens Choose Language',
+      (tester) async {
+        final store = _Store();
+        final repo = _Repository();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              localIdentityRuntimeProvider.overrideWithValue(true),
+              backendTransportConfigProvider.overrideWithValue(
+                BackendTransportConfig.fromValues(
+                  enabled: true,
+                  debugMode: true,
+                  baseUrl: 'http://127.0.0.1:3000/api/v1',
+                ),
+              ),
+              sessionStoreProvider.overrideWithValue(store),
+              authRepositoryProvider.overrideWithValue(repo),
+              learningRepositoryProvider.overrideWithValue(
+                _EmptyLearningRepository(),
+              ),
+            ],
+            child: const LingoLensApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(LingoLensApp)),
+        );
+        container.read(appRouterProvider).go('/register');
+        await tester.pumpAndSettle();
+        container.read(appRouterProvider).push('/login');
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('login-email')),
+          'new@example.test',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('login-password')),
+          'synthetic-password',
+        );
+        await tester.ensureVisible(find.text('Đăng nhập').last);
+        await tester.tap(find.text('Đăng nhập').last);
+        await tester.pumpAndSettle();
+        expect(
+          container.read(authSessionControllerProvider).phase,
+          AuthPhase.authenticated,
+        );
+        expect(repo.lastRememberMe, isTrue);
+        expect(store.token, 'a' * 64);
+        expect(
+          container
+              .read(appRouterProvider)
+              .routeInformationProvider
+              .value
+              .uri
+              .path,
+          '/__local/choose-language',
+        );
+        expect(find.byType(LocalChooseLanguagePage), findsOneWidget);
+        expect(find.byType(LoginPage), findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              localIdentityRuntimeProvider.overrideWithValue(true),
+              sessionStoreProvider.overrideWithValue(store),
+              authRepositoryProvider.overrideWithValue(repo),
+              learningRepositoryProvider.overrideWithValue(
+                _EmptyLearningRepository(),
+              ),
+            ],
+            child: const LingoLensApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(repo.currentSessionCalls, greaterThanOrEqualTo(2));
+        expect(find.byType(LocalChooseLanguagePage), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'fresh verified login with active Environment opens owned Home',
+      (tester) async {
+        const environmentId = '33333333-3333-4333-8333-333333333333';
+        final store = _Store();
+        final repo = _Repository()..activeEnvironmentId = environmentId;
+        final progress = LearningProgress(
+          environmentId: environmentId,
+          distinctItemsToday: 1,
+          xpToday: 10,
+          goalTarget: 10,
+          pendingGoal: null,
+          streakDays: 1,
+          dueCount: 0,
+          vocabularyTotal: 1,
+        );
+        final learning = _EmptyLearningRepository()
+          ..items = [
+            LearningEnvironment(
+              id: environmentId,
+              language: 'EN',
+              active: true,
+              currentGoal: 10,
+              pendingGoal: null,
+              goalEtag: '"goal-1"',
+              progress: progress,
+            ),
+          ]
+          ..progress = progress
+          ..statisticsValue = const LearningStatistics(
+            environmentId: environmentId,
+            savedItems: 1,
+            distinctPracticedItems: 1,
+            xpEarned: 10,
+          );
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              localIdentityRuntimeProvider.overrideWithValue(true),
+              backendTransportConfigProvider.overrideWithValue(
+                BackendTransportConfig.fromValues(
+                  enabled: true,
+                  debugMode: true,
+                  baseUrl: 'http://127.0.0.1:3000/api/v1',
+                ),
+              ),
+              sessionStoreProvider.overrideWithValue(store),
+              authRepositoryProvider.overrideWithValue(repo),
+              learningRepositoryProvider.overrideWithValue(learning),
+            ],
+            child: const LingoLensApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(LingoLensApp)),
+        );
+        container.read(appRouterProvider).go('/register');
+        await tester.pumpAndSettle();
+        container.read(appRouterProvider).push('/login');
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('login-email')),
+          'existing@example.test',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('login-password')),
+          'synthetic-password',
+        );
+        await tester.tap(find.byType(Checkbox));
+        await tester.ensureVisible(find.text('Đăng nhập').last);
+        await tester.tap(find.text('Đăng nhập').last);
+        await tester.pumpAndSettle();
+        expect(repo.lastRememberMe, isFalse);
+        expect(store.token, 'a' * 64);
+        expect(find.byType(LocalHomePage), findsOneWidget);
+        expect(
+          container.read(learningScopeControllerProvider).active?.id,
+          environmentId,
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              localIdentityRuntimeProvider.overrideWithValue(true),
+              sessionStoreProvider.overrideWithValue(store),
+              authRepositoryProvider.overrideWithValue(repo),
+              learningRepositoryProvider.overrideWithValue(learning),
+            ],
+            child: const LingoLensApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(LocalHomePage), findsOneWidget);
+        expect(repo.currentSessionCalls, greaterThanOrEqualTo(2));
+      },
+    );
+
     testWidgets(
       'local session route denies unverified access and revokes on logout',
       (tester) async {
@@ -536,11 +717,14 @@ final class _Store implements SessionStore {
 
 final class _Repository implements AuthRepository {
   int logoutCalls = 0;
+  int currentSessionCalls = 0;
+  bool? lastRememberMe;
   String? activeEnvironmentId;
   Object? logoutError;
   Object? currentError;
   @override
   Future<SessionContext> currentSession() async {
+    currentSessionCalls++;
     if (currentError != null) throw currentError!;
     return SessionContext(
       accountId: '11111111-1111-4111-8111-111111111111',
@@ -563,5 +747,13 @@ final class _Repository implements AuthRepository {
     required String email,
     required String password,
     required bool rememberMe,
-  }) => throw UnimplementedError();
+  }) async {
+    lastRememberMe = rememberMe;
+    return IssuedSession(
+      token: 'a' * 64,
+      accountId: '11111111-1111-4111-8111-111111111111',
+      sessionId: '22222222-2222-4222-8222-222222222222',
+      absoluteExpiresAt: DateTime.utc(2030),
+    );
+  }
 }

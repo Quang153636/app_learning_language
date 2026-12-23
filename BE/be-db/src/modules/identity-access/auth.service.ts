@@ -51,6 +51,7 @@ export interface VerificationMail {
 }
 
 export interface AuthSettings {
+  bindRegistrationEvidence?: boolean;
   hmacKey: Buffer;
   termsVersion: string;
   privacyVersion: string;
@@ -92,6 +93,10 @@ export class AuthService {
   async removeAccountInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<void> {
     const claims = await tx.emailClaim.findMany({ where: { accountId }, select: { emailKey: true, registrationId: true } });
     const registrationIds = claims.flatMap((row) => row.registrationId ? [row.registrationId] : []);
+    if (this.settings.bindRegistrationEvidence) {
+      const bound = await tx.registrationEvidence.findUnique({ where: { accountId } });
+      if (bound) registrationIds.push(bound.registrationId);
+    }
     const emailKeys = claims.map((row) => row.emailKey);
     await tx.reauthGrant.deleteMany({ where: { accountId } });
     await tx.authSession.deleteMany({ where: { accountId } });
@@ -410,6 +415,21 @@ export class AuthService {
       });
   }
 
+  async hasRegistrationEvidence(tx: Prisma.TransactionClient, accountId: string, termsVersion: string, privacyVersion: string): Promise<boolean> {
+    if (!this.settings.bindRegistrationEvidence || termsVersion !== this.settings.termsVersion ||
+        privacyVersion !== this.settings.privacyVersion) return false;
+    return !!await tx.registrationEvidence.findFirst({
+      where: {
+        accountId, account: { status: 'ACTIVE', inaccessibleAt: null },
+        registration: { status: 'COMPLETED', termsVersion, privacyVersion, AND: [
+          { policyActions: { some: { documentKind: 'TERMS', documentVersion: termsVersion, actionKind: 'ACCEPTED' } } },
+          { policyActions: { some: { documentKind: 'PRIVACY', documentVersion: privacyVersion, actionKind: 'PRESENTED' } } },
+        ] },
+      },
+      select: { accountId: true },
+    });
+  }
+
   async completeEmailRegistration(input: {
     attemptId: string;
     flowSecret: string;
@@ -446,6 +466,8 @@ export class AuthService {
       ) {
         throw new Error('FLOW_INVALID');
       }
+      if (this.settings.bindRegistrationEvidence && (current.termsVersion !== input.termsVersion ||
+        current.privacyVersion !== input.privacyVersion)) throw new Error('POLICY_CHANGED');
       const accountId = randomUUID();
       await tx.account.create({
         data: {
@@ -495,6 +517,9 @@ export class AuthService {
           flowSecretDigest: digest(secret()),
         },
       });
+      if (this.settings.bindRegistrationEvidence) {
+        await tx.registrationEvidence.create({ data: { accountId, registrationId: current.id } });
+      }
       return { accountId };
     });
   }

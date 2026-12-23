@@ -13,6 +13,7 @@ import 'package:app_learning_language/features/onboarding/presentation/pages/wel
 import 'package:app_learning_language/features/auth/presentation/pages/login_page.dart';
 import 'package:app_learning_language/features/auth/presentation/pages/local_session_page.dart';
 import 'package:app_learning_language/features/auth/presentation/pages/register_page.dart';
+import 'package:app_learning_language/features/auth/presentation/registration_providers.dart';
 import 'package:app_learning_language/features/learning_environment/presentation/learning_scope_controller.dart';
 import 'package:app_learning_language/features/learning_environment/presentation/pages/local_learning_pages.dart';
 import 'package:app_learning_language/features/auth/presentation/auth_session_controller.dart';
@@ -66,6 +67,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/register',
         builder: (context, state) => RegisterPage(
+          localRepository: localRuntimeEnabled
+              ? ref.read(registrationRepositoryProvider)
+              : null,
           onLogin: () => context.push('/login'),
           onBack: () {
             if (context.canPop()) {
@@ -79,6 +83,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/login',
         builder: (context, state) => LoginPage(
+          onVerified: localRuntimeEnabled
+              ? () => context.go('/__local/session')
+              : null,
           onBack: () {
             if (context.canPop()) {
               context.pop();

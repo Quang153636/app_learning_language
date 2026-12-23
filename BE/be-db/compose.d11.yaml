@@ -1,0 +1,28 @@
+name: lingolens-d11
+services:
+  pg:
+    image: postgres:18.7-alpine
+    pull_policy: never
+    ports: ["127.0.0.1:55434:5432"]
+    environment:
+      POSTGRES_DB: lingolens_d11_test
+      POSTGRES_USER: d11_user
+      POSTGRES_PASSWORD_FILE: /run/secrets/d11_db
+    secrets: [d11_db]
+    volumes: ["d11_data:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U d11_user -d lingolens_d11_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  mail:
+    image: axllent/mailpit:v1.35.1
+    pull_policy: never
+    ports: ["127.0.0.1:1026:1025","127.0.0.1:8026:8025"]
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+volumes:
+  d11_data:
+secrets:
+  d11_db:
+    file: ./.temp/d11/db-key

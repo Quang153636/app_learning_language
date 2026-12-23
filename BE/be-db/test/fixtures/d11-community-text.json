@@ -1,0 +1,16 @@
+{
+  "fixtureId": "d11-text-accepted-v1",
+  "scope": "isolated-d11-postgresql-test-database-only",
+  "provenance": "Synthetic text authored for LINGOLENS D11 automated tests on 2026-12-23; no real person, image or external source",
+  "acceptanceProvenance": "Direct fixture insertion for accepted-projection tests; not a staff moderation decision",
+  "authorRole": "D",
+  "commenterRole": "E",
+  "languageCode": "EN",
+  "post": {
+    "title": "Synthetic lesson",
+    "body": "Accepted text"
+  },
+  "comment": {
+    "body": "Accepted comment"
+  }
+}

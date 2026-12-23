@@ -20,12 +20,14 @@ final class BackendTransportConfig {
     enabled: const bool.fromEnvironment('LINGOLENS_ENABLE_LOCAL_API'),
     debugMode: kDebugMode,
     baseUrl: const String.fromEnvironment('LINGOLENS_API_BASE_URL'),
+    d11TestInstance: const bool.fromEnvironment('LINGOLENS_D11_TEST_INSTANCE'),
   );
 
   static BackendTransportConfig fromValues({
     required bool enabled,
     required bool debugMode,
     required String baseUrl,
+    bool d11TestInstance = false,
     Duration requestTimeout = const Duration(seconds: 15),
   }) {
     if (!enabled) {
@@ -38,7 +40,7 @@ final class BackendTransportConfig {
     if (uri == null ||
         uri.scheme != 'http' ||
         !const {'127.0.0.1', 'localhost', '10.0.2.2'}.contains(uri.host) ||
-        uri.port != 3000 ||
+        uri.port != (d11TestInstance ? 3011 : 3000) ||
         (uri.path != '/api/v1' && uri.path != '/api/v1/') ||
         uri.userInfo.isNotEmpty ||
         uri.hasQuery ||

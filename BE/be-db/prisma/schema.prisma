@@ -31,6 +31,10 @@ model DurableJob {
 }
 
 model Account {
+  registrationEvidence RegistrationEvidence?
+  moderationAppeals ModerationAppeal[]
+  reportReferencesIssued ModerationReportReference[] @relation("ReferenceReporter")
+  reportReferencesSubject ModerationReportReference[] @relation("ReferenceSubject")
   id                     String                @id @default(uuid()) @db.Uuid
   deletionRequest        AccountDeletionRequest?
   environmentDeletions   EnvironmentDeletionReceipt[]
@@ -203,6 +207,7 @@ model CommunityComment {
 }
 
 model CommunityContentRevision {
+  reportReferences ModerationReportReference[]
   id                  String   @id @default(uuid()) @db.Uuid
   authorAccountId     String   @map("author_account_id") @db.Uuid
   originEnvironmentId String   @map("origin_environment_id") @db.Uuid
@@ -285,6 +290,7 @@ model NotificationInbox {
 }
 
 model ModerationCase {
+  triage ModerationTriage[]
   id                   String    @id @default(uuid()) @db.Uuid
   caseKind             String    @map("case_kind")
   reporterAccountId    String?   @map("reporter_account_id") @db.Uuid
@@ -312,6 +318,7 @@ model ModerationCase {
 }
 
 model ModerationDecision {
+  appeals ModerationAppeal[]
   id                    BigInt   @id @default(autoincrement())
   caseId                String   @map("case_id") @db.Uuid
   reviewerRef           String   @map("reviewer_ref")
@@ -345,7 +352,17 @@ model EmailClaim {
   @@map("email_claim")
 }
 
+model RegistrationEvidence {
+  accountId String @id @map("account_id") @db.Uuid
+  registrationId String @unique @map("registration_id") @db.Uuid
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  registration RegistrationAttempt @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@map("registration_evidence")
+}
+
 model RegistrationAttempt {
+  evidence RegistrationEvidence?
   id                String                     @id @default(uuid()) @db.Uuid
   email             String
   emailKey          String                     @map("email_key")
@@ -951,4 +968,49 @@ model VocabularyProgress {
 
   @@unique([environmentId, vocabularyItemId])
   @@map("vocabulary_progress")
+}
+
+model ModerationReportReference {
+  digest String @id
+  reporterAccountId String @map("reporter_account_id") @db.Uuid
+  subjectAccountId String @map("subject_account_id") @db.Uuid
+  environmentId String @map("environment_id") @db.Uuid
+  targetKind String @map("target_kind")
+  targetId String @map("target_id") @db.Uuid
+  revisionId String @map("revision_id") @db.Uuid
+  targetVersion Int @map("target_version")
+  createdAt DateTime @map("created_at") @db.Timestamptz(6)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  reporter Account @relation("ReferenceReporter", fields: [reporterAccountId], references: [id], onDelete: Cascade)
+  subject Account @relation("ReferenceSubject", fields: [subjectAccountId], references: [id], onDelete: Cascade)
+  revision CommunityContentRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  @@index([expiresAt])
+  @@map("moderation_report_reference")
+}
+
+model ModerationAppeal {
+  id String @id @default(uuid()) @db.Uuid
+  decisionId BigInt @map("decision_id")
+  applicantId String @map("applicant_id") @db.Uuid
+  reasonCode String @map("reason_code")
+  status String @default("OPEN")
+  createdAt DateTime @map("created_at") @db.Timestamptz(6)
+  reviewedAt DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  reviewerRef String? @map("reviewer_ref")
+  authorityRef String? @map("authority_ref")
+  decision ModerationDecision @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+  applicant Account @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  @@index([decisionId])
+  @@map("moderation_appeal")
+}
+
+model ModerationTriage {
+  caseId String @map("case_id") @db.Uuid
+  dueAt DateTime @map("due_at") @db.Timestamptz(6)
+  reviewerRef String @map("reviewer_ref")
+  authorityRef String @map("authority_ref")
+  triagedAt DateTime @map("triaged_at") @db.Timestamptz(6)
+  case ModerationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  @@id([caseId, dueAt])
+  @@map("moderation_triage")
 }

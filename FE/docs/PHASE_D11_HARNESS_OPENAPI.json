@@ -1,0 +1,1564 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LINGOLENS D11 test harness contract (runtime routes unregistered)",
+    "version": "D11-harness-2026-12-22",
+    "description": "Eighteen isolated Nest HTTP harness operations. Only M07/M08 are available in the separate D11 onboarding instance."
+  },
+  "x-status": "TEST_HARNESS_ONLY_NOT_RUNTIME_HANDOFF",
+  "paths": {
+    "/api/v1/policies/current": {
+      "get": {
+        "operationId": "M07",
+        "x-status": "IMPLEMENTED_ISOLATED_TEST_HARNESS_ONLY",
+        "summary": "Read current approved Terms, Privacy and Community Rules full texts and versions",
+        "responses": {
+          "200": {
+            "description": "Approved full texts and exact versions; no missing text may be accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyVersions"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/me/community-rule-acceptances": {
+      "post": {
+        "operationId": "M08",
+        "x-status": "IMPLEMENTED_ISOLATED_TEST_HARNESS_ONLY",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleAcceptanceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Explicit Account-scoped current-version action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyAcceptance"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "REGISTRATION_POLICY_REQUIRED when Account evidence for current Terms or Privacy is missing."
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/environments/{environmentId}/community/feed": {
+      "get": {
+        "operationId": "U01",
+        "x-status": "IMPLEMENTED_ISOLATED_TEST_HARNESS_ONLY",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EnvironmentId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NEWEST",
+                "POPULAR"
+              ]
+            }
+          },
+          {
+            "name": "hasImage",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "bookmarkedByMe",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted visible same-language posts only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts/{postId}": {
+      "get": {
+        "operationId": "U02",
+        "x-status": "IMPLEMENTED_ISOLATED_TEST_HARNESS_ONLY",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PostId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted projection; author-only pending state separately",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "U04",
+        "x-status": "ISOLATED_HTTP_HARNESS_RUNTIME_BLOCKED",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PostId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\\"post-[1-9][0-9]*\\\"$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "title",
+                  "body"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Author-only Pending revision; old accepted projection remains"
+          },
+          "403": {
+            "description": "COMMUNITY_INELIGIBLE"
+          },
+          "404": {
+            "description": "TARGET_UNAVAILABLE"
+          },
+          "409": {
+            "description": "REVISION_PENDING"
+          },
+          "412": {
+            "description": "VERSION_CONFLICT"
+          },
+          "428": {
+            "description": "Required version missing"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts/{postId}/comments": {
+      "get": {
+        "operationId": "U06",
+        "x-status": "IMPLEMENTED_ISOLATED_TEST_HARNESS_ONLY",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PostId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted one-level comments and own pending state separately",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "operationId": "U07",
+        "x-status": "ISOLATED_HTTP_HARNESS_RUNTIME_BLOCKED",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PostId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "body"
+                ],
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Isolated synthetic test harness only"
+          },
+          "403": {
+            "description": "COMMUNITY_INELIGIBLE"
+          },
+          "404": {
+            "description": "TARGET_UNAVAILABLE"
+          },
+          "409": {
+            "description": "SUBMISSION_CONFLICT or context invalidated"
+          },
+          "412": {
+            "description": "VERSION_CONFLICT"
+          },
+          "428": {
+            "description": "Required precondition missing"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/community/reports": {
+      "post": {
+        "operationId": "U15",
+        "x-status": "IMPLEMENTED_ISOLATED_TEST_HARNESS_ONLY",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ReportRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ReferencedReport"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Private, deduplicated report receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or cursor"
+          },
+          "401": {
+            "description": "Opaque Account session required"
+          },
+          "403": {
+            "description": "Community ineligible"
+          },
+          "404": {
+            "description": "Invalid source or reference"
+          },
+          "409": {
+            "description": "Context invalidated or submission conflict"
+          },
+          "428": {
+            "description": "Context version required"
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until eligible to attempt again"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/me/moderation-cases": {
+      "get": {
+        "operationId": "U16",
+        "x-status": "IMPLEMENTED_ISOLATED_TEST_HARNESS_ONLY",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Own minimal report/appeal status only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCasePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or cursor"
+          },
+          "401": {
+            "description": "Opaque Account session required"
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until eligible to attempt again"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "description": "Account-scoped keyset pagination over own reports and own appeals. Cursor bound to caller and limit. Changing either or restarting the harness invalidates the cursor."
+      }
+    },
+    "/api/v1/community/report-references": {
+      "post": {
+        "operationId": "U15a",
+        "x-status": "IMPLEMENTED_ISOLATED_TEST_HARNESS_ONLY",
+        "description": "Issue before block or hide for a currently visible source. Bound to reporter, active environment and context version, original subject, target and accepted revision. Lifetime 24 hours. No-store. No media, text or reporter fields.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Private reference only",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportReference"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or cursor"
+          },
+          "401": {
+            "description": "Opaque Account session required"
+          },
+          "403": {
+            "description": "Community ineligible"
+          },
+          "404": {
+            "description": "Invalid source or reference"
+          },
+          "409": {
+            "description": "Context invalidated or submission conflict"
+          },
+          "428": {
+            "description": "Context version required"
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until eligible to attempt again"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts/{postId}/like": {
+      "put": {
+        "operationId": "U10",
+        "x-status": "ISOLATED_HTTP_HARNESS_RUNTIME_BLOCKED",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PostId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "$ref": "#/components/parameters/RequiredRelationIfMatch"
+          }
+        ],
+        "description": "If-Match interaction-0 for an absent relation, or the current relation version. Eligible visible Post and active context required.",
+        "responses": {
+          "200": {
+            "description": "Active own Like with relation version"
+          },
+          "403": {
+            "description": "COMMUNITY_INELIGIBLE"
+          },
+          "404": {
+            "description": "TARGET_UNAVAILABLE"
+          },
+          "412": {
+            "description": "VERSION_CONFLICT"
+          },
+          "428": {
+            "description": "Required version missing"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "U11",
+        "x-status": "ISOLATED_HTTP_HARNESS_RUNTIME_BLOCKED",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PostId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "$ref": "#/components/parameters/RequiredRelationIfMatch"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Own Like inactive"
+          },
+          "403": {
+            "description": "COMMUNITY_INELIGIBLE"
+          },
+          "404": {
+            "description": "TARGET_UNAVAILABLE"
+          },
+          "412": {
+            "description": "VERSION_CONFLICT"
+          },
+          "428": {
+            "description": "Required version missing"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts/{postId}/bookmark": {
+      "put": {
+        "operationId": "U12a",
+        "x-status": "ISOLATED_HTTP_HARNESS_RUNTIME_BLOCKED",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PostId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "$ref": "#/components/parameters/RequiredRelationIfMatch"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active private Bookmark with relation version"
+          },
+          "403": {
+            "description": "COMMUNITY_INELIGIBLE"
+          },
+          "404": {
+            "description": "TARGET_UNAVAILABLE"
+          },
+          "412": {
+            "description": "VERSION_CONFLICT"
+          },
+          "428": {
+            "description": "Required version missing"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "U12b",
+        "x-status": "ISOLATED_HTTP_HARNESS_RUNTIME_BLOCKED",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PostId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "$ref": "#/components/parameters/RequiredRelationIfMatch"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Own Bookmark inactive"
+          },
+          "403": {
+            "description": "COMMUNITY_INELIGIBLE"
+          },
+          "404": {
+            "description": "TARGET_UNAVAILABLE"
+          },
+          "412": {
+            "description": "VERSION_CONFLICT"
+          },
+          "428": {
+            "description": "Required version missing"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/community/comments/{commentId}": {
+      "patch": {
+        "operationId": "U08",
+        "x-status": "ISOLATED_HTTP_HARNESS_RUNTIME_BLOCKED",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "commentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\\"comment-[1-9][0-9]*\\\"$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "body"
+                ],
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Author-only Pending revision; old accepted comment remains"
+          },
+          "403": {
+            "description": "COMMUNITY_INELIGIBLE"
+          },
+          "404": {
+            "description": "TARGET_UNAVAILABLE"
+          },
+          "409": {
+            "description": "REVISION_PENDING"
+          },
+          "412": {
+            "description": "VERSION_CONFLICT"
+          },
+          "428": {
+            "description": "Required version missing"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "U09",
+        "x-status": "ISOLATED_HTTP_HARNESS_RUNTIME_BLOCKED",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "commentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Isolated synthetic test harness only"
+          },
+          "403": {
+            "description": "COMMUNITY_INELIGIBLE"
+          },
+          "404": {
+            "description": "TARGET_UNAVAILABLE"
+          },
+          "409": {
+            "description": "SUBMISSION_CONFLICT or context invalidated"
+          },
+          "412": {
+            "description": "VERSION_CONFLICT"
+          },
+          "428": {
+            "description": "Required precondition missing"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/environments/{environmentId}/community/posts": {
+      "post": {
+        "operationId": "U03",
+        "x-status": "ISOLATED_HTTP_HARNESS_RUNTIME_BLOCKED",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "environmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "title",
+                  "body"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Isolated synthetic test harness only"
+          },
+          "403": {
+            "description": "COMMUNITY_INELIGIBLE"
+          },
+          "404": {
+            "description": "TARGET_UNAVAILABLE"
+          },
+          "409": {
+            "description": "SUBMISSION_CONFLICT or context invalidated"
+          },
+          "412": {
+            "description": "VERSION_CONFLICT"
+          },
+          "428": {
+            "description": "Required precondition missing"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts/{postId}/deletion-confirmations": {
+      "post": {
+        "operationId": "U05",
+        "x-status": "ISOLATED_HTTP_HARNESS_RUNTIME_BLOCKED",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PostId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "confirmed"
+                ],
+                "properties": {
+                  "confirmed": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Isolated synthetic test harness only"
+          },
+          "403": {
+            "description": "COMMUNITY_INELIGIBLE"
+          },
+          "404": {
+            "description": "TARGET_UNAVAILABLE"
+          },
+          "409": {
+            "description": "SUBMISSION_CONFLICT or context invalidated"
+          },
+          "412": {
+            "description": "VERSION_CONFLICT"
+          },
+          "428": {
+            "description": "Required precondition missing"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BackendSession": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Opaque Backend session"
+      }
+    },
+    "parameters": {
+      "EnvironmentId": {
+        "name": "environmentId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "PostId": {
+        "name": "postId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "ContextVersion": {
+        "name": "X-Environment-Context-Version",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "RelationIfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "PUT on an existing relation: exact current ETag; absent relation uses If-None-Match: *. One precondition required. Exact syntax pending contract review"
+      },
+      "RequiredRelationIfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "DELETE requires exact current relation ETag; exact syntax pending contract review"
+      },
+      "InitialIfNoneMatch": {
+        "name": "If-None-Match",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "*"
+          ]
+        },
+        "description": "PUT initial generation only; exactly one relation precondition is required"
+      }
+    },
+    "responses": {
+      "Problem": {
+        "description": "Safe public problem code; precise mapping pending Owner/B8 contract approval",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "code"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "PolicyVersions": {
+        "type": "object",
+        "required": [
+          "terms",
+          "privacy",
+          "communityRules"
+        ],
+        "properties": {
+          "terms": {
+            "$ref": "#/components/schemas/PolicyText"
+          },
+          "privacy": {
+            "$ref": "#/components/schemas/PolicyText"
+          },
+          "communityRules": {
+            "$ref": "#/components/schemas/PolicyText"
+          }
+        }
+      },
+      "PolicyText": {
+        "type": "object",
+        "required": [
+          "version",
+          "text"
+        ],
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "RuleAcceptanceRequest": {
+        "type": "object",
+        "required": [
+          "rulesVersion"
+        ],
+        "properties": {
+          "rulesVersion": {
+            "type": "string"
+          }
+        }
+      },
+      "PolicyAcceptance": {
+        "type": "object",
+        "required": [
+          "id",
+          "rulesVersion",
+          "actedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "rulesVersion": {
+            "type": "string"
+          },
+          "actedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PostPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostDetail"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PostDetail": {
+        "type": "object",
+        "required": [
+          "id",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "author": {
+            "type": "object",
+            "required": [
+              "accountId",
+              "displayName",
+              "avatar"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "accountId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "displayName": {
+                "type": "string"
+              },
+              "avatar": {
+                "nullable": true
+              }
+            }
+          },
+          "ownRevision": {
+            "type": "object",
+            "description": "Author only pending/rejected revision"
+          },
+          "likeVersion": {
+            "type": "integer"
+          },
+          "bookmarkVersion": {
+            "type": "integer"
+          },
+          "acceptedRevisionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Only present on an accepted visible projection."
+          }
+        }
+      },
+      "CommentPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "postId",
+                "parentCommentId",
+                "body",
+                "createdAt",
+                "version",
+                "acceptedRevisionId",
+                "author"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "postId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "parentCommentId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true
+                },
+                "body": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "acceptedRevisionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "author": {
+                  "type": "object",
+                  "required": [
+                    "accountId",
+                    "displayName",
+                    "avatar"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "accountId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    },
+                    "avatar": {
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "ownRevisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Viewer-owned revisions only."
+            }
+          }
+        }
+      },
+      "ReferenceRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "targetKind",
+          "targetId",
+          "targetVersion",
+          "acceptedRevisionId"
+        ],
+        "properties": {
+          "targetKind": {
+            "type": "string",
+            "enum": [
+              "POST",
+              "COMMENT"
+            ]
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "acceptedRevisionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ReportReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "expiresAt"
+        ],
+        "properties": {
+          "reference": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Opaque, private, never log or use as a URL parameter."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReferencedReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "targetKind",
+          "targetAccountId",
+          "reasonCode",
+          "submissionKey"
+        ],
+        "properties": {
+          "reference": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Opaque, private, never log or use as a URL parameter."
+          },
+          "targetKind": {
+            "type": "string",
+            "enum": [
+              "ACCOUNT",
+              "POST",
+              "COMMENT"
+            ]
+          },
+          "targetAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reasonCode": {
+            "type": "string",
+            "enum": [
+              "HARASSMENT",
+              "SEXUAL_EXPLOITATION",
+              "CHILD_SAFETY",
+              "PRIVACY",
+              "SPAM",
+              "INTELLECTUAL_PROPERTY",
+              "OTHER"
+            ]
+          },
+          "submissionKey": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ReportRequest": {
+        "type": "object",
+        "required": [
+          "targetKind",
+          "targetId",
+          "targetVersion",
+          "targetRevisionId",
+          "reasonCode",
+          "submissionKey"
+        ],
+        "properties": {
+          "targetKind": {
+            "type": "string",
+            "enum": [
+              "POST",
+              "COMMENT"
+            ]
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "targetRevisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reasonCode": {
+            "type": "string",
+            "enum": [
+              "HARASSMENT",
+              "SEXUAL_EXPLOITATION",
+              "CHILD_SAFETY",
+              "PRIVACY",
+              "SPAM",
+              "INTELLECTUAL_PROPERTY",
+              "OTHER"
+            ]
+          },
+          "submissionKey": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReportReceipt": {
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MyCasePage": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "kind",
+                "status"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "REPORT",
+                    "APPEAL"
+                  ]
+                },
+                "status": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

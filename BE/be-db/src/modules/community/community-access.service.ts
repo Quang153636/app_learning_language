@@ -8,7 +8,7 @@ import { communityEligibility } from './community-access.policy';
 import { CommunityError } from './community.error';
 
 export const COMMUNITY_RULES = 'COMMUNITY_RULES';
-export interface CommunityRulesPublication { currentVersion(): string | null }
+export interface CommunityRulesPublication { currentVersion(accountId: string, tx: Prisma.TransactionClient): string | null | Promise<string | null> }
 export const unpublishedCommunityRules: CommunityRulesPublication = { currentVersion: () => null };
 
 @Injectable()
@@ -22,7 +22,7 @@ export class CommunityAccessService {
 
   // Re-evaluate stored engagement against the current policy without treating an old session as live.
   async isEligibleContributorInTransaction(tx: Prisma.TransactionClient, accountId: string): Promise<boolean> {
-    const currentRulesVersion = this.rules.currentVersion();
+    const currentRulesVersion = await this.rules.currentVersion(accountId, tx);
     if (!currentRulesVersion) return false;
     const facts = await this.profile.communityPolicyFactsInTransaction(tx, accountId);
     return facts.declaredAdult && facts.acceptedRulesVersion === currentRulesVersion;
@@ -33,7 +33,7 @@ export class CommunityAccessService {
     await this.environments.assertActiveContextInTransaction(tx, actor, environmentId, contextVersion);
     const facts = await this.profile.communityPolicyFactsInTransaction(tx, actor.accountId);
     if (!communityEligibility({ activeAccount: true, validSession: !!actor.sessionId,
-      declaredAdult: facts.declaredAdult, currentRulesVersion: this.rules.currentVersion(),
+      declaredAdult: facts.declaredAdult, currentRulesVersion: await this.rules.currentVersion(actor.accountId, tx),
       acceptedRulesVersion: facts.acceptedRulesVersion, activeContext: true }))
       throw new CommunityError('COMMUNITY_INELIGIBLE');
   }

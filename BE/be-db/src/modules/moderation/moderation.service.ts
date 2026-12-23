@@ -42,6 +42,7 @@ export class ModerationService {
     const targetIds = [...targets.postIds, ...targets.commentIds];
     const cases = await tx.moderationCase.findMany({ where: { OR: [
       { subjectAccountId: accountId, subjectEnvironmentId: environmentId }, { targetId: { in: targetIds } },
+      { targetKind: 'ACCOUNT', targetRevisionId: { in: targets.revisionIds } },
     ] }, select: { id: true, status: true } });
     if (targets.revisionIds.length) await tx.moderationDecision.updateMany({ where: { contentRevisionId: { in: targets.revisionIds } },
       data: { contentRevisionId: null, contentRedactedAt: deletedAt } });
@@ -62,8 +63,10 @@ export class ModerationService {
   async detachDeletedContentTargetsInTransaction(tx: Prisma.TransactionClient,
     targets: { postIds: string[]; commentIds: string[]; revisionIds: string[] }, deletedAt: Date): Promise<void> {
     const targetIds = [...targets.postIds, ...targets.commentIds];
-    const cases = await tx.moderationCase.findMany({ where: { targetKind: { in: ['POST', 'COMMENT'] },
-      targetId: { in: targetIds } }, select: { id: true, status: true } });
+    const cases = await tx.moderationCase.findMany({ where: { OR: [
+      { targetKind: { in: ['POST', 'COMMENT'] }, targetId: { in: targetIds } },
+      { targetKind: 'ACCOUNT', targetRevisionId: { in: targets.revisionIds } },
+    ] }, select: { id: true, status: true } });
     if (targets.revisionIds.length) await tx.moderationDecision.updateMany({ where: { contentRevisionId: { in: targets.revisionIds } },
       data: { contentRevisionId: null, contentRedactedAt: deletedAt } });
     const closedIds = cases.filter((row) => row.status === 'CLOSED').map((row) => row.id);
@@ -170,6 +173,7 @@ export class ModerationService {
       const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM moderation_case WHERE id = ${caseId}::uuid FOR UPDATE`;
       if (locked.length !== 1) throw new ModerationError('CASE_UNAVAILABLE');
       const row = await tx.moderationCase.findUniqueOrThrow({ where: { id: caseId } });
+      if (row.targetKind === 'ACCOUNT') throw new ModerationError('DECISION_INVALID');
       if (row.status === 'CLOSED' || row.status === 'TARGET_DELETED') throw new ModerationError('CASE_CLOSED');
       if (!row.targetDeletedAt && row.createdAt.getTime() <= Date.now() - 90 * 86_400_000)
         throw new ModerationError('CASE_EXPIRED');

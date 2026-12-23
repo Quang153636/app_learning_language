@@ -35,4 +35,40 @@ void main() {
     );
     expect(config.baseUri.toString(), 'http://10.0.2.2:3000/api/v1/');
   });
+
+  test('D11 test instance requires its own debug declaration and port', () {
+    expect(
+      () => BackendTransportConfig.fromValues(
+        enabled: true,
+        debugMode: true,
+        baseUrl: 'http://127.0.0.1:3011/api/v1',
+      ),
+      throwsA(isA<BackendConfigurationException>()),
+    );
+    final sandbox = BackendTransportConfig.fromValues(
+      enabled: true,
+      debugMode: true,
+      d11TestInstance: true,
+      baseUrl: 'http://127.0.0.1:3011/api/v1',
+    );
+    expect(sandbox.baseUri.port, 3011);
+    expect(
+      () => BackendTransportConfig.fromValues(
+        enabled: true,
+        debugMode: false,
+        d11TestInstance: true,
+        baseUrl: 'http://127.0.0.1:3011/api/v1',
+      ),
+      throwsA(isA<BackendConfigurationException>()),
+    );
+    expect(
+      () => BackendTransportConfig.fromValues(
+        enabled: true,
+        debugMode: true,
+        d11TestInstance: true,
+        baseUrl: 'http://127.0.0.1:3000/api/v1',
+      ),
+      throwsA(isA<BackendConfigurationException>()),
+    );
+  });
 }

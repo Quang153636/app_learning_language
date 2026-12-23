@@ -8,10 +8,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({required this.onBack, required this.onRegister, super.key});
+  const LoginPage({
+    required this.onBack,
+    required this.onRegister,
+    this.onVerified,
+    super.key,
+  });
 
   final VoidCallback onBack;
   final VoidCallback onRegister;
+  final VoidCallback? onVerified;
 
   @override
   ConsumerState<LoginPage> createState() => _LoginPageState();
@@ -65,6 +71,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                     child: IntrinsicHeight(
                       child: AutofillGroup(
+                        onDisposeAction: ref.read(localIdentityRuntimeProvider)
+                            ? AutofillContextAction.cancel
+                            : AutofillContextAction.commit,
                         child: Form(
                           key: _formKey,
                           child: Column(
@@ -374,7 +383,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final result = ref.read(authSessionControllerProvider);
     if (result.phase == AuthPhase.authenticated) {
       _passwordController.clear();
-      _showMessage(context, strings.loginSessionVerified);
+      if (widget.onVerified != null) {
+        widget.onVerified!();
+      } else {
+        _showMessage(context, strings.loginSessionVerified);
+      }
     } else if (result.failure == AuthFailure.invalidCredentials) {
       _showMessage(context, strings.loginInvalidCredentials);
     } else if (result.phase == AuthPhase.unverified) {

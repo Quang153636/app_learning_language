@@ -1,0 +1,63 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "LINGOLENS D11 scoped local Account block overlay", "version": "D11-local"},
+  "servers": [{"url": "http://127.0.0.1:3000", "description": "Local Backend only"}],
+  "paths": {
+    "/api/v1/me/blocked-accounts": {
+      "get": {
+        "operationId": "U14",
+        "security": [{"BackendSession": []}],
+        "parameters": [
+          {"name": "cursor", "in": "query", "schema": {"type": "string", "format": "uuid"}},
+          {"name": "accountId", "in": "query", "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "responses": {
+          "200": {"description": "Own active blocks, or exact own relation state", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BlockPage"}}}},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    },
+    "/api/v1/me/blocked-accounts/{accountId}": {
+      "put": {
+        "operationId": "U13a",
+        "security": [{"BackendSession": []}],
+        "parameters": [
+          {"name": "accountId", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"$ref": "#/components/parameters/BlockIfMatch"}
+        ],
+        "responses": {
+          "200": {"description": "Own active block relation", "headers": {"ETag": {"schema": {"type": "string"}}}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BlockState"}}}},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "412": {"$ref": "#/components/responses/Problem"},
+          "428": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      },
+      "delete": {
+        "operationId": "U13b",
+        "security": [{"BackendSession": []}],
+        "parameters": [
+          {"name": "accountId", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"$ref": "#/components/parameters/BlockIfMatch"}
+        ],
+        "responses": {
+          "204": {"description": "Own relation inactive; no body", "headers": {"ETag": {"schema": {"type": "string"}}}},
+          "401": {"$ref": "#/components/responses/Problem"},
+          "412": {"$ref": "#/components/responses/Problem"},
+          "428": {"$ref": "#/components/responses/Problem"},
+          "default": {"$ref": "#/components/responses/Problem"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {"BackendSession": {"type": "http", "scheme": "bearer", "description": "Opaque Backend session"}},
+    "parameters": {"BlockIfMatch": {"name": "If-Match", "in": "header", "required": true, "schema": {"type": "string", "pattern": "^\\\"block-(0|[1-9][0-9]*)\\\"$"}}},
+    "responses": {"Problem": {"description": "Safe public problem code", "content": {"application/problem+json": {"schema": {"type": "object", "required": ["code"], "properties": {"code": {"type": "string"}}}}}}},
+    "schemas": {
+      "BlockState": {"type": "object", "additionalProperties": false, "required": ["accountId", "active", "version"], "properties": {"accountId": {"type": "string", "format": "uuid"}, "active": {"type": "boolean"}, "version": {"type": "integer", "minimum": 0}}},
+      "BlockPage": {"type": "object", "additionalProperties": false, "required": ["items", "nextCursor"], "properties": {"items": {"type": "array", "maxItems": 20, "items": {"$ref": "#/components/schemas/BlockState"}}, "nextCursor": {"type": "string", "format": "uuid", "nullable": true}}}
+    }
+  }
+}

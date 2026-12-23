@@ -1,5 +1,7 @@
 # D10 local Identity source notes
 
+**Completion overlay, 2026-12-21:** The Owner approved the exact D10 local Terms/Privacy v2 and debug local `AutofillContextAction.cancel`; [approval record](PHASE_D10_LOCAL_POLICY_APPROVAL.md) supersedes the preapproval observations below. The frozen policy source remains unchanged for SHA verification. Flutter now binds Register/OTP locally, while live Android registration remains Pending.
+
 Checked 2026-12-21 against primary documentation and current workspace source. This is implementation research for the Owner-approved local D10 scope, not a production security verdict. No HIBP request or registration attempt was made during this review.
 
 | Topic | Source finding | D10 implication |

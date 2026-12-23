@@ -13,10 +13,10 @@ import { CommunityError } from './community.error';
 type Author = { accountId: string; displayName: string; avatar: null };
 type Sort = 'NEWEST' | 'POPULAR';
 type Kind = 'LIKE' | 'BOOKMARK';
-type PostView = { id: string; title: string; body: string; languageCode: string; createdAt: Date; version: number;
+type PostView = { id: string; acceptedRevisionId: string; title: string; body: string; languageCode: string; createdAt: Date; version: number;
   author: Author; likeCount: number; commentCount: number; popularity: number; likedByMe: boolean; bookmarkedByMe: boolean;
   likeVersion: number; bookmarkVersion: number };
-type CommentView = { id: string; postId: string; parentCommentId: string | null; body: string; createdAt: Date; version: number; author: Author };
+type CommentView = { id: string; acceptedRevisionId: string; postId: string; parentCommentId: string | null; body: string; createdAt: Date; version: number; author: Author };
 type OwnRevision = { id: string; status: string; revisionNo: number; title: string | null; body: string };
 type OwnCommentRevision = { id: string; commentId: string; status: string; revisionNo: number; body: string };
 type FeedOptions = { sort?: Sort; hasImage?: boolean; bookmarkedByMe?: boolean; topicId?: string; cursor?: string; limit?: number };
@@ -113,7 +113,7 @@ export class CommunityFeedService {
           if (!parent || !await this.visibleCommentAuthor(tx, actor.accountId, language, parent, post.authorAccountId)) continue;
         }
         views.push({ id: row.id, postId, parentCommentId: row.parentCommentId, body: row.body!, createdAt: row.createdAt,
-          version: row.version, author });
+          version: row.version, acceptedRevisionId: row.acceptedRevisionId!, author });
       }
       const start = cursor ? views.findIndex((view) => view.id === cursor.anchor) + 1 : 0;
       if (cursor && start === 0) throw new CommunityError('CURSOR_INVALID');
@@ -185,7 +185,7 @@ export class CommunityFeedService {
     const likedByMe = !!ownLike?.active && await this.validInteractingAccount(tx, viewer, language, viewer, ownLike.originEnvironmentId);
     const bookmarkedByMe = !!ownBookmark?.active && await this.validInteractingAccount(tx, viewer, language, viewer, ownBookmark.originEnvironmentId);
     return { id: post.id, title: post.title!, body: post.body!, languageCode: post.languageCode, createdAt: post.createdAt,
-      version: post.version, author, likeCount, commentCount, popularity, likedByMe,
+      version: post.version, acceptedRevisionId: post.acceptedRevisionId!, author, likeCount, commentCount, popularity, likedByMe,
       bookmarkedByMe, likeVersion: ownLike?.version ?? 0, bookmarkVersion: ownBookmark?.version ?? 0 };
   }
 

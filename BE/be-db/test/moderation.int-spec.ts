@@ -8,6 +8,8 @@ import { ProfileService } from '../src/modules/profile/profile.service';
 import { CommunityAccessService } from '../src/modules/community/community-access.service';
 import { CommunityBlockService } from '../src/modules/community/community-block.service';
 import { CommunityContentService } from '../src/modules/community/community-content.service';
+import { ModerationAppealService } from '../src/modules/moderation/moderation-appeal.service';
+import { ModerationSafetyService } from '../src/modules/moderation/moderation-safety.service';
 import { ModerationService } from '../src/modules/moderation/moderation.service';
 import { denyAllModerationAuthority } from '../src/modules/moderation/moderation-authority';
 import { CommunityDeletionFlow } from '../src/flows/community-deletion/community-deletion.flow';
@@ -42,6 +44,8 @@ describe('C5.3 Moderation with PostgreSQL', () => {
     deletion = new CommunityDeletionFlow(prisma, access, community, moderation, new NotificationService(prisma, accountsAccess));
   });
   afterAll(async () => {
+    try {
+    await prisma.accountBlock.deleteMany({ where: { OR: [{ blockerAccountId: { in: accounts } }, { blockedAccountId: { in: accounts } }] } });
     await prisma.notificationInbox.deleteMany({ where: { recipientAccountId: { in: accounts } } });
     await prisma.moderationDecision.deleteMany({ where: { case: { subjectAccountId: { in: accounts } } } });
     await prisma.moderationCase.deleteMany({ where: { subjectAccountId: { in: accounts } } });
@@ -58,8 +62,139 @@ describe('C5.3 Moderation with PostgreSQL', () => {
     await prisma.authSession.deleteMany({ where: { accountId: { in: accounts } } });
     await prisma.profile.deleteMany({ where: { accountId: { in: accounts } } });
     await prisma.account.deleteMany({ where: { id: { in: accounts } } });
-    await prisma.$disconnect();
+    } finally { await prisma.$disconnect(); }
   }, 60_000);
+
+  it('reports an observed Account after block with one receipt, rejecting foreign and expired reference', async () => {
+    const a = await learner(), b = await learner(), c = await learner();
+    const post = await community.stagePost(a.actor, a.environmentId, 1n, 'Synthetic reference', 'Synthetic text');
+    const revision = await prisma.communityContentRevision.findFirstOrThrow({ where: { postId: post.id } });
+    const review = await moderation.openReview('POST', post.id, revision.id);
+    await moderation.decide(review.id, 1, 'ACCEPT_REVISION', 'SAFE', 'staff:CONTENT');
+    let now = new Date();
+    const accountsAccess = new AccountAccessService();
+    const envs = new EnvironmentService(prisma, accountsAccess);
+    const access = new CommunityAccessService(prisma, envs, profile, { currentVersion: () => 'test-v1' });
+    const safety = new ModerationSafetyService(prisma, community, access, accountsAccess, () => now);
+    const reference = await safety.issue(b.actor, b.environmentId, 1n, 'POST', post.id, 2, revision.id);
+    await new CommunityBlockService(prisma, accountsAccess).set(b.actor, a.actor.accountId, 0, true);
+    const intent = { reference: reference.reference, targetKind: 'ACCOUNT' as const, targetAccountId: a.actor.accountId, reasonCode: 'SPAM', submissionKey: randomUUID() };
+    await expect(safety.report(c.actor, c.environmentId, 1n, intent)).rejects.toMatchObject({ code: 'REFERENCE_INVALID' });
+    const [first, duplicate] = await Promise.all([safety.report(b.actor, b.environmentId, 1n, intent), safety.report(b.actor, b.environmentId, 1n, intent)]);
+    expect(first).toEqual(duplicate);
+    expect(Object.keys(first).sort()).toEqual(['id', 'status']);
+    const triage = new ModerationAppealService(prisma, accountsAccess, { authorize: async proof => proof === 'staff'
+      ? { reviewerRef: 'triage-test', authorityRef: 'test-only' } : null }, () => now, 7);
+    await expect(triage.triage(first.id, 'ordinary')).rejects.toMatchObject({ code: 'STAFF_UNAUTHORIZED' });
+    expect((await triage.triage(first.id, 'staff')).dueAt).toBe(new Date(now.getTime() + 72 * 3600000).toISOString());
+    expect((await triage.triage(first.id, 'staff', true)).dueAt).toBe(new Date(now.getTime() + 24 * 3600000).toISOString());
+    expect((await triage.triage(first.id, 'staff')).dueAt).toBe(new Date(now.getTime() + 24 * 3600000).toISOString());
+    expect(await prisma.moderationTriage.count({ where: { caseId: first.id } })).toBe(2);
+    expect(await prisma.moderationTriage.findFirst({ where: { caseId: first.id }, orderBy: { dueAt: 'asc' } })).toMatchObject({
+      triagedAt: now, reviewerRef: 'triage-test', authorityRef: 'test-only', dueAt: new Date(now.getTime() + 24 * 3600000),
+    });
+
+    await expect(moderation.decide(first.id, 1, 'HIDE_CONTENT', 'TEST', 'staff:CONTENT')).rejects.toMatchObject({ code: 'DECISION_INVALID' });
+    const contentReport = await safety.report(b.actor, b.environmentId, 1n, { ...intent, targetKind: 'POST', submissionKey: randomUUID() });
+    await moderation.decide(contentReport.id, 1, 'HIDE_CONTENT', 'TEST', 'staff:CONTENT');
+    expect(await safety.report(b.actor, b.environmentId, 1n, { ...intent, submissionKey: randomUUID() })).toMatchObject({ status: 'REPORTED' });
+    await expect(safety.report(b.actor, b.environmentId, 1n, { ...intent, reasonCode: 'OTHER' })).rejects.toMatchObject({ code: 'SUBMISSION_CONFLICT' });
+    now = new Date(now.getTime() + 86400000);
+    await expect(safety.report(b.actor, b.environmentId, 1n, { ...intent, submissionKey: randomUUID() })).rejects.toMatchObject({ code: 'REFERENCE_INVALID' });
+    await safety.purgeExpired();
+    const latest = await prisma.communityPost.findUniqueOrThrow({ where: { id: post.id } });
+    await deletion.deletePost(a.actor, a.environmentId, 1n, post.id, latest.version, true);
+    await expect(safety.report(b.actor, b.environmentId, 1n, intent)).rejects.toMatchObject({ code: 'REFERENCE_INVALID' });
+    expect(await moderation.ownReportStatus(b.actor, first.id)).toMatchObject({ status: 'TARGET_DELETED' });
+  });
+
+  it('opens one appeal per decision and requires an independent authorized reviewer', async () => {
+    const a = await learner(), b = await learner();
+    const post = await community.stagePost(a.actor, a.environmentId, 1n, 'Appeal target', 'Synthetic only');
+    const revision = await prisma.communityContentRevision.findFirstOrThrow({ where: { postId: post.id } });
+    const review = await moderation.openReview('POST', post.id, revision.id);
+    await moderation.decide(review.id, 1, 'REJECT_REVISION', 'SAFE_TEST', 'staff:CONTENT');
+    const decision = await prisma.moderationDecision.findUniqueOrThrow({ where: { caseId: review.id } });
+    let now = new Date();
+    const service = new ModerationAppealService(prisma, new AccountAccessService(), {
+      authorize: async proof => proof === 'independent' ? { reviewerRef: 'independent-fixture', authorityRef: 'test-only' }
+        : proof === 'original' ? { reviewerRef: 'fixture-staff', authorityRef: 'test-only' } : null,
+    }, () => now, 7);
+    await expect(service.open(b.actor, decision.id, 'WRONG_TARGET')).rejects.toMatchObject({ code: 'APPEAL_NOT_ALLOWED' });
+    const [one, two] = await Promise.all([service.open(a.actor, decision.id, 'WRONG_TARGET'), service.open(a.actor, decision.id, 'WRONG_TARGET')]);
+    expect(one.id).toBe(two.id);
+    await expect(service.review(one.id, 'original')).rejects.toMatchObject({ code: 'STAFF_UNAUTHORIZED' });
+    await expect(service.review(one.id, 'ordinary')).rejects.toMatchObject({ code: 'STAFF_UNAUTHORIZED' });
+    expect(await service.review(one.id, 'independent')).toMatchObject({ status: 'REVIEW_REQUIRED' });
+    const dataAccess = new AccountAccessService();
+    const eligibility = new CommunityAccessService(prisma, new EnvironmentService(prisma, dataAccess), profile, { currentVersion: () => 'test-v1' });
+    const safety = new ModerationSafetyService(prisma, community, eligibility, dataAccess);
+    expect((await safety.ownCases(a.actor,20)).items).toEqual([{id:one.id,kind:'APPEAL',status:'REVIEW_REQUIRED'}]);
+    expect((await safety.ownCases(b.actor,20)).items).toEqual([]);
+    await expect(service.ownAppealStatus(b.actor, one.id)).rejects.toMatchObject({ code: 'CASE_UNAVAILABLE' });
+    expect(await service.ownAppealStatus(a.actor, one.id)).toEqual({ id: one.id, status: 'REVIEW_REQUIRED' });
+    expect(await service.open(a.actor, decision.id, 'WRONG_TARGET')).toEqual({ id: one.id, status: 'REVIEW_REQUIRED' });
+    await expect(service.review(one.id, 'independent')).rejects.toMatchObject({ code: 'CASE_CLOSED' });
+    now = new Date(decision.decidedAt.getTime() + 7 * 86400000);
+    await expect(service.open(a.actor, decision.id, 'WRONG_TARGET')).rejects.toMatchObject({ code: 'APPEAL_EXPIRED' });
+    const expiry = new Date();
+    await prisma.moderationDecision.update({ where: { id: decision.id }, data: { decidedAt: new Date(expiry.getTime() - 90 * 86400000) } });
+    await moderation.purgeExpiredDeletedTargets(expiry);
+    expect(await prisma.moderationAppeal.findUnique({ where: { id: one.id } })).toBeNull();
+  });
+
+  it('allows prior Comment evidence after a thread block, prevents new issuance and isolates reporter status', async () => {
+    const a = await learner(), b = await learner(), c = await learner();
+    const post = await community.stagePost(a.actor, a.environmentId, 1n, 'Thread', 'Synthetic');
+    const parent = await prisma.communityContentRevision.findFirstOrThrow({ where: { postId: post.id } });
+    const postCase = await moderation.openReview('POST', post.id, parent.id);
+    await moderation.decide(postCase.id, 1, 'ACCEPT_REVISION', 'SAFE', 'staff:CONTENT');
+    const comment = await community.stageComment(b.actor, b.environmentId, 1n, post.id, null, 'Synthetic reply');
+    const revision = await prisma.communityContentRevision.findFirstOrThrow({ where: { commentId: comment.id } });
+    const review = await moderation.openReview('COMMENT', comment.id, revision.id);
+    await moderation.decide(review.id, 1, 'ACCEPT_REVISION', 'SAFE', 'staff:CONTENT');
+    const accountsAccess = new AccountAccessService();
+    const access = new CommunityAccessService(prisma, new EnvironmentService(prisma, accountsAccess), profile, { currentVersion: () => 'test-v1' });
+    const safety = new ModerationSafetyService(prisma, community, access, accountsAccess);
+    const issue = () => safety.issue(c.actor, c.environmentId, 1n, 'COMMENT', comment.id, 2, revision.id);
+    const prior = await issue();
+    await new CommunityBlockService(prisma, accountsAccess).set(a.actor, c.actor.accountId, 0, true);
+    await expect(issue()).rejects.toMatchObject({ code: 'REPORT_TARGET_INVALID' });
+    const intent = { reference: prior.reference, targetKind: 'ACCOUNT' as const, targetAccountId: b.actor.accountId,
+      reasonCode: 'CHILD_SAFETY', submissionKey: randomUUID() };
+    await expect(safety.report(c.actor, c.environmentId, 1n, { ...intent, targetAccountId: a.actor.accountId })).rejects.toMatchObject({ code: 'REFERENCE_INVALID' });
+    const receipt = await safety.report(c.actor, c.environmentId, 1n, intent);
+    await expect(moderation.ownReportStatus(b.actor, receipt.id)).rejects.toMatchObject({ code: 'CASE_UNAVAILABLE' });
+    const row = await prisma.moderationCase.findUniqueOrThrow({ where: { id: receipt.id } });
+    const triage = new ModerationAppealService(prisma, accountsAccess, {
+      authorize: async () => ({ reviewerRef: 'test', authorityRef: 'test-only' }),
+    }, () => new Date(row.createdAt.getTime() + 86400000), 7);
+    expect(await triage.triage(receipt.id, 'staff')).toMatchObject({ overdue: true, dueAt: new Date(row.createdAt.getTime() + 86400000).toISOString() });
+    await deletion.deletePost(a.actor, a.environmentId, 1n, post.id, 2, true);
+    expect(await moderation.ownReportStatus(c.actor, receipt.id)).toMatchObject({ status: 'TARGET_DELETED' });
+  });
+
+  it('rejects references across context changes and erases unexpired references on content deletion', async () => {
+    const a = await learner(), b = await learner();
+    const post = await community.stagePost(a.actor, a.environmentId, 1n, 'Test', 'Synthetic only');
+    const revision = await prisma.communityContentRevision.findFirstOrThrow({ where: { postId: post.id } });
+    const review = await moderation.openReview('POST', post.id, revision.id);
+    await moderation.decide(review.id, 1, 'ACCEPT_REVISION', 'SAFE', 'staff:CONTENT');
+    const decision = await prisma.moderationDecision.findUniqueOrThrow({ where: { caseId: review.id } });
+    const accountsAccess = new AccountAccessService();
+    const access = new CommunityAccessService(prisma, new EnvironmentService(prisma, accountsAccess), profile, { currentVersion: () => 'test-v1' });
+    const safety = new ModerationSafetyService(prisma, community, access, accountsAccess);
+    const token = await safety.issue(b.actor, b.environmentId, 1n, 'POST', post.id, 2, revision.id);
+    const intent = { reference: token.reference, targetKind: 'POST' as const, targetAccountId: a.actor.accountId, reasonCode: 'SPAM', submissionKey: randomUUID() };
+    await prisma.activeEnvironment.updateMany({ where: { accountId: b.actor.accountId }, data: { contextVersion: 2n } });
+    await expect(safety.report(b.actor, b.environmentId, 2n, intent)).rejects.toMatchObject({ code: 'REFERENCE_INVALID' });
+    const appeal = new ModerationAppealService(prisma, accountsAccess, denyAllModerationAuthority, () => new Date(), 7);
+    await expect(appeal.open(a.actor, decision.id, 'WRONG_CONTEXT')).rejects.toMatchObject({ code: 'APPEAL_NOT_ALLOWED' });
+    const next = await safety.issue(b.actor, b.environmentId, 2n, 'POST', post.id, 2, revision.id);
+    await deletion.deletePost(a.actor, a.environmentId, 1n, post.id, 2, true);
+    await expect(safety.report(b.actor, b.environmentId, 2n, { ...intent, reference: next.reference })).rejects.toMatchObject({ code: 'REFERENCE_INVALID' });
+    expect(await prisma.moderationReportReference.count({ where: { targetId: post.id } })).toBe(0);
+  });
 
   it('binds a reviewed Post revision and publishes only after scoped staff decision', async () => {
     const author = await learner(), reader = await learner();
@@ -213,6 +348,10 @@ describe('C5.3 Moderation with PostgreSQL', () => {
     });
     const now = new Date();
     await prisma.moderationCase.update({ where: { id: reported.id }, data: { createdAt: new Date(now.getTime() - 90 * 86_400_000 + 3_600_000) } });
+    const triage = new ModerationAppealService(prisma, new AccountAccessService(), {
+      authorize: async () => ({ reviewerRef: 'test', authorityRef: 'test-only' }),
+    }, () => now, 7);
+    await triage.triage(reported.id, 'test');
     expect(await moderation.purgeExpiredDeletedTargets(now)).toBe(0);
     await prisma.moderationCase.update({ where: { id: reported.id }, data: { createdAt: new Date(now.getTime() - 90 * 86_400_000) } });
     await expect(moderation.decide(reported.id, 1, 'HIDE_CONTENT', 'SPAM', 'staff:CONTENT'))
@@ -220,6 +359,7 @@ describe('C5.3 Moderation with PostgreSQL', () => {
     const sweeps = await Promise.all([moderation.purgeExpiredDeletedTargets(now), moderation.purgeExpiredDeletedTargets(now)]);
     expect(sweeps[0] + sweeps[1]).toBe(1);
     expect(await prisma.moderationCase.findUnique({ where: { id: reported.id } })).toBeNull();
+    expect(await prisma.moderationTriage.count({ where: { caseId: reported.id } })).toBe(0);
     expect(await prisma.communityPost.findUnique({ where: { id: post.id } })).not.toBeNull();
   });
 

@@ -1,0 +1,1181 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LINGOLENS D11 Community proposed contract delta — not executable",
+    "version": "D11-design-2026-12-22",
+    "description": "Design-only inventory. No listed route is authorized for runtime or included in the scoped Phase D handoff. Exact DTOs require Owner and B8 approval. U13a/U13b/U14 live local overlay is separate."
+  },
+  "x-status": "PROPOSED_DO_NOT_CALL",
+  "paths": {
+    "/api/v1/policies/current": {
+      "get": {
+        "operationId": "M07",
+        "x-status": "BLOCKED_UNPUBLISHED_POLICY",
+        "summary": "Read current approved Terms, Privacy and Community Rules full texts and versions",
+        "responses": {
+          "200": {
+            "description": "Approved full texts and exact versions; no missing text may be accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyVersions"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/me/community-rule-acceptances": {
+      "post": {
+        "operationId": "M08",
+        "x-status": "BLOCKED_CONSENT_CONTRACT",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleAcceptanceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Explicit Account-scoped current-version action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyAcceptance"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "REGISTRATION_POLICY_REQUIRED when Account evidence for current Terms or Privacy is missing."
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/environments/{environmentId}/community/feed": {
+      "get": {
+        "operationId": "U01",
+        "x-status": "BLOCKED_RULES_B8",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EnvironmentId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NEWEST",
+                "POPULAR"
+              ]
+            }
+          },
+          {
+            "name": "hasImage",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "bookmarkedByMe",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted visible same-language posts only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts/{postId}": {
+      "get": {
+        "operationId": "U02",
+        "x-status": "BLOCKED_RULES_B8",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PostId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted projection; author-only pending state separately",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts/{postId}/comments": {
+      "get": {
+        "operationId": "U06",
+        "x-status": "BLOCKED_RULES_B8",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PostId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accepted one-level comments and own pending state separately",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts/{postId}/like": {
+      "put": {
+        "operationId": "U10",
+        "x-status": "BLOCKED_RULES_B8",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PostId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "$ref": "#/components/parameters/RelationIfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/InitialIfNoneMatch"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Versioned like relation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InteractionState"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "U11",
+        "x-status": "BLOCKED_RULES_B8",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PostId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "$ref": "#/components/parameters/RequiredRelationIfMatch"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Like relation inactive"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/community/posts/{postId}/bookmark": {
+      "put": {
+        "operationId": "U12a",
+        "x-status": "BLOCKED_RULES_B8",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PostId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "$ref": "#/components/parameters/RelationIfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/InitialIfNoneMatch"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Versioned private bookmark",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InteractionState"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "U12b",
+        "x-status": "BLOCKED_RULES_B8",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PostId"
+          },
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          },
+          {
+            "$ref": "#/components/parameters/RequiredRelationIfMatch"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Bookmark relation inactive"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/community/reports": {
+      "post": {
+        "operationId": "U15",
+        "x-status": "ISOLATED_HTTP_HARNESS_RUNTIME_BLOCKED",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ReportRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ReferencedReport"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Private, deduplicated report receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or cursor"
+          },
+          "401": {
+            "description": "Opaque Account session required"
+          },
+          "403": {
+            "description": "Community ineligible"
+          },
+          "404": {
+            "description": "Invalid source or reference"
+          },
+          "409": {
+            "description": "Context invalidated or submission conflict"
+          },
+          "428": {
+            "description": "Context version required"
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until eligible to attempt again"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/me/moderation-cases": {
+      "get": {
+        "operationId": "U16",
+        "x-status": "ISOLATED_HTTP_HARNESS_RUNTIME_BLOCKED",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Own minimal report/appeal status only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCasePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or cursor"
+          },
+          "401": {
+            "description": "Opaque Account session required"
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until eligible to attempt again"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "description": "Account-scoped keyset pagination over own reports and own appeals. Cursor bound to caller and limit. Changing either or restarting the harness invalidates the cursor."
+      }
+    },
+    "/api/v1/community/report-references": {
+      "post": {
+        "operationId": "U15a",
+        "x-status": "ISOLATED_HTTP_HARNESS_RUNTIME_BLOCKED",
+        "description": "Issue before block or hide for a currently visible source. Bound to reporter, active environment and context version, original subject, target and accepted revision. Lifetime 24 hours. No-store. No media, text or reporter fields.",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContextVersion"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Private reference only",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportReference"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or cursor"
+          },
+          "401": {
+            "description": "Opaque Account session required"
+          },
+          "403": {
+            "description": "Community ineligible"
+          },
+          "404": {
+            "description": "Invalid source or reference"
+          },
+          "409": {
+            "description": "Context invalidated or submission conflict"
+          },
+          "428": {
+            "description": "Context version required"
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds until eligible to attempt again"
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/moderation-cases/{caseId}/appeals": {
+      "post": {
+        "operationId": "U17",
+        "x-status": "INTERNAL_HARNESS_HTTP_BLOCKED",
+        "security": [
+          {
+            "BackendSession": []
+          }
+        ],
+        "description": "Proposed signed-in affected Account branch only. Resolve decision within case. Seven-day window and reason codes are test-only. Website authority remains blocked.",
+        "parameters": [
+          {
+            "name": "caseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppealRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Private appeal receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppealReceipt"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BackendSession": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Opaque Backend session"
+      }
+    },
+    "parameters": {
+      "EnvironmentId": {
+        "name": "environmentId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "PostId": {
+        "name": "postId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "ContextVersion": {
+        "name": "X-Environment-Context-Version",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "RelationIfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "PUT on an existing relation: exact current ETag; absent relation uses If-None-Match: *. One precondition required. Exact syntax pending contract review"
+      },
+      "RequiredRelationIfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "DELETE requires exact current relation ETag; exact syntax pending contract review"
+      },
+      "InitialIfNoneMatch": {
+        "name": "If-None-Match",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "*"
+          ]
+        },
+        "description": "PUT initial generation only; exactly one relation precondition is required"
+      }
+    },
+    "responses": {
+      "Problem": {
+        "description": "Safe public problem code; precise mapping pending Owner/B8 contract approval",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "code"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "PolicyVersions": {
+        "type": "object",
+        "required": [
+          "terms",
+          "privacy",
+          "communityRules"
+        ],
+        "properties": {
+          "terms": {
+            "$ref": "#/components/schemas/PolicyText"
+          },
+          "privacy": {
+            "$ref": "#/components/schemas/PolicyText"
+          },
+          "communityRules": {
+            "$ref": "#/components/schemas/PolicyText"
+          }
+        }
+      },
+      "PolicyText": {
+        "type": "object",
+        "required": [
+          "version",
+          "text"
+        ],
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "RuleAcceptanceRequest": {
+        "type": "object",
+        "required": [
+          "rulesVersion"
+        ],
+        "properties": {
+          "rulesVersion": {
+            "type": "string"
+          }
+        }
+      },
+      "PolicyAcceptance": {
+        "type": "object",
+        "required": [
+          "id",
+          "rulesVersion",
+          "actedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "rulesVersion": {
+            "type": "string"
+          },
+          "actedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PostPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostDetail"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PostDetail": {
+        "type": "object",
+        "required": [
+          "id",
+          "acceptedRevisionId",
+          "version",
+          "title",
+          "body",
+          "author"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "acceptedRevisionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Only present on an accepted visible projection."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "author": {
+            "type": "object",
+            "description": "Approved public projection only; Account ID exposure pending privacy decision"
+          }
+        }
+      },
+      "CommentPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "postId",
+                "parentCommentId",
+                "body",
+                "createdAt",
+                "version",
+                "acceptedRevisionId",
+                "author"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "postId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "parentCommentId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true
+                },
+                "body": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "acceptedRevisionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "author": {
+                  "type": "object",
+                  "description": "Approved public projection only; Account ID exposure pending privacy decision"
+                }
+              }
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "ownRevisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Viewer-owned revisions only."
+            }
+          }
+        }
+      },
+      "InteractionState": {
+        "type": "object",
+        "required": [
+          "active",
+          "version"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "ReportRequest": {
+        "type": "object",
+        "required": [
+          "targetKind",
+          "targetId",
+          "targetVersion",
+          "targetRevisionId",
+          "reasonCode",
+          "submissionKey"
+        ],
+        "properties": {
+          "targetKind": {
+            "type": "string",
+            "enum": [
+              "POST",
+              "COMMENT"
+            ]
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "targetRevisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reasonCode": {
+            "type": "string",
+            "enum": [
+              "HARASSMENT",
+              "SEXUAL_EXPLOITATION",
+              "CHILD_SAFETY",
+              "PRIVACY",
+              "SPAM",
+              "INTELLECTUAL_PROPERTY",
+              "OTHER"
+            ]
+          },
+          "submissionKey": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReportReceipt": {
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MyCasePage": {
+        "type": "object",
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "kind",
+                "status"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "REPORT",
+                    "APPEAL"
+                  ]
+                },
+                "status": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReferenceRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "targetKind",
+          "targetId",
+          "targetVersion",
+          "acceptedRevisionId"
+        ],
+        "properties": {
+          "targetKind": {
+            "type": "string",
+            "enum": [
+              "POST",
+              "COMMENT"
+            ]
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "acceptedRevisionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ReportReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "expiresAt"
+        ],
+        "properties": {
+          "reference": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Opaque, private, never log or use as a URL parameter."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReferencedReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reference",
+          "targetKind",
+          "targetAccountId",
+          "reasonCode",
+          "submissionKey"
+        ],
+        "properties": {
+          "reference": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Opaque, private, never log or use as a URL parameter."
+          },
+          "targetKind": {
+            "type": "string",
+            "enum": [
+              "ACCOUNT",
+              "POST",
+              "COMMENT"
+            ]
+          },
+          "targetAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reasonCode": {
+            "type": "string",
+            "enum": [
+              "HARASSMENT",
+              "SEXUAL_EXPLOITATION",
+              "CHILD_SAFETY",
+              "PRIVACY",
+              "SPAM",
+              "INTELLECTUAL_PROPERTY",
+              "OTHER"
+            ]
+          },
+          "submissionKey": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "AppealRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decisionId",
+          "reasonCode"
+        ],
+        "properties": {
+          "decisionId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "reasonCode": {
+            "type": "string",
+            "enum": [
+              "WRONG_TARGET",
+              "WRONG_CONTEXT",
+              "NEW_EVIDENCE"
+            ]
+          }
+        }
+      },
+      "AppealReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "REVIEW_REQUIRED"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
